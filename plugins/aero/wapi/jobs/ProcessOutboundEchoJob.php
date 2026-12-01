@@ -1,5 +1,6 @@
 <?php namespace Aero\Wapi\Jobs;
 
+use Aero\Hello\Classes\MessageComposer;
 use Aero\Hello\Classes\Notifications\MessageDispatcher;
 use Aero\Hello\Models\ContactIdentity;
 use Aero\Hello\Models\Conversation;
@@ -71,10 +72,13 @@ class ProcessOutboundEchoJob implements ShouldQueue
         $peer = explode('@', $to)[0];
         $tenantId = $account->effective_tenant_id;
 
-        $identity = ContactIdentity::resolveFor($tenantId, $account->platform, $peer);
-
-        $conversation = Conversation::where('account_id', $account->id)->where('contact_id', $identity->contact_id)->first()
-            ?: Conversation::create(['tenant_id' => $tenantId, 'account_id' => $account->id, 'contact_id' => $identity->contact_id, 'status' => 'open']);
+        $conversation = MessageComposer::findThread($account, $peer)
+            ?: Conversation::create([
+                'tenant_id'  => $tenantId,
+                'account_id' => $account->id,
+                'contact_id' => ContactIdentity::resolveFor($tenantId, $account->platform, $peer)->contact_id,
+                'status'     => 'open',
+            ]);
 
         // Tipo, texto y adjunto (descarga incluida) con el mismo parser del driver.
         $parsed = $dispatcher->make('wapi')->parseWebhook($account, $payload);
@@ -94,7 +98,7 @@ class ProcessOutboundEchoJob implements ShouldQueue
         Message::create([
             'conversation_id'   => $conversation->id,
             'account_id'        => $account->id,
-            'contact_id'        => $identity->contact_id,
+            'contact_id'        => $conversation->contact_id,
             'direction'         => 'outbound',
             'type'              => $parsed['type'] ?? 'text',
             'body'              => $body,
