@@ -1,7 +1,6 @@
 <?php namespace Aero\Wapi\Jobs;
 
 use Aero\Hello\Classes\Notifications\MessageDispatcher;
-use Aero\Hello\Models\Contact;
 use Aero\Hello\Models\ContactIdentity;
 use Aero\Hello\Models\Conversation;
 use Aero\Hello\Models\Message;
@@ -72,11 +71,7 @@ class ProcessOutboundEchoJob implements ShouldQueue
         $peer = explode('@', $to)[0];
         $tenantId = $account->effective_tenant_id;
 
-        $identity = ContactIdentity::where('platform', $account->platform)->where('external_id', $peer)->first();
-        if (!$identity) {
-            $contact = Contact::create(['tenant_id' => $tenantId, 'name' => $peer]);
-            $identity = ContactIdentity::create(['contact_id' => $contact->id, 'platform' => $account->platform, 'external_id' => $peer]);
-        }
+        $identity = ContactIdentity::resolveFor($tenantId, $account->platform, $peer);
 
         $conversation = Conversation::where('account_id', $account->id)->where('contact_id', $identity->contact_id)->first()
             ?: Conversation::create(['tenant_id' => $tenantId, 'account_id' => $account->id, 'contact_id' => $identity->contact_id, 'status' => 'open']);
