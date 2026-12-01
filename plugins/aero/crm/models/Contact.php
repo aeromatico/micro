@@ -170,15 +170,12 @@ class Contact extends Model
             // El número ya chateó con este tenant: se enlaza ese contacto (con
             // su historial) en vez de crear un espejo duplicado.
             if (!$helloContact && ($phone = \Aero\Hello\Classes\PhoneNumber::normalize($this->phone))) {
-                $known = \Aero\Hello\Models\ContactIdentity::where('platform', 'whatsapp')
-                    ->whereIn('external_id', [$phone, '+' . $phone])
-                    ->first()?->contact;
+                $known = \Aero\Hello\Models\ContactIdentity::findFor($this->tenant_id, 'whatsapp', $phone)?->contact;
 
                 $taken = $known && static::where('hello_contact_id', $known->id)->where('id', '!=', $this->id)->exists();
 
-                if ($known && !$taken && (!$known->tenant_id || (int) $known->tenant_id === (int) $this->tenant_id)) {
+                if ($known && !$taken) {
                     $helloContact = $known;
-                    $helloContact->tenant_id = $helloContact->tenant_id ?: $this->tenant_id;
                     $this->hello_contact_id = $helloContact->id;
                     $this->newQuery()->where('id', $this->id)->update(['hello_contact_id' => $helloContact->id]);
                 }
@@ -228,20 +225,17 @@ class Contact extends Model
         $identity = $helloContact->identities()->where('platform', 'whatsapp')->first();
 
         if (!$identity) {
-            // El número ya es de otro contacto de chat (otro tenant, o uno ya
-            // enlazado a otro contacto del CRM): no se duplica la identidad.
-            $taken = \Aero\Hello\Models\ContactIdentity::where('platform', 'whatsapp')->where('external_id', $phone)->exists();
-
-            if (!$taken) {
+            // El número ya es de otro contacto de chat de este tenant (p. ej. uno
+            // enlazado a otra ficha del CRM): no se duplica la identidad.
+            if (!\Aero\Hello\Models\ContactIdentity::findFor($helloContact->tenant_id, 'whatsapp', $phone)) {
                 $helloContact->identities()->create(['platform' => 'whatsapp', 'external_id' => $phone]);
             }
         }
         elseif ($identity->external_id !== $phone) {
             // No se renombra si otro contacto de chat ya usa ese número.
-            $taken = \Aero\Hello\Models\ContactIdentity::where('platform', 'whatsapp')
-                ->where('external_id', $phone)->where('id', '!=', $identity->id)->exists();
+            $other = \Aero\Hello\Models\ContactIdentity::findFor($helloContact->tenant_id, 'whatsapp', $phone);
 
-            if (!$taken) {
+            if (!$other || $other->id === $identity->id) {
                 $identity->external_id = $phone;
                 $identity->save();
             }
