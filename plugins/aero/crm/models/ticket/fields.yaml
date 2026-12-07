@@ -100,3 +100,10 @@ fields:
         type: checkbox
         span: full
         tab: Respuestas
+
+    send_reply:
+        type: partial
+        path: $/aero/crm/models/ticket/_send_reply.php
+        span: full
+        context: update
+        tab: Respuestas

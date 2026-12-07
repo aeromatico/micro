@@ -172,3 +172,6 @@
 1.15.0:
     - "Los recordatorios de cobro ahora van como mensaje de utilidad, con una cascada por defecto de 4 envíos (2 días antes, el día, +3 y +7), opción de pausar por cobro y el motivo del último fallo en la ficha."
     - add_reminder_control_to_collection_items_table.php
+
+1.16.0:
+    - "Los tickets ahora tienen botón «Enviar respuesta» que recarga la conversación, y las respuestas propias se pueden editar y eliminar; ya no se duplican por un doble envío."

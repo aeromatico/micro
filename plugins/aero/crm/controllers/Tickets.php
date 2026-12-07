@@ -60,28 +60,120 @@ class Tickets extends Controller
     public function formAfterSave($model): void
     {
         $data = post('Ticket', []);
-        $body = trim((string) ($data['new_reply'] ?? ''));
+
+        $this->addAgentReply($model, (string) ($data['new_reply'] ?? ''), !empty($data['reply_internal']));
+    }
+
+    /**
+     * Crea la respuesta de un agente. Ignora una idéntica del mismo agente en los
+     * últimos 2 minutos (doble clic / doble envío) y devuelve null en ese caso.
+     */
+    protected function addAgentReply(Ticket $ticket, string $body, bool $internal): ?TicketReply
+    {
+        $body = trim($body);
+        $userId = BackendAuth::getUser()?->id;
 
         if ($body === '') {
-            return;
+            return null;
         }
 
-        $internal = !empty($data['reply_internal']);
+        $dup = TicketReply::where('ticket_id', $ticket->id)
+            ->where('user_id', $userId)
+            ->where('is_internal', $internal)
+            ->where('body', $body)
+            ->where('created_at', '>=', now()->subMinutes(2))
+            ->exists();
+
+        if ($dup) {
+            return null;
+        }
 
         $reply = TicketReply::create([
-            'ticket_id'   => $model->id,
-            'user_id'     => BackendAuth::getUser()?->id,
+            'ticket_id'   => $ticket->id,
+            'user_id'     => $userId,
             'body'        => $body,
             'is_internal' => $internal,
         ]);
 
-        if (!$internal && !$model->first_response_at) {
-            $model->first_response_at = now();
-            $model->forceSave();
+        if (!$internal && !$ticket->first_response_at) {
+            $ticket->first_response_at = now();
+            $ticket->forceSave();
         }
 
         if (!$internal) {
-            \Event::fire('aero.crm.ticket.agentReplied', [$model, $reply]);
+            \Event::fire('aero.crm.ticket.agentReplied', [$ticket, $reply]);
         }
+
+        return $reply;
+    }
+
+    protected function visibleTicket($id): Ticket
+    {
+        return Ticket::visibleTo(BackendAuth::getUser(), TenantUsers::currentTenantId())->findOrFail((int) $id);
+    }
+
+    /** Solo respuestas de agente, y solo su autor (o el superadmin). */
+    protected function editableReply(Ticket $ticket, $replyId): TicketReply
+    {
+        $reply = TicketReply::where('ticket_id', $ticket->id)->findOrFail((int) $replyId);
+        $user = BackendAuth::getUser();
+
+        if ($reply->author_type !== TicketReply::AGENT || !($user->is_superuser || $reply->user_id === $user->id)) {
+            throw new \ApplicationException('Solo puedes modificar tus propias respuestas.');
+        }
+
+        return $reply;
+    }
+
+    /** Botón «Enviar respuesta»: envía una sola vez y recarga la ficha. */
+    public function onSendReply()
+    {
+        $ticket = $this->visibleTicket(post('ticket_id'));
+        $data = post('Ticket', []);
+
+        if (trim((string) ($data['new_reply'] ?? '')) === '') {
+            throw new \ApplicationException('Escribe la respuesta antes de enviarla.');
+        }
+
+        $this->addAgentReply($ticket, (string) $data['new_reply'], !empty($data['reply_internal']));
+        \Flash::success('Respuesta enviada.');
+
+        return \Backend::redirect('aero/crm/tickets/update/' . $ticket->id);
+    }
+
+    public function onEditReplyForm()
+    {
+        $ticket = $this->visibleTicket(post('ticket_id'));
+
+        return $this->makePartial('$/aero/crm/controllers/tickets/_edit_reply.php', [
+            'reply'    => $this->editableReply($ticket, post('reply_id')),
+            'ticketId' => $ticket->id,
+        ]);
+    }
+
+    public function onEditReply()
+    {
+        $ticket = $this->visibleTicket(post('ticket_id'));
+        $reply = $this->editableReply($ticket, post('reply_id'));
+        $body = trim((string) post('body'));
+
+        if ($body === '') {
+            throw new \ApplicationException('La respuesta no puede quedar vacía.');
+        }
+
+        $reply->body = $body;
+        $reply->save();
+        \Flash::success('Respuesta actualizada.');
+
+        return \Backend::redirect('aero/crm/tickets/update/' . $ticket->id);
+    }
+
+    public function onDeleteReply()
+    {
+        $ticket = $this->visibleTicket(post('ticket_id'));
+        $this->editableReply($ticket, post('reply_id'))->delete();
+        \Flash::success('Respuesta eliminada.');
+
+        return \Backend::redirect('aero/crm/tickets/update/' . $ticket->id);
     }
 }
