@@ -87,7 +87,7 @@ class Application extends Model
                 $row->positive_feedbacks = 0;
                 $row->level_changed_at = now();
                 if ($row->track === 'shorts' && $row->level === 2) {
-                    $row->rate_amount = null; // En Casual la tarifa (Bs 3 a 10) la fija la revisión
+                    $row->rate_amount = null; // En Casual la tarifa (Bs 5 a 10) la fija la revisión
                 }
             }
             $row->forceSave();

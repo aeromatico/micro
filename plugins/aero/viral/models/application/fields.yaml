@@ -28,7 +28,7 @@ fields:
         span: left
     rate_amount:
         label: Tarifa (Bs, o % si es comisión porcentual)
-        comment: En Shorts «Casual» se fija aquí entre Bs 3 y 10 por segundo. En Edición la tarifa se define por proyecto.
+        comment: En Shorts «Casual» se fija aquí entre Bs 5 y 10 por segundo. En Edición la tarifa se define por proyecto.
         type: number
         step: 0.01
         span: right

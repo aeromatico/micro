@@ -26,8 +26,8 @@ class Catalog
     const LIVE_MODELS = ['per_hour' => 'Por hora', 'commission_fixed' => 'Comisión fija por venta', 'commission_percent' => 'Comisión % por venta'];
     /** Cómo cobra quien hace videos largos: por minuto (con monto) o por proyecto (se fija en cada proyecto). */
     const LONG_MODELS = ['per_minute' => 'Por minuto', 'per_project' => 'Por proyecto'];
-    const SHORTS_FIXED = 3.0;       // Noob: Bs por segundo
-    const SHORTS_RANGE = [3.0, 10.0]; // Casual: la tarifa final la fija la revisión dentro de este rango
+    const SHORTS_FIXED = 5.0;       // Noob: Bs por segundo
+    const SHORTS_RANGE = [5.0, 10.0]; // Casual: la tarifa final la fija la revisión dentro de este rango
     const MAX_RATE = 100000;
 
     /**

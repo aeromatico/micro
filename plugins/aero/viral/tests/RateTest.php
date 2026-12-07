@@ -10,7 +10,7 @@ class RateTest extends PluginTestCase
 {
     public function testShortsNoobIsFixedAndIgnoresClientAmount(): void
     {
-        $this->assertSame(['model' => 'per_second', 'amount' => 3.0], Catalog::resolveRate('shorts', 1, 'per_hour', '999'));
+        $this->assertSame(['model' => 'per_second', 'amount' => 5.0], Catalog::resolveRate('shorts', 1, 'per_hour', '999'));
     }
 
     public function testShortsEnRachaHasNoAmountUntilReview(): void
@@ -44,8 +44,8 @@ class RateTest extends PluginTestCase
 
     public function testLabels(): void
     {
-        $this->assertSame('Bs 3 por segundo', Catalog::rateLabel('per_second', 3.0));
-        $this->assertSame('Bs 3 a 10 por segundo (se define al revisar)', Catalog::rateLabel('per_second', null));
+        $this->assertSame('Bs 5 por segundo', Catalog::rateLabel('per_second', 5.0));
+        $this->assertSame('Bs 5 a 10 por segundo (se define al revisar)', Catalog::rateLabel('per_second', null));
         $this->assertSame('12,5% por venta', Catalog::rateLabel('commission_percent', 12.5));
         $this->assertSame('Bs 80 por hora', Catalog::rateLabel('per_hour', 80));
     }
