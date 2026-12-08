@@ -1,0 +1,7 @@
+name: Oportunidad
+form: $/aero/viral/models/opportunity/fields.yaml
+modelClass: Aero\Viral\Models\Opportunity
+defaultRedirect: aero/viral/opportunities
+update:
+    redirect: aero/viral/opportunities
+    redirectClose: aero/viral/opportunities

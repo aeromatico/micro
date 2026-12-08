@@ -17,3 +17,6 @@
     - "Ahora se puede postular a videos largos de más de 8 minutos, con tarifa por minuto y sin niveles."
 1.5.1:
     - "Ahora la tarifa de Shorts es de Bs 5 por segundo para Noob y de Bs 5 a 10 para Casual."
+1.6.0:
+    - "Ahora las marcas pueden publicar oportunidades de Shorts y Live para que el equipo las modere."
+    - create_opportunities_table.php

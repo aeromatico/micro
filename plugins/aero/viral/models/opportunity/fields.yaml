@@ -1,0 +1,65 @@
+fields:
+    status_label:
+        label: Estado
+        type: text
+        disabled: true
+        span: left
+    brand_total:
+        label: Paga la marca (monto + gestión)
+        type: text
+        disabled: true
+        span: right
+        comment: El creador cobra su monto íntegro; la gestión de la plataforma se suma.
+    track:
+        label: Camino
+        type: dropdown
+        options: getTrackOptions
+        span: left
+    title:
+        label: Título
+        span: right
+    description:
+        label: Descripción
+        type: textarea
+        size: small
+    rate_model:
+        label: Cómo se paga
+        type: dropdown
+        options: getRateModelOptions
+        span: left
+    rate_amount:
+        label: Monto del creador (Bs, o %)
+        type: number
+        step: 0.01
+        span: right
+    slots:
+        label: Cupos (videos o lives)
+        type: number
+        span: left
+    fee_percent:
+        label: Gestión de la plataforma (%)
+        type: number
+        step: 0.01
+        span: right
+    department:
+        label: Departamento
+        span: left
+    city:
+        label: Ciudad
+        span: right
+    company:
+        label: Marca o negocio
+        span: left
+    contact_name:
+        label: Contacto
+        span: right
+    phone:
+        label: Celular
+        span: left
+    email:
+        label: Correo
+        span: right
+    review_notes:
+        label: Notas de revisión (el motivo si se rechaza)
+        type: textarea
+        size: small

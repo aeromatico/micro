@@ -1,0 +1,14 @@
+title: Oportunidades
+list: $/aero/viral/models/opportunity/columns.yaml
+modelClass: Aero\Viral\Models\Opportunity
+recordUrl: aero/viral/opportunities/update/:id
+noRecordsMessage: Aún no hay oportunidades.
+recordsPerPage: 30
+showSorting: true
+defaultSort:
+    column: created_at
+    direction: desc
+toolbar:
+    search:
+        prompt: Buscar
+filter: $/aero/viral/models/opportunity/filters.yaml

@@ -1,0 +1,13 @@
+scopes:
+    track:
+        label: Camino
+        type: dropdown
+        modelClass: Aero\Viral\Models\Opportunity
+        options: getTrackOptions
+        conditions: track = ':value'
+    status:
+        label: Estado
+        type: dropdown
+        modelClass: Aero\Viral\Models\Opportunity
+        options: getStatusOptions
+        conditions: status = ':value'

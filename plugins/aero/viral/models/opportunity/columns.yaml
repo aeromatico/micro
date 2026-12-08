@@ -1,0 +1,11 @@
+columns:
+    id: {label: '#', searchable: false}
+    title: {label: Oportunidad, searchable: true}
+    track_label: {label: Camino, sortable: false}
+    company: {label: Marca, searchable: true}
+    contact_name: {label: Contacto, searchable: true}
+    location: {label: Lugar, sortable: false}
+    rate_label: {label: Tarifa del creador, sortable: false}
+    slots: {label: Cupos}
+    status_label: {label: Estado, sortable: false}
+    created_at: {label: Recibida, type: datetime}

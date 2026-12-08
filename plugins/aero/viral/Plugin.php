@@ -35,7 +35,10 @@ class Plugin extends PluginBase
 
     public function registerComponents(): array
     {
-        return [\Aero\Viral\Components\ViralApply::class => 'viralApply'];
+        return [
+            \Aero\Viral\Components\ViralApply::class => 'viralApply',
+            \Aero\Viral\Components\ViralPublish::class => 'viralPublish',
+        ];
     }
 
     public function registerPermissions(): array
@@ -62,6 +65,11 @@ class Plugin extends PluginBase
                     'applications' => [
                         'label' => 'Postulaciones', 'icon' => 'icon-users',
                         'url' => Backend::url('aero/viral/applications'),
+                        'permissions' => ['aero.viral.superadmin'],
+                    ],
+                    'opportunities' => [
+                        'label' => 'Oportunidades', 'icon' => 'icon-bullhorn',
+                        'url' => Backend::url('aero/viral/opportunities'),
                         'permissions' => ['aero.viral.superadmin'],
                     ],
                 ],
