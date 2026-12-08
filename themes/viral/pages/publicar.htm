@@ -1,0 +1,109 @@
+title = "Publicar oportunidad"
+url = "/publicar"
+layout = "main"
+meta_description = "Publica una oportunidad de Shorts o Live y encuentra creadores en Bolivia."
+is_hidden = 0
+
+[viralPublish]
+==
+{% put head_scripts %}<script defer src="{{ 'assets/js/publish.js'|theme }}?v=1"></script><script defer src="{{ 'assets/js/alpine.min.js'|theme }}?v=3.14.1"></script>{% endput %}
+<script type="application/json" id="viral-publish-boot">{{ publishBoot|json_encode|raw }}</script>
+
+<div class="vl-ap" x-data="viralPublish()" x-cloak>
+  <div class="vl-apband">
+    <div class="vl-wrap">
+        <nav class="vl-nav">
+            <a class="vl-logo" href="/" style="color:inherit;text-decoration:none">viral<span>.</span></a>
+            <span class="vl-step">Para marcas</span>
+        </nav>
+    </div>
+  </div>
+  <div class="vl-wrap">
+    <main class="vl-flow" id="flujo">
+
+      <template x-if="!done">
+        <form @submit.prevent="submit()" novalidate>
+            <h1 class="vl-h">Publica tu oportunidad</h1>
+            <p class="vl-note">Cuéntanos qué necesitas. Nuestro equipo la revisa antes de mostrarla a los creadores.</p>
+
+            <label class="vl-flabel">¿Qué necesitas?</label>
+            <div class="vl-choices" role="group" aria-label="Camino">
+                <button type="button" class="vl-choice" :class="{on: f.track === 'shorts'}" :aria-pressed="f.track === 'shorts'" @click="setTrack('shorts')"><strong>Shorts</strong></button>
+                <button type="button" class="vl-choice" :class="{on: f.track === 'live'}" :aria-pressed="f.track === 'live'" @click="setTrack('live')"><strong>Live</strong></button>
+            </div>
+            <p class="vl-err" role="alert" x-text="errors.track"></p>
+
+            <label class="vl-flabel" for="p_title">Título</label>
+            <input id="p_title" class="input vl-in" maxlength="140" x-model="f.title" placeholder="Ej.: UGC para tienda de ropa">
+            <p class="vl-err" role="alert" x-text="errors.title"></p>
+
+            <label class="vl-flabel" for="p_desc">Descripción <span class="text-muted">(opcional)</span></label>
+            <textarea id="p_desc" class="input vl-in" rows="4" maxlength="1000" x-model="f.description" placeholder="Qué producto, duración, estilo, fechas…"></textarea>
+            <p class="vl-err" role="alert" x-text="errors.description"></p>
+
+            <template x-if="f.track">
+                <div>
+                    <label class="vl-flabel">Cómo se paga al creador</label>
+                    <div class="vl-choices vl-rate-models" role="group">
+                        <template x-for="m in boot.models[f.track]" :key="m.k">
+                            <button type="button" class="vl-choice" :class="{on: f.rate_model === m.k}" :aria-pressed="f.rate_model === m.k" @click="f.rate_model = m.k"><strong x-text="m.label"></strong></button>
+                        </template>
+                    </div>
+                    <p class="vl-err" role="alert" x-text="errors.rate_model"></p>
+
+                    <template x-if="f.rate_model">
+                        <div>
+                            <label class="vl-flabel" for="p_amount" x-text="f.rate_model === 'commission_percent' ? 'Comisión (% de cada venta)' : 'Monto para el creador (Bs)'"></label>
+                            <input id="p_amount" class="input vl-in vl-in-rate" type="number" inputmode="decimal" step="0.01" min="0.01" x-model="f.rate_amount">
+                            <p class="vl-err" role="alert" x-text="errors.rate_amount"></p>
+                            <p class="vl-note" x-show="total()">El creador cobra el monto íntegro. Se suma <strong x-text="boot.fee + ' %'"></strong> de gestión de la plataforma: pagarás <strong x-text="total()"></strong>.</p>
+                            <p class="vl-note" x-show="f.rate_model === 'commission_percent'">El creador cobra ese porcentaje de cada venta. Se suma <strong x-text="boot.fee + ' %'"></strong> de gestión de la plataforma.</p>
+                        </div>
+                    </template>
+
+                    <label class="vl-flabel" for="p_slots" x-text="f.track === 'live' ? 'Cuántos lives' : 'Cuántos videos'"></label>
+                    <input id="p_slots" class="input vl-in vl-in-rate" type="number" inputmode="numeric" min="1" max="500" x-model="f.slots">
+                    <p class="vl-err" role="alert" x-text="errors.slots"></p>
+                </div>
+            </template>
+
+            <label class="vl-flabel" for="p_dep">Departamento</label>
+            <select id="p_dep" class="input vl-in" x-model="f.department">
+                <option value="">Elige…</option>
+                <template x-for="d in boot.departments" :key="d"><option :value="d" x-text="d"></option></template>
+            </select>
+            <p class="vl-err" role="alert" x-text="errors.department"></p>
+            <label class="vl-flabel" for="p_city">Ciudad <span class="text-muted">(opcional)</span></label>
+            <input id="p_city" class="input vl-in" maxlength="96" x-model="f.city">
+
+            <h2 class="vl-rules-h">Tus datos de contacto</h2>
+            <label class="vl-flabel" for="p_name">Tu nombre</label>
+            <input id="p_name" class="input vl-in" maxlength="120" autocomplete="name" x-model="f.contact_name">
+            <p class="vl-err" role="alert" x-text="errors.contact_name"></p>
+            <label class="vl-flabel" for="p_company">Marca o negocio <span class="text-muted">(opcional)</span></label>
+            <input id="p_company" class="input vl-in" maxlength="140" autocomplete="organization" x-model="f.company">
+            <label class="vl-flabel" for="p_phone">Celular (WhatsApp)</label>
+            <input id="p_phone" class="input vl-in" inputmode="tel" autocomplete="tel" placeholder="7XXXXXXX" x-model="f.phone">
+            <p class="vl-err" role="alert" x-text="errors.phone"></p>
+            <label class="vl-flabel" for="p_email">Correo</label>
+            <input id="p_email" class="input vl-in" type="email" autocomplete="email" x-model="f.email">
+            <p class="vl-err" role="alert" x-text="errors.email"></p>
+
+            <div style="position:absolute;left:-9999px" aria-hidden="true"><input tabindex="-1" autocomplete="off" x-model="f.website"></div>
+
+            <p class="vl-err" role="alert" x-text="formError"></p>
+            <div class="vl-actions"><button type="submit" class="btn btn-primary vl-big" :disabled="busy" x-text="busy ? 'Enviando…' : 'Enviar para revisión'"></button></div>
+        </form>
+      </template>
+
+      <template x-if="done">
+        <section class="vl-done" aria-live="polite">
+            <h1 class="vl-h">¡Recibimos tu oportunidad!</h1>
+            <p><strong x-text="done.title"></strong> quedó pendiente de revisión. Te contactaremos por WhatsApp o correo cuando esté aprobada.</p>
+            <p><a href="/">Volver al inicio</a></p>
+        </section>
+      </template>
+
+    </main>
+  </div>
+</div>
