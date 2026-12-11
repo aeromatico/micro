@@ -17,6 +17,9 @@
 					message.textContent = 'Pago confirmado. Redirigiendo...';
 					window.location.href = aeroPay.redirectUrl;
 				} else if (body.status === 'cancelled') {
+					Array.prototype.forEach.call(document.querySelectorAll('.aeropay-qr, #aeropay-box .btn'), function (el) {
+						el.remove();
+					});
 					message.textContent = 'El cobro venció sin pago. Vuelve a comprar para generar un QR nuevo.';
 				} else {
 					window.setTimeout(poll, 5000);
