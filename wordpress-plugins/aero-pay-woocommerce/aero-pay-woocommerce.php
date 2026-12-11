@@ -1,11 +1,11 @@
 <?php
 /**
  * Plugin Name: Aero Pay para WooCommerce
- * Plugin URI: https://panel.market.com.bo
+ * Plugin URI: https://market.com.bo
  * Description: Cobra con QR bancario boliviano (BNB, Banco Económico y otros) directo en el checkout de WooCommerce, usando tu cuenta de Aero Pay.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Author: Aero
- * Author URI: https://panel.market.com.bo
+ * Author URI: https://market.com.bo
  * License: GPL-2.0+
  * License URI: http://www.gnu.org/licenses/gpl-2.0.txt
  * Text Domain: aero-pay-woocommerce
@@ -19,7 +19,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('AERO_PAY_WC_VERSION', '1.0.0');
+define('AERO_PAY_WC_VERSION', '1.1.0');
 define('AERO_PAY_WC_FILE', __FILE__);
 define('AERO_PAY_WC_DIR', plugin_dir_path(__FILE__));
 define('AERO_PAY_WC_URL', plugin_dir_url(__FILE__));
@@ -83,5 +83,15 @@ add_action('before_woocommerce_init', function () {
             AERO_PAY_WC_FILE,
             true
         );
+        \Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility(
+            'cart_checkout_blocks',
+            AERO_PAY_WC_FILE,
+            true
+        );
     }
+});
+
+add_action('woocommerce_blocks_payment_method_type_registration', function ($registry) {
+    require_once AERO_PAY_WC_DIR . 'includes/class-aero-pay-blocks.php';
+    $registry->register(new Aero_Pay_Blocks());
 });

@@ -53,6 +53,7 @@ class Aero_Pay_Order_Pay_Page
             return;
         }
 
+        $redirect_url = $order->get_meta('_aero_pay_redirect_url');
         $image_url = $gateway->get_api_client()->public_image_url($reference);
         $status_url = Aero_Pay_Status_Poller::rest_url($order);
 
@@ -68,8 +69,12 @@ class Aero_Pay_Order_Pay_Page
 
         ?>
         <div class="aero-pay-box" id="aero-pay-box">
-            <h2><?php esc_html_e('Escanea para pagar', 'aero-pay-woocommerce'); ?></h2>
-            <img class="aero-pay-qr-image" src="<?php echo esc_url($image_url); ?>" alt="<?php esc_attr_e('Código QR de pago', 'aero-pay-woocommerce'); ?>" />
+            <?php if ($redirect_url) : ?>
+                <p><a class="button" href="<?php echo esc_url($redirect_url); ?>"><?php esc_html_e('Completar el pago', 'aero-pay-woocommerce'); ?></a></p>
+            <?php else : ?>
+                <h2><?php esc_html_e('Escanea para pagar', 'aero-pay-woocommerce'); ?></h2>
+                <img class="aero-pay-qr-image" src="<?php echo esc_url($image_url); ?>" alt="<?php esc_attr_e('Código QR de pago', 'aero-pay-woocommerce'); ?>" />
+            <?php endif; ?>
             <p class="aero-pay-amount"><?php echo wp_kses_post($order->get_formatted_order_total()); ?></p>
             <p class="aero-pay-waiting" id="aero-pay-message"><?php esc_html_e('Esperando confirmación del pago...', 'aero-pay-woocommerce'); ?></p>
         </div>

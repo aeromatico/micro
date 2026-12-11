@@ -5,12 +5,9 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Pasarela "QR bancario" respaldada por `api/v1/pay/qr`
- * (Aero\Pay\Http\Controllers\Api\QrCodesController::store). Solo soporta el
- * flujo de QR bancario dinámico (BOB): la API pública de Pagos no persiste
- * `return_url`/`cancel_url` en el intento creado, así que el flujo de
- * redirect (PayPal, NOWPayments) no se puede completar desde afuera del
- * backend de Aero — ver Aero\Pay\Http\Controllers\Web\ReturnController.
+ * Pasarela respaldada por `api/v1/pay/qr`
+ * (Aero\Pay\Http\Controllers\Api\QrCodesController::store), en bolivianos.
+ * Según la cuenta, Aero devuelve un QR o una `redirect_url`.
  */
 class WC_Gateway_Aero_Pay extends WC_Payment_Gateway
 {
@@ -54,11 +51,18 @@ class WC_Gateway_Aero_Pay extends WC_Payment_Gateway
                 'type'        => 'textarea',
                 'default'     => __('Escanea el QR con tu app bancaria para pagar. La confirmación es automática.', 'aero-pay-woocommerce'),
             ],
+            'store_name' => [
+                'title'       => __('Nombre de esta tienda', 'aero-pay-woocommerce'),
+                'type'        => 'text',
+                'description' => __('Así verás en Aero Pay de qué tienda vino cada pago.', 'aero-pay-woocommerce'),
+                'default'     => get_bloginfo('name'),
+                'desc_tip'    => true,
+            ],
             'api_url' => [
                 'title'       => __('URL de la API de Aero Pay', 'aero-pay-woocommerce'),
                 'type'        => 'text',
-                'description' => __('El dominio de tu panel/tienda en Aero (Sites), sin /api al final. Ej: https://mitienda.micro.clouds.com.bo', 'aero-pay-woocommerce'),
-                'default'     => '',
+                'description' => __('Sin /api al final. Normalmente https://market.com.bo', 'aero-pay-woocommerce'),
+                'default'     => 'https://market.com.bo',
                 'desc_tip'    => true,
             ],
             'api_key' => [
@@ -71,7 +75,7 @@ class WC_Gateway_Aero_Pay extends WC_Payment_Gateway
             'webhook_secret' => [
                 'title'       => __('Secreto del webhook', 'aero-pay-woocommerce'),
                 'type'        => 'password',
-                'description' => __('Debe ser exactamente el mismo valor que "Outbound webhook secret" en la cuenta bancaria usada, dentro del backend de Aero.', 'aero-pay-woocommerce'),
+                'description' => __('En Aero: Pagos → Cuentas bancarias → tu cuenta → Webhooks → "Generar secreto". Cópialo aquí. Varias tiendas con la misma cuenta usan el mismo secreto.', 'aero-pay-woocommerce'),
                 'default'     => '',
                 'desc_tip'    => true,
             ],
@@ -82,12 +86,12 @@ class WC_Gateway_Aero_Pay extends WC_Payment_Gateway
                 'default'     => '',
                 'desc_tip'    => true,
             ],
-            'due_minutes' => [
-                'title'       => __('Minutos para vencer el QR', 'aero-pay-woocommerce'),
+            'due_days' => [
+                'title'       => __('Días de vigencia del cobro', 'aero-pay-woocommerce'),
                 'type'        => 'number',
-                'description' => __('Pasado este tiempo sin pagar, el pedido queda en espera y el QR se cancela automáticamente.', 'aero-pay-woocommerce'),
-                'default'     => '30',
-                'custom_attributes' => ['min' => '5', 'max' => '1440'],
+                'description' => __('El QR vale hasta el final de ese día (hora de Bolivia). 0 = solo hoy. Si vence sin pago, el pedido se cancela.', 'aero-pay-woocommerce'),
+                'default'     => '1',
+                'custom_attributes' => ['min' => '0', 'max' => '365'],
             ],
             'webhook_help' => [
                 'title'       => __('URL del webhook de confirmación', 'aero-pay-woocommerce'),
@@ -99,18 +103,21 @@ class WC_Gateway_Aero_Pay extends WC_Payment_Gateway
 
     private function webhook_help_text(): string
     {
-        $url = Aero_Pay_Webhook_Handler::url();
-
         return sprintf(
             /* translators: %s: webhook URL */
-            __('Configura esta URL como "Outbound webhook URL" en la cuenta bancaria de Aero Pay, para que los pagos se confirmen al instante: %s', 'aero-pay-woocommerce'),
-            '<code>' . esc_html($url) . '</code>'
+            __('No hace falta configurarla en Aero: la tienda la envía con cada cobro, solo necesitas el secreto de arriba. %s', 'aero-pay-woocommerce'),
+            '<code>' . esc_html(Aero_Pay_Webhook_Handler::url()) . '</code>'
         );
     }
 
     public function is_valid_for_use(): bool
     {
         return $this->get_option('api_url') !== '' && $this->get_option('api_key') !== '';
+    }
+
+    public function is_available()
+    {
+        return parent::is_available() && $this->is_valid_for_use() && get_woocommerce_currency() === 'BOB';
     }
 
     public function get_api_client(): Aero_Pay_Api_Client
@@ -156,12 +163,22 @@ class WC_Gateway_Aero_Pay extends WC_Payment_Gateway
             return ['result' => 'fail'];
         }
 
+        $store = trim((string) $this->get_option('store_name')) ?: get_bloginfo('name');
+        $store = html_entity_decode($store, ENT_QUOTES, 'UTF-8');
+
         $payload = [
-            'amount'             => (float) $order->get_total(),
-            'currency'           => 'BOB',
-            'description'        => sprintf(__('Pedido #%s', 'aero-pay-woocommerce'), $order->get_order_number()),
-            'external_reference' => (string) $order->get_id(),
-            'single_use'         => true,
+            'amount'              => (float) $order->get_total(),
+            'amount_includes_tax' => true,
+            'currency'            => 'BOB',
+            'description'         => mb_substr(sprintf(__('Pedido #%s', 'aero-pay-woocommerce'), $order->get_order_number()) . ' - ' . $store, 0, 200),
+            // El prefijo por tienda evita que dos tiendas con la misma cuenta repitan referencia.
+            'external_reference'  => 'WC-' . substr(md5(home_url()), 0, 6) . '-' . $order->get_id(),
+            'source_name'         => mb_substr($store, 0, 100),
+            'source_url'          => home_url(),
+            'callback_url'        => Aero_Pay_Webhook_Handler::url(),
+            'return_url'          => $order->get_checkout_order_received_url(),
+            'cancel_url'          => $order->get_cancel_order_url_raw(),
+            'single_use'          => true,
         ];
 
         $bank_account_id = trim((string) $this->get_option('bank_account_id'));
@@ -169,10 +186,10 @@ class WC_Gateway_Aero_Pay extends WC_Payment_Gateway
             $payload['bank_account_id'] = (int) $bank_account_id;
         }
 
-        $due_minutes = (int) $this->get_option('due_minutes', '30');
-        if ($due_minutes > 0) {
-            $payload['due_date'] = gmdate('Y-m-d', time() + ($due_minutes * 60));
-        }
+        $due_days = max(0, (int) $this->get_option('due_days', '1'));
+        $payload['due_date'] = (new DateTime('now', new DateTimeZone('America/La_Paz')))
+            ->modify('+' . $due_days . ' days')
+            ->format('Y-m-d');
 
         $result = $this->get_api_client()->create_qr($payload);
 
@@ -188,6 +205,7 @@ class WC_Gateway_Aero_Pay extends WC_Payment_Gateway
 
         $order->update_meta_data('_aero_pay_qr_id', $qr['id']);
         $order->update_meta_data('_aero_pay_qr_reference', $qr['internal_reference']);
+        $order->update_meta_data('_aero_pay_redirect_url', $qr['redirect_url'] ?? '');
         $order->save();
 
         $order->update_status('on-hold', __('Esperando confirmación de pago con Aero Pay.', 'aero-pay-woocommerce'));
@@ -197,7 +215,8 @@ class WC_Gateway_Aero_Pay extends WC_Payment_Gateway
 
         return [
             'result'   => 'success',
-            'redirect' => $order->get_checkout_order_received_url(),
+            // PayPal y cripto no tienen QR: se paga en el sitio del proveedor.
+            'redirect' => !empty($qr['redirect_url']) ? $qr['redirect_url'] : $order->get_checkout_order_received_url(),
         ];
     }
 }
