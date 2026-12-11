@@ -1,2 +1,5 @@
 1.0.0:
     - "Nuevo: descarga desde Pagos el plugin para cobrar con QR en tu tienda WordPress."
+
+1.1.0:
+    - "Ahora también puedes descargar el plugin para cobrar con QR en tu tienda PrestaShop."

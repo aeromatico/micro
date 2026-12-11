@@ -12,13 +12,27 @@ class CatalogTest extends PluginTestCase
     {
     }
 
-    public function testSoloWordpressEstaDisponible(): void
+    public function testSoloEstanDisponiblesLosPublicados(): void
     {
         $available = array_keys(array_filter(Catalog::all(), [Catalog::class, 'isAvailable']));
 
-        $this->assertSame(['wordpress'], $available);
+        $this->assertSame(['wordpress', 'prestashop'], $available);
         $this->assertMatchesRegularExpression('/^\d+\.\d+\.\d+$/', Catalog::version(Catalog::find('wordpress')));
         $this->assertNull(Catalog::find('../../etc'));
+    }
+
+    public function testElModuloDePrestashopSeEmpaquetaComoAeropay(): void
+    {
+        $item = Catalog::find('prestashop');
+        $path = Catalog::buildZip($item);
+
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open($path));
+        // PrestaShop exige que la carpeta se llame igual que el módulo.
+        $this->assertNotFalse($zip->locateName('aeropay/aeropay.php'));
+        $this->assertStringContainsString("\$this->version = '" . Catalog::version($item) . "'", $zip->getFromName('aeropay/aeropay.php'));
+        $zip->close();
+        unlink($path);
     }
 
     public function testElZipTraeElPluginDentroDeSuCarpeta(): void
