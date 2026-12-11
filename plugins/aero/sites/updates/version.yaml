@@ -583,3 +583,7 @@
 
 1.109.1:
     - "Corrige que el menú y el pie no se mostraran en sitios cuya portada la arma un módulo."
+
+1.110.0:
+    - "Los planes con cobros ahora incluyen los plugins de pago para tu tienda."
+    - grant_payextensions_to_tenant_admin.php

@@ -33,6 +33,7 @@ class ModuleCatalog
         'Aero.Pos'       => ['group' => 'sales', 'name' => 'Punto de venta', 'desc' => 'Caja para mostrador y mesas, turnos y cobros.',
                              'niches' => ['restaurante', 'mercados_abarrotes', 'farmacia'], 'requires' => ['Aero.Shop']],
         'Aero.Pay'       => ['group' => 'sales', 'name' => 'Cobros con QR', 'desc' => 'Recibe pagos con QR de cualquier banco.', 'essential' => true],
+        'Aero.PayExtensions' => ['group' => 'sales', 'name' => 'Plugins para tu tienda', 'desc' => 'Cobra con QR en tu tienda WordPress.', 'essential' => true, 'requires' => ['Aero.Pay']],
         'Aero.Invoicing' => ['group' => 'sales', 'name' => 'Facturación', 'desc' => 'Facturas electrónicas válidas ante impuestos.'],
         'Aero.Finance'   => ['group' => 'sales', 'name' => 'Finanzas', 'desc' => 'Ingresos, egresos y balances.'],
         'Aero.Tickets'   => ['group' => 'sales', 'name' => 'Entradas y eventos', 'desc' => 'Vende entradas con QR para tus eventos.', 'requires' => ['Aero.Pay']],
