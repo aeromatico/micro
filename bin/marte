@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Acceso rápido al servidor marte (producción, sin staging).
+#   bin/marte                  sesión interactiva en la ruta del proyecto
+#   bin/marte artisan <cmd>    artisan como usuario clouds con PHP 8.4
+#   bin/marte '<comando>'      comando en la ruta del proyecto (como root)
+# Requiere conexión maestra abierta (ver `bin/marte up`) o llave SSH.
+APP=/home/clouds/htdocs/clouds.com.bo
+case "${1:-}" in
+  up)  # abre la conexión maestra: MARTE_PASS=... bin/marte up
+       SSHPASS="${MARTE_PASS:?define MARTE_PASS}" sshpass -e ssh -fN marte && echo "conexión abierta (8 h)"; exit ;;
+  down) ssh -O exit marte; exit ;;
+  "")  exec ssh -t marte "cd $APP && exec bash -l" ;;
+  artisan) shift; exec ssh marte "cd $APP && sudo -u clouds /usr/bin/php8.4 artisan $*" ;;
+  *)   exec ssh marte "cd $APP && $*" ;;
+esac
