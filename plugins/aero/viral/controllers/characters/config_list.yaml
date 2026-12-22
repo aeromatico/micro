@@ -1,0 +1,15 @@
+title: Personajes IA
+list: $/aero/viral/models/character/columns.yaml
+modelClass: Aero\Viral\Models\Character
+recordUrl: aero/viral/characters/update/:id
+noRecordsMessage: Aún no hay personajes IA.
+recordsPerPage: 30
+showSorting: true
+defaultSort:
+    column: created_at
+    direction: desc
+toolbar:
+    buttons: list_toolbar
+    search:
+        prompt: Buscar
+filter: $/aero/viral/models/character/filters.yaml

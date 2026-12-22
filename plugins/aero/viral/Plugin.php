@@ -72,6 +72,11 @@ class Plugin extends PluginBase
                         'url' => Backend::url('aero/viral/opportunities'),
                         'permissions' => ['aero.viral.superadmin'],
                     ],
+                    'characters' => [
+                        'label' => 'Personajes IA', 'icon' => 'icon-android',
+                        'url' => Backend::url('aero/viral/characters'),
+                        'permissions' => ['aero.viral.superadmin'],
+                    ],
                 ],
             ],
         ];

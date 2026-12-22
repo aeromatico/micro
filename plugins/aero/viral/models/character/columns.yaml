@@ -1,0 +1,12 @@
+columns:
+    id: {label: '#', searchable: false}
+    photo:
+        label: Foto
+        type: partial
+        path: ~/plugins/aero/viral/models/character/_col_photo.php
+        sortable: false
+    name: {label: Nombre, searchable: true}
+    description: {label: Tipo de personaje, searchable: true, invisible: true}
+    outfit_count: {label: Outfits}
+    is_active: {label: Activo, type: switch}
+    created_at: {label: Creado, type: datetime}

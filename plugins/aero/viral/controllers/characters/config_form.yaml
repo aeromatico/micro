@@ -1,0 +1,10 @@
+name: Personaje IA
+form: $/aero/viral/models/character/fields.yaml
+modelClass: Aero\Viral\Models\Character
+defaultRedirect: aero/viral/characters
+create:
+    redirect: aero/viral/characters/update/:id
+    redirectClose: aero/viral/characters
+update:
+    redirect: aero/viral/characters
+    redirectClose: aero/viral/characters

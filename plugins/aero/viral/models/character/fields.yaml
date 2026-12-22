@@ -1,0 +1,45 @@
+fields:
+    name:
+        label: Nombre del personaje
+        span: left
+    is_active:
+        label: Activo
+        type: switch
+        default: true
+        span: right
+    photo:
+        label: Foto de perfil
+        type: fileupload
+        mode: image
+        imageWidth: 160
+        imageHeight: 160
+        fileTypes: jpg,jpeg,png,webp
+        span: left
+    description:
+        label: Tipo de personaje
+        comment: Quién es y para qué sirve. Admite markdown.
+        type: markdown
+        mode: split
+        size: large
+        span: right
+    demo_video:
+        label: Video demo
+        type: fileupload
+        mode: file
+        fileTypes: mp4,mov,webm
+        span: full
+    outfit_collage:
+        label: Collage de outfits
+        comment: Una sola imagen con las variantes numeradas.
+        type: fileupload
+        mode: image
+        imageWidth: 400
+        fileTypes: jpg,jpeg,png,webp
+        span: full
+    outfit_count:
+        label: Cantidad de outfits en el collage
+        type: number
+        min: 1
+        max: 50
+        default: 1
+        span: left

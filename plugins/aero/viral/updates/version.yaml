@@ -20,3 +20,9 @@
 1.6.0:
     - "Ahora las marcas pueden publicar oportunidades de Shorts y Live para que el equipo las modere."
     - create_opportunities_table.php
+1.7.0:
+    - "Ahora se pueden registrar personajes IA con foto, video demo, tipo y outfit."
+    - create_characters_table.php
+1.7.1:
+    - "Los personajes IA ahora describen su tipo en markdown y ya no piden elegir un outfit."
+    - drop_character_outfit_number.php
