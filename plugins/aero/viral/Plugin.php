@@ -38,6 +38,7 @@ class Plugin extends PluginBase
         return [
             \Aero\Viral\Components\ViralApply::class => 'viralApply',
             \Aero\Viral\Components\ViralPublish::class => 'viralPublish',
+            \Aero\Viral\Components\ViralCharacters::class => 'viralCharacters',
         ];
     }
 

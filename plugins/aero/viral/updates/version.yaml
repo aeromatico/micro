@@ -26,3 +26,5 @@
 1.7.1:
     - "Los personajes IA ahora describen su tipo en markdown y ya no piden elegir un outfit."
     - drop_character_outfit_number.php
+1.8.0:
+    - "Ahora se puede ver el catálogo de personajes IA con sus outfits en el sitio."
