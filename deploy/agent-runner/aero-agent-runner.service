@@ -1,0 +1,12 @@
+[Unit]
+Description=Aero - ejecutor de agentes
+After=network-online.target
+
+[Service]
+EnvironmentFile=/etc/aero-agent-runner.env
+ExecStart=/usr/bin/node /opt/aero-agent/runner.mjs
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
