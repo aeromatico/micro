@@ -63,8 +63,13 @@ class OfferSections
         }
 
         if ($cases = $all('.//li[@data-usecase]')) {
-            return ['type' => 'usecases', 'title' => $title, 'lead' => $text($first('./p', $section)), 'items' => array_map(function ($li) use ($text, $first) {
+            return ['type' => 'usecases', 'title' => $title, 'lead' => $text($first('./p', $section)), 'items' => array_map(function ($li) use ($text, $first, $xpath) {
                 $strong = $text($first('./strong', $li));
+
+                // Otra forma de la oferta: título en un <p> y debajo «Problema» / «Con X».
+                if ($strong === '' && ($parts = array_map($text, iterator_to_array($xpath->query('./p', $li))))) {
+                    return ['title' => array_shift($parts), 'text' => implode("\n", $parts)];
+                }
 
                 return [
                     'title' => rtrim($strong, ':'),
