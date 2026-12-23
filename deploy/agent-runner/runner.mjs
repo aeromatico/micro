@@ -21,15 +21,22 @@ const env = (name, fallback) => {
 
 const PLATFORM = env('PLATFORM_URL').replace(/\/$/, '');
 const TOKEN = env('AERO_RUNNER_TOKEN');
-const AUTH = env('RUNNER_AUTH', 'api');                       // api | local (desarrollo)
-const API_KEY = AUTH === 'api' ? env('ANTHROPIC_API_KEY') : '';
+// Proveedores que este ejecutor puede atender. «Normal» usa deepseek; «Turbo», anthropic.
+const LOCAL = env('RUNNER_AUTH', 'api') === 'local';          // desarrollo: Turbo con la sesión de Claude del servidor
+const PROVIDERS = {
+  deepseek: { url: env('DEEPSEEK_BASE_URL', 'https://api.deepseek.com/anthropic'), key: env('DEEPSEEK_API_KEY', '') },
+  anthropic: { url: env('ANTHROPIC_UPSTREAM_URL', 'https://api.anthropic.com'), key: env('ANTHROPIC_API_KEY', '') },
+};
+const SUPPORTED = Object.keys(PROVIDERS).filter((name) => PROVIDERS[name].key || (name === 'anthropic' && LOCAL));
+const providerOf = (model) => (model.startsWith('deepseek') ? 'deepseek' : 'anthropic');
+const useSession = (job) => LOCAL && !PROVIDERS[providerOf(job.model)].key && providerOf(job.model) === 'anthropic';
 const LOCAL_TENANTS = env('LOCAL_TENANTS', '').split(',').filter(Boolean);
 const WORK = env('WORK_ROOT', '/var/lib/aero-agent/runs');
 const SKILLS = env('SKILLS_DIR', '/opt/aero-agent/taste-skill');
-const CLAUDE = env('CLAUDE_BIN');
+const CLAUDE = fs.realpathSync(env('CLAUDE_BIN'));
 const CHROME = env('CHROME_BIN');
 const NODE_DIR = env('NODE_DIR');
-const RUN_USER = env('RUN_USER', 'aero-agent');
+const RUN_USER = env('RUN_USER', 'aero-agent');          // en desarrollo puede ser nobody
 const BUDGET = env('MAX_BUDGET_USD', '4');
 const ONCE = process.argv.includes('--once');
 
@@ -39,8 +46,20 @@ const api = (route, options = {}) => fetch(PLATFORM + '/api/v1/runner/' + route,
   signal: AbortSignal.timeout(120_000),
 });
 
+/** Saldo en USD de la cuenta de DeepSeek (los trabajos van de a uno: la diferencia es su costo). */
+async function balance(model) {
+  if (providerOf(model) !== 'deepseek') return null;
+  try {
+    const root = new URL(PROVIDERS.deepseek.url).origin;
+    const response = await fetch(root + '/user/balance', { headers: { authorization: 'Bearer ' + PROVIDERS.deepseek.key }, signal: AbortSignal.timeout(20_000) });
+    const info = (await response.json()).balance_infos?.find((b) => b.currency === 'USD');
+    return info ? Number(info.total_balance) : null;
+  } catch { return null; }
+}
+
 /** Intermediario local: el sandbox solo conoce un pase del trabajo; la clave real se agrega aquí. */
 function startProxy(jobToken, model) {
+  const provider = PROVIDERS[providerOf(model)];
   const server = http.createServer(async (req, res) => {
     const sent = req.headers['x-api-key'] ?? req.headers.authorization?.replace(/^Bearer /, '');
     if (sent !== jobToken || req.method !== 'POST' || !req.url.startsWith('/v1/messages')) {
@@ -51,9 +70,11 @@ function startProxy(jobToken, model) {
       for await (const chunk of req) chunks.push(chunk);
       const body = JSON.parse(Buffer.concat(chunks));
       body.model = model;
-      const headers = { 'content-type': 'application/json', 'x-api-key': API_KEY };
+      const headers = { 'content-type': 'application/json', 'x-api-key': provider.key };
+      if (providerOf(model) === 'deepseek') headers.authorization = 'Bearer ' + provider.key;
       for (const name of ['anthropic-version', 'anthropic-beta']) if (req.headers[name]) headers[name] = req.headers[name];
-      const upstream = await fetch('https://api.anthropic.com' + req.url, { method: 'POST', headers, body: JSON.stringify(body) });
+      const upstream = await fetch(provider.url + req.url, { method: 'POST', headers, body: JSON.stringify(body) });
+      if (!upstream.ok) console.error('proveedor:', upstream.status, (await upstream.clone().text()).slice(0, 300));
       res.writeHead(upstream.status, { 'content-type': upstream.headers.get('content-type') ?? 'application/json' });
       upstream.body ? Readable.fromWeb(upstream.body).pipe(res) : res.end();
     } catch (error) {
@@ -74,7 +95,7 @@ function prepare(job, dir) {
     fs.mkdirSync(path.join(dir, 'cliente'), { recursive: true });
     fs.writeFileSync(path.join(dir, 'cliente', path.basename(name)), Buffer.from(content, 'base64'));
   }
-  if (AUTH === 'api') execFileSync('chown', ['-R', RUN_USER + ':', dir]);
+  if (!useSession(job)) execFileSync('chown', ['-R', RUN_USER + ':', dir]);
 }
 
 function sandbox(job, dir, extraEnv) {
@@ -84,7 +105,7 @@ function sandbox(job, dir, extraEnv) {
   ];
   const variables = { PATH: NODE_DIR + '/bin:/usr/bin:/bin', CHROME_PATH: path.join(dir, 'chrome.sh'), ...extraEnv };
 
-  if (AUTH === 'api') {
+  if (!useSession(job)) {
     properties.push('User=' + RUN_USER, 'NoNewPrivileges=yes', 'PrivateTmp=yes', 'ProtectHome=tmpfs',
       'BindReadOnlyPaths=' + CLAUDE, 'BindReadOnlyPaths=' + path.dirname(CHROME), 'ReadWritePaths=' + dir);
     variables.HOME = path.join(dir, 'home');
@@ -96,7 +117,7 @@ function sandbox(job, dir, extraEnv) {
   }
 
   const claude = [CLAUDE, '-p', '--model', job.model, '--add-dir', SKILLS, '--setting-sources', 'project', '--strict-mcp-config',
-    '--permission-mode', 'dontAsk', '--max-budget-usd', BUDGET, '--output-format', 'stream-json', '--verbose',
+    '--permission-mode', 'dontAsk', '--max-budget-usd', providerOf(job.model) === 'deepseek' ? '20' : BUDGET, '--output-format', 'stream-json', '--verbose',
     '--allowedTools', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'Skill',
     ...['node', 'ls', 'mkdir', 'cp', 'mv', 'cat', 'grep', 'head', 'tail', 'wc', 'find', 'sed', 'which', 'rmdir'].map((c) => `Bash(${c}:*)`)];
 
@@ -141,25 +162,36 @@ async function process_(job) {
   const dir = path.join(WORK, String(Number(job.id)));
   const form = new FormData();
   let proxy = null;
-  const beat = setInterval(() => api('claim?busy=1', { method: 'POST' }).catch(() => {}), 60_000);
+  const beat = setInterval(() => api('claim?busy=1&providers=' + SUPPORTED.join(','), { method: 'POST' }).catch(() => {}), 60_000);
 
   try {
-    if (AUTH !== 'api' && !LOCAL_TENANTS.includes(job.tenant)) throw new Error('La generación todavía no está habilitada para este sitio.');
+    if (useSession(job) && !LOCAL_TENANTS.includes(job.tenant)) throw new Error('La generación todavía no está habilitada para este sitio.');
     prepare(job, dir);
 
     let extra = {};
-    if (AUTH === 'api') {
+    if (!useSession(job)) {
       const jobToken = 'job-' + randomBytes(24).toString('hex');
       proxy = await startProxy(jobToken, job.model);
-      extra = { ANTHROPIC_BASE_URL: 'http://127.0.0.1:' + proxy.address().port, ANTHROPIC_API_KEY: jobToken };
+      extra = {
+        ANTHROPIC_BASE_URL: 'http://127.0.0.1:' + proxy.address().port, ANTHROPIC_API_KEY: jobToken,
+        // Las tareas auxiliares de Claude Code usan el mismo modelo.
+        ANTHROPIC_DEFAULT_HAIKU_MODEL: job.model,
+      };
     }
 
+    const before = await balance(job.model);
     const { code, result, errors } = await runAgent(sandbox(job, dir, extra), job.prompt);
     if (result) {
       const u = result.usage ?? {};
+      // Con DeepSeek el costo que calcula Claude Code no sirve: vale lo que bajó el saldo.
+      const after = await balance(job.model);
+      const cost = providerOf(job.model) === 'deepseek'
+        ? (before !== null && after !== null ? Math.max(0, before - after) : 0)
+        : (result.total_cost_usd ?? 0);
+      console.log('trabajo', job.id, job.model, 'costo USD', cost.toFixed(4), 'saldo', after ?? '-', JSON.stringify(u.cache_read_input_tokens ?? 0), 'leídos de caché');
       form.append('usage', JSON.stringify({
         input_tokens: (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0),
-        output_tokens: u.output_tokens ?? 0, cost_usd: result.total_cost_usd ?? 0,
+        output_tokens: u.output_tokens ?? 0, cost_usd: cost,
       }));
     }
 
@@ -186,11 +218,12 @@ async function process_(job) {
   if (!process.env.KEEP_RUNS) fs.rmSync(dir, { recursive: true, force: true });
 }
 
+if (!SUPPORTED.length) { console.error('Sin proveedores: define DEEPSEEK_API_KEY, ANTHROPIC_API_KEY o RUNNER_AUTH=local.'); process.exit(1); }
 fs.mkdirSync(WORK, { recursive: true });
 for (;;) {
   let job = null;
   try {
-    const response = await api('claim', { method: 'POST' });
+    const response = await api('claim?providers=' + SUPPORTED.join(','), { method: 'POST' });
     if (response.status === 200) job = await response.json();
     else if (response.status !== 204) console.error('claim:', response.status);
   } catch (error) {
