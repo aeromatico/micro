@@ -11,7 +11,7 @@ import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { Readable } from 'node:stream';
+import { Readable, pipeline } from 'node:stream';
 
 const env = (name, fallback) => {
   const value = process.env[name] ?? fallback;
@@ -76,7 +76,8 @@ function startProxy(jobToken, model) {
       const upstream = await fetch(provider.url + req.url, { method: 'POST', headers, body: JSON.stringify(body) });
       if (!upstream.ok) console.error('proveedor:', upstream.status, (await upstream.clone().text()).slice(0, 300));
       res.writeHead(upstream.status, { 'content-type': upstream.headers.get('content-type') ?? 'application/json' });
-      upstream.body ? Readable.fromWeb(upstream.body).pipe(res) : res.end();
+      // Un corte a mitad de respuesta no puede tumbar el ejecutor: Claude Code reintenta solo.
+      upstream.body ? pipeline(Readable.fromWeb(upstream.body), res, (error) => error && console.error('proxy:', error.message)) : res.end();
     } catch (error) {
       console.error('proxy:', error.message);
       res.headersSent ? res.destroy() : res.writeHead(502).end();
