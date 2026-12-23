@@ -5,7 +5,22 @@ description = "Layout base — dark mode, SEO, Alpine.js"
 {% set tenant = sitesSeo.tenant %}
 {% set customLayout = tenant and tenant.layout and tenant.layout.mode == 'custom' and tenant.layout.custom_html %}
 
-{% if customLayout %}
+{% if sitesRelease.html %}
+{# Portada propia (generada con IA o subida por el cliente): su documento completo, al que solo
+   se le suman SEO, analítica y el aviso de cookies. Ver Aero\Sites\Classes\Releases. #}
+{% set releaseHead %}
+    {% if tenant.favicon %}<link rel="icon" href="{{ tenant.favicon.getPath() }}">{% endif %}
+    <link rel="canonical" href="{{ sitesSeo.canonicalUrl }}">
+    {% if sitesSeo.metaDescription and 'name="description"' not in sitesRelease.html %}<meta name="description" content="{{ sitesSeo.metaDescription }}">{% endif %}
+    {% if sitesSeo.ogImageUrl %}<meta property="og:image" content="{{ sitesSeo.ogImageUrl }}">{% endif %}
+    {% if sitesSeo.analyticsId and not sitesSeo.rgpdActive %}
+    <script async src="https://www.googletagmanager.com/gtag/js?id={{ sitesSeo.analyticsId }}"></script>
+    <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config',{{ sitesSeo.analyticsId|json_encode|raw }});</script>
+    {% endif %}
+{% endset %}
+{% set releaseEnd %}{% component 'rgpdBanner' %}{% endset %}
+{{ sitesRelease.html | replace({'</head>': releaseHead ~ '</head>', '</body>': releaseEnd ~ '</body>'}) | raw }}
+{% elseif customLayout %}
 {# ================================================================
    PLANTILLA PROPIA DEL TENANT — reemplaza TODO el documento (head,
    dependencias CDN propias, header/footer, scripts). Solo se le
