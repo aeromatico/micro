@@ -10,6 +10,9 @@ use Illuminate\Support\Facades\Route;
  * por si el HTML (generado por IA) intenta cargar algo que no debe: solo se
  * permiten los scripts de cdnjs y las fuentes de Google. La URL lleva ?v=<hash>
  * y por eso la respuesta se puede cachear sin riesgo de servir una versión vieja.
+ *
+ * frame-ancestors: además de este sitio, solo los paneles de socios que muestran
+ * las guías en sus fichas (config aero.docs.frame_ancestors).
  */
 Route::get('guias/{slug}/embed', function (string $slug) {
     if (!\Aero\Docs\Models\TenantSetting::enabledFor(DocsScope::currentTenantId())) {
@@ -25,7 +28,9 @@ Route::get('guias/{slug}/embed', function (string $slug) {
         'Content-Type'            => 'text/html; charset=utf-8',
         'Content-Security-Policy' => "default-src 'none'; script-src 'unsafe-inline' https://cdnjs.cloudflare.com; "
             . "style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
-            . "img-src data: blob:; frame-ancestors 'self'; sandbox allow-scripts",
+            . "img-src data: blob:; frame-ancestors 'self' " . implode(' ', (array) config('aero.docs.frame_ancestors', [
+                'https://dashboard.boliviahost.com', 'https://dashboard.llajwa.club',
+            ])) . '; sandbox allow-scripts',
         'X-Content-Type-Options'  => 'nosniff',
         'Cache-Control'           => 'public, max-age=31536000, immutable',
         'ETag'                    => '"' . $guide->html_hash . '"',
