@@ -1,6 +1,8 @@
 <?php namespace Aero\Sites\Controllers;
 
+use Aero\Sites\Classes\Releases\LandingArea;
 use Aero\Sites\Classes\Releases\ReleaseStore;
+use Aero\Sites\Models\ContactConfig;
 use Aero\Sites\Models\Release;
 use Aero\Sites\Models\Tenant;
 use Aero\Sites\Traits\ResolvesCurrentTenant;
@@ -36,6 +38,95 @@ class Releases extends Controller
             ? Release::with('tenant')->where('tenant_id', $tenant->id)->orderByDesc('id')->get()
             : collect();
         $this->vars['uploadBlocked'] = $tenant && $this->uploadBlocked($tenant);
+        $this->vars['ai'] = $this->aiState($tenant);
+    }
+
+    /** Estado de «crear con IA»; null si no está instalado Workspaces. */
+    protected function aiState(?Tenant $tenant): ?array
+    {
+        if (!$tenant || !class_exists(\Aero\Workspaces\Classes\Runs::class)) {
+            return null;
+        }
+
+        $cost = class_exists(\Aero\Credits\Classes\Credits::class) ? \Aero\Credits\Classes\Credits::cost(LandingArea::ACTION) : null;
+        $contact = ContactConfig::where('tenant_id', $tenant->id)->first();
+        $facts = array_filter([
+            $contact?->address ? 'Dirección: ' . $contact->address : null,
+            $contact?->city_region_label ? 'Ciudad: ' . $contact->city_region_label : null,
+            $contact?->whatsapp ? 'WhatsApp: ' . $contact->whatsapp : null,
+            $contact && $contact->hours_lines ? 'Horario: ' . collect($contact->hours_lines)->map(fn ($l) => $l['label'] . ' ' . $l['value'])->implode('; ') : null,
+        ]);
+
+        return [
+            'available' => \Aero\Workspaces\Classes\Runs::available(),
+            'free'      => \Aero\Workspaces\Classes\Runs::freeLeft($tenant->id, LandingArea::KEY),
+            'cost'      => $cost ? number_format($cost['amount']) . ' ' . mb_strtolower($cost['type']->label) : null,
+            'facts'     => implode("\n", $facts),
+            'run'       => \Aero\Workspaces\Models\Run::where('tenant_id', $tenant->id)->where('area', LandingArea::KEY)->orderByDesc('id')->first(),
+        ];
+    }
+
+    public function index_onGenerate()
+    {
+        $tenant = $this->requireTenant();
+        if (!class_exists(\Aero\Workspaces\Classes\Runs::class) || !\Aero\Workspaces\Classes\Runs::available()) {
+            throw new ApplicationException('La creación con IA no está disponible en este momento.');
+        }
+
+        $data = \Validator::make(post(), [
+            'about' => 'required|min:20|max:1500',
+            'facts' => 'nullable|max:2500',
+            'style' => 'nullable|max:300',
+            'goal'  => 'required|in:' . implode(',', array_keys(LandingArea::GOALS)),
+        ], [
+            'about.required' => 'Cuéntanos qué hace tu negocio.',
+            'about.min'      => 'Cuéntanos un poco más: con una o dos frases el diseño sale mucho mejor.',
+        ])->validate();
+
+        $photos = array_filter((array) request()->file('photos'));
+        if (count($photos) > 6) {
+            throw new ApplicationException('Sube como máximo 6 fotos.');
+        }
+        foreach ($photos as $photo) {
+            if (!$photo->isValid() || $photo->getSize() > 3 * 1024 * 1024 || !in_array($photo->getMimeType(), ['image/jpeg', 'image/png', 'image/webp'], true)) {
+                throw new ApplicationException('Las fotos deben ser JPG, PNG o WebP de hasta 3 MB.');
+            }
+        }
+
+        $folder = null;
+        if ($photos) {
+            $folder = \Str::random(24);
+            \File::makeDirectory(LandingArea::photoDir($folder), 0755, true, true);
+            foreach (array_values($photos) as $i => $photo) {
+                $extension = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'][$photo->getMimeType()];
+                copy($photo->getRealPath(), LandingArea::photoDir($folder) . '/foto-' . ($i + 1) . '.' . $extension . Release::SUFFIX);
+            }
+        }
+
+        \Aero\Workspaces\Classes\Runs::enqueue($tenant->id, LandingArea::KEY, [
+            'name'   => $tenant->name,
+            'about'  => $data['about'],
+            'facts'  => $data['facts'] ?? '',
+            'style'  => $data['style'] ?? '',
+            'goal'   => $data['goal'],
+            'photos' => $folder,
+        ], BackendAuth::getUser()->id);
+
+        Flash::success('Listo: estamos creando tu portada. Suele tardar unos 5 minutos.');
+
+        return \Redirect::refresh();
+    }
+
+    public function index_onRefresh()
+    {
+        $this->prepareVars();
+        $run = $this->vars['ai']['run'] ?? null;
+
+        if ($run && !in_array($run->status, ['pending', 'running'], true)) {
+            return \Redirect::refresh();
+        }
+
+        return ['#releaseList' => $this->makePartial('list')];
     }
 
     /** En el dominio de master sigue el panel: ahí no se publica trabajo de terceros. */

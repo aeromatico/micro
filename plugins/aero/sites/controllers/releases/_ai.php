@@ -1,0 +1,42 @@
+<div class="card mb-4"><div class="card-body">
+    <h5>Crear con IA</h5>
+    <?php $busy = $ai['run'] && in_array($ai['run']->status, ['pending', 'running'], true); ?>
+    <?php if ($busy): ?>
+        <p class="mb-0">⏳ Estamos creando tu portada. Suele tardar unos 5 minutos; puedes cerrar esta página y volver luego.</p>
+        <span id="aiPoll"></span>
+        <script>setTimeout(function poll() { if (!document.getElementById('aiPoll')) return; oc.ajax('onRefresh'); setTimeout(poll, 15000); }, 15000);</script>
+    <?php elseif (!$ai['available']): ?>
+        <p class="text-muted mb-0">La creación con IA no está disponible en este momento. Vuelve a intentarlo más tarde.</p>
+    <?php else: ?>
+        <?php if ($ai['run'] && $ai['run']->status === 'failed'): ?>
+            <p class="text-danger">El último intento no se completó (no se te cobró). Puedes volver a intentarlo.</p>
+        <?php endif ?>
+        <p class="text-muted">
+            <?= $ai['free'] > 0 ? 'Te quedan ' . (int) $ai['free'] . ' generaciones gratis.' : 'Cada generación cuesta ' . e($ai['cost']) . '.' ?>
+            Cuanto más nos cuentes, mejor sale.
+        </p>
+        <?= Form::open(['data-request' => 'onGenerate', 'data-request-files' => true, 'data-request-flash' => true]) ?>
+            <label class="form-label">¿Qué hace tu negocio y qué lo hace distinto?</label>
+            <textarea name="about" class="form-control mb-3" rows="3" required></textarea>
+
+            <label class="form-label">¿Qué quieres que haga quien visita tu página?</label>
+            <select name="goal" class="form-control form-select mb-3">
+                <?php foreach (\Aero\Sites\Classes\Releases\LandingArea::GOALS as $value => $label): ?>
+                    <option value="<?= e($value) ?>"><?= e($label) ?></option>
+                <?php endforeach ?>
+            </select>
+
+            <label class="form-label">Precios, horario, dirección y contacto</label>
+            <textarea name="facts" class="form-control mb-3" rows="4"><?= e($ai['facts']) ?></textarea>
+
+            <label class="form-label">¿Qué estilo te gusta? <span class="text-muted">(opcional)</span></label>
+            <input type="text" name="style" class="form-control mb-3" placeholder="Cálido, elegante, divertido, los colores de mi marca…">
+
+            <label class="form-label">Tus fotos y logo <span class="text-muted">(opcional, hasta 6)</span></label>
+            <input type="file" name="photos[]" class="form-control mb-3" accept="image/jpeg,image/png,image/webp" multiple>
+
+            <button type="submit" class="btn btn-primary" data-attach-loading
+                <?php if ($ai['free'] < 1): ?>data-request-confirm="Se cobrarán <?= e($ai['cost']) ?>. ¿Continuar?"<?php endif ?>>Crear mi portada</button>
+        <?= Form::close() ?>
+    <?php endif ?>
+</div></div>

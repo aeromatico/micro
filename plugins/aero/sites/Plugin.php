@@ -58,6 +58,11 @@ class Plugin extends PluginBase
 
         $this->registerApiRoutes();
         $this->registerReleaseRoutes();
+
+        // Portada con IA en la cola de agentes de Workspaces (dependencia blanda).
+        Event::listen('aero.workspaces.registerRunAreas', fn () => [
+            \Aero\Sites\Classes\Releases\LandingArea::KEY => \Aero\Sites\Classes\Releases\LandingArea::definition(),
+        ]);
         $this->bootPanelRootRedirect();
         $this->app[\Illuminate\Contracts\Http\Kernel::class]
             ->prependMiddleware(\Aero\Sites\Http\Middleware\RedirectTenantBackend::class);

@@ -61,6 +61,34 @@ class ReleaseStore
         return $release;
     }
 
+    /** Copia en borrador de una versión (para seguir editándola sin tocar la publicada). */
+    public static function copy(Release $release, string $label): Release
+    {
+        static::assertRoom($release->tenant);
+
+        $copy = Release::create([
+            'tenant_id' => $release->tenant_id, 'source' => $release->source, 'status' => 'draft', 'key' => \Str::random(32),
+            'label' => $label, 'report' => ['copied_from' => $release->id] + (array) $release->report, 'files_count' => $release->files_count, 'size_bytes' => $release->size_bytes,
+        ]);
+        \File::copyDirectory($release->directory(), $copy->directory());
+
+        return $copy;
+    }
+
+    /** Crea una versión desde un .zip (el que entrega el ejecutor de agentes). */
+    public static function fromZip(Tenant $tenant, string $zip, string $source, ?string $label = null, ?int $userId = null): Release
+    {
+        $work = storage_path('app/sites_releases/_tmp/' . \Str::random(20));
+        \File::makeDirectory($work, 0755, true, true);
+
+        try {
+            return static::fromDirectory($tenant, static::extract($zip, $work), $source, $label, $userId);
+        }
+        finally {
+            \File::deleteDirectory($work);
+        }
+    }
+
     /** Sube un .zip (o un solo .html) del cliente. */
     public static function fromUpload(Tenant $tenant, string $path, string $originalName, ?int $userId = null): Release
     {

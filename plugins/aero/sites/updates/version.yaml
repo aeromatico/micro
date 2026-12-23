@@ -591,3 +591,7 @@
 1.111.0:
     - "Ahora puedes subir tu propio diseño de portada, verlo antes de publicarlo y volver atrás cuando quieras."
     - create_sites_releases_table.php
+
+1.112.0:
+    - "Ahora puedes crear la portada de tu sitio con IA: cuentas tu negocio y en minutos tienes un diseño para revisar."
+    - seed_ai_landing_credit_action.php

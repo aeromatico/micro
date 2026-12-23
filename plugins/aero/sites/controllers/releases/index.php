@@ -4,6 +4,8 @@
 <div class="p-4" style="max-width:900px">
     <p class="text-muted">Cada diseño queda como una versión. Míralo en vista previa y publica el que te guste; puedes volver atrás cuando quieras. Tus otras páginas (tienda, reservas, contacto) no cambian.</p>
 
+    <?php if ($ai): ?><?= $this->makePartial('ai') ?><?php endif ?>
+
     <?php if (!$uploadBlocked): ?>
     <div class="card mb-4"><div class="card-body">
         <h5>Sube tu propio diseño</h5>
