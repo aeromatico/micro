@@ -43,3 +43,9 @@ fields:
         max: 50
         default: 1
         span: left
+    heygen_avatar_id:
+        label: Avatar de HeyGen
+        type: dropdown
+        emptyOption: — Sin vincular —
+        comment: Su voz predeterminada es la que usa el formulario del sitio. Requiere la llave de HeyGen en Productor → Llaves de proveedores.
+        span: right

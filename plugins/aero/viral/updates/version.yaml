@@ -28,3 +28,6 @@
     - drop_character_outfit_number.php
 1.8.0:
     - "Ahora se puede ver el catálogo de personajes IA con sus outfits en el sitio."
+1.9.0:
+    - "Ahora se pueden generar videos con los personajes IA desde el sitio y probar voces antes de generarlos."
+    - create_character_videos_table.php

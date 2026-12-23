@@ -1,7 +1,10 @@
 <?php namespace Aero\Viral\Controllers;
 
+use Aero\Viral\Classes\VideoStudio;
+use ApplicationException;
 use Backend\Classes\Controller;
 use BackendMenu;
+use Flash;
 
 /** Personajes IA (solo plataforma). */
 class Characters extends Controller
@@ -17,5 +20,23 @@ class Characters extends Controller
     {
         parent::__construct();
         BackendMenu::setContext('Aero.Viral', 'viral', 'characters');
+    }
+
+    public function index_onLinkAvatars()
+    {
+        try {
+            $looks = VideoStudio::looks(true);
+        } catch (\Throwable $e) {
+            throw new ApplicationException('HeyGen: ' . $e->getMessage());
+        }
+        if (!$looks) {
+            throw new ApplicationException('No hay avatares propios que leer. Revisa la llave de HeyGen en Productor → Llaves de proveedores.');
+        }
+
+        $result = VideoStudio::linkByName($looks);
+        Flash::success('Vinculados: ' . (implode(', ', $result['linked']) ?: 'ninguno')
+            . ($result['pending'] ? '. Elegir a mano: ' . implode(', ', $result['pending']) : '.'));
+
+        return $this->listRefresh();
     }
 }
