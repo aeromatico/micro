@@ -23,7 +23,7 @@ tabs:
             default: physical
             options:
                 physical: Físico (con inventario)
-                digital: Digital (descarga/entrega tras pago)
+                digital: Digital (sin inventario)
 
         status:
             tab: General
