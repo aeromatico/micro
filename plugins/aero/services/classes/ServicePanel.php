@@ -5,9 +5,9 @@ use Aero\Services\Models\Service;
 use Illuminate\Support\Str;
 
 /**
- * Ficha de un servicio para incrustar en el panel de otro sitio (p. ej. el
- * dashboard de boliviahost.com): página comercial embebible, endpoints de su
- * API y enlaces a su documentación. Solo datos que ya son públicos.
+ * Ficha de un servicio para mostrarla en el panel de otro sitio (p. ej. el
+ * dashboard de boliviahost.com) con su propio diseño: contenido comercial,
+ * endpoints de su API y enlaces a su documentación. Solo datos que ya son públicos.
  */
 class ServicePanel
 {
@@ -25,10 +25,36 @@ class ServicePanel
             'summary'   => $service->summary,
             'icon'      => $service->icon ?: null,
             'url'       => $base . '/plugin/' . $service->slug,
-            'embed_url' => $base . '/plugin/' . $service->slug . '?embed=1',
+            'videos'    => self::videos($service, $base),
+            'plans'     => collect((array) $service->plans)->map(fn ($p) => [
+                'name'  => $p['name'] ?? '',
+                'lines' => array_column($service->planPriceLines($p), 'text'),
+            ])->values()->all(),
+            'requirements' => collect((array) $service->requirements)->pluck('text')->filter()->values()->all(),
+            'content'   => OfferSections::parse((string) $service->code),
+            'guides'    => collect($service->published_guides)->map(fn ($g) => [
+                'title' => $g->title,
+                'url'   => $base . '/guias/' . $g->slug,
+            ])->values()->all(),
             'endpoints' => self::endpoints($code),
             'docs'      => array_merge(self::docs($code, $base), self::docs(self::GENERAL_DOCS, $base)),
         ];
+    }
+
+    /** Videos propios y de YouTube, con URL absoluta. */
+    protected static function videos(Service $service, string $base): array
+    {
+        $abs = fn (?string $path) => $path && str_starts_with($path, '/') ? $base . $path : $path;
+        $source = fn (?array $s) => !$s ? null
+            : (isset($s['youtube']) ? ['youtube' => $s['youtube']] : ['src' => $abs($s['src'])]);
+
+        return array_map(fn (array $v) => [
+            'title'    => $v['title'],
+            'h'        => $source($v['h']),
+            'v'        => $source($v['v']),
+            'poster_h' => $abs($v['poster_h']),
+            'poster_v' => $abs($v['poster_v']),
+        ], $service->video_items);
     }
 
     /** «Aero.Pay» (relación built_with) → «pay»: llave del grupo de API y de la categoría de docs. */
