@@ -67,3 +67,6 @@
 
 1.19.0:
     - "El botón de compra de la tienda ahora lleva a los planes si no has iniciado sesión y a la App Store del panel si ya la iniciaste."
+
+1.20.0:
+    - "Ahora la página de un plugin se puede mostrar dentro del panel de un sitio asociado, junto con su API y su documentación."
