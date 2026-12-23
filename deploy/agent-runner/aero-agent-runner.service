@@ -4,7 +4,8 @@ After=network-online.target
 
 [Service]
 EnvironmentFile=/etc/aero-agent-runner.env
-ExecStart=/usr/bin/node /opt/aero-agent/runner.mjs
+ExecStart=/www/server/nodejs/v22.22.3/bin/node /opt/aero-agent/runner.mjs
+# Ajusta la ruta de node a la del servidor.
 Restart=always
 RestartSec=10
 
