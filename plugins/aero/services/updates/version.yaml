@@ -70,3 +70,11 @@
 
 1.20.0:
     - "Ahora la página de un plugin se puede mostrar dentro del panel de un sitio asociado, junto con su API y su documentación."
+
+1.21.0:
+    - "Ahora puedes elegir qué plugins aparecen dentro del panel de los sitios asociados."
+    - add_in_partner_panel_to_services.php
+
+1.22.0:
+    - "Ahora puedes definir el orden en que aparecen los plugins en el panel de los sitios asociados."
+    - add_partner_order_to_services.php

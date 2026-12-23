@@ -40,7 +40,17 @@ class ServicePanel
             'endpoints' => self::endpoints($code),
             // Referencia pública con probador, abierta en el área de este plugin.
             'reference_url' => self::endpoints($code) ? $base . '/api?area=' . $code : null,
-            'docs'      => array_merge(self::docs($code, $base), self::docs(self::GENERAL_DOCS, $base)),
+            // La documentación general de la API solo acompaña a los plugins que tienen endpoints.
+            'docs'      => array_merge(self::docs($code, $base), self::endpoints($code) ? self::docs(self::GENERAL_DOCS, $base) : []),
+            // Sin oferta redactada (rubros, etc.) el panel muestra la lista de funciones y la descripción.
+            'features'    => collect((array) $service->features)->pluck('text')->filter()->values()->all(),
+            'description' => trim(preg_replace('~[*_`#>]+|\[([^\]]*)\]\([^)]*\)~', '$1', (string) $service->description)),
+            'demo_url'    => $base . '/demo',
+            'contact'     => [
+                'whatsapp' => (string) config('aero.services.advice_whatsapp', '59157755871'),
+                'title'    => 'Market tiene soporte y equipo de desarrollo propios',
+                'text'     => 'Tus consultas, la puesta en marcha y las integraciones que necesites las atiende directamente el equipo que construye Market.',
+            ],
         ];
     }
 

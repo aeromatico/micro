@@ -319,6 +319,23 @@ tabs:
             comment: Aparece en el menú «Servicios» del sitio (solo si es público).
             type: switch
             span: right
+        in_partner_panel:
+            tab: Publicación
+            label: Mostrar en paneles de socios
+            comment: Aparece con su página dentro del panel de los sitios asociados (solo si es público).
+            type: switch
+            span: left
+        partner_order:
+            tab: Publicación
+            label: Orden en paneles de socios
+            comment: De menor a mayor.
+            type: number
+            default: 0
+            span: right
+            trigger:
+                action: show
+                field: in_partner_panel
+                condition: checked
         has_pro:
             tab: Publicación
             label: Tiene funciones PRO

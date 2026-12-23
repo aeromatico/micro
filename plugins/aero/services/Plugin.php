@@ -13,7 +13,14 @@ class Plugin extends PluginBase
     public function boot(): void
     {
         // El menú público (GET /api/v1/services/menu) se cachea: se invalida al editar el catálogo.
-        $forget = fn () => Cache::forget(\Aero\Services\Http\Controllers\MenuController::CACHE_KEY);
+        $forget = function ($model = null) {
+            Cache::forget(\Aero\Services\Http\Controllers\MenuController::CACHE_KEY);
+            Cache::forget(\Aero\Services\Http\Controllers\PanelController::LIST_KEY);
+
+            if ($model instanceof \Aero\Services\Models\Service) {
+                Cache::forget('aero.services.panel.' . $model->id);
+            }
+        };
 
         // Quien llega al login desde «Comprar» ve qué está comprando y cómo crear su cuenta.
         \Event::listen('backend.auth.extendSigninView', fn () => \Aero\Services\Classes\Storefront::signinNotice());

@@ -13,7 +13,7 @@ class Service extends Model
     public $fillable = [
         'name', 'slug', 'icon', 'videos', 'summary', 'description', 'code', 'has_pro', 'pro_features', 'plans',
         'features', 'requirements', 'plugin_links',
-        'sort_order', 'is_active', 'is_featured', 'in_megamenu',
+        'sort_order', 'is_active', 'is_featured', 'in_megamenu', 'in_partner_panel', 'partner_order',
     ];
 
     public $slugs = ['slug' => 'name'];
@@ -32,6 +32,7 @@ class Service extends Model
         'is_active'   => 'boolean',
         'is_featured' => 'boolean',
         'in_megamenu' => 'boolean',
+        'in_partner_panel' => 'boolean',
     ];
 
     public $belongsToMany = [

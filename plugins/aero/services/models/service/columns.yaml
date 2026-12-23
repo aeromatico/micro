@@ -26,6 +26,9 @@ columns:
     in_megamenu:
         label: Megamenú
         type: switch
+    in_partner_panel:
+        label: Panel socios
+        type: switch
     updated_at:
         label: Actualizado
         type: datetime
