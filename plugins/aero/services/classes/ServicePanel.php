@@ -30,6 +30,7 @@ class ServicePanel
                 'name'  => $p['name'] ?? '',
                 'lines' => array_column($service->planPriceLines($p), 'text'),
             ])->values()->all(),
+            'subscriptions' => self::subscriptions($service, $base),
             'requirements' => collect((array) $service->requirements)->pluck('text')->filter()->values()->all(),
             'content'   => OfferSections::parse((string) $service->code),
             'guides'    => collect($service->published_guides)->map(fn ($g) => [
@@ -39,6 +40,35 @@ class ServicePanel
             'endpoints' => self::endpoints($code),
             'docs'      => array_merge(self::docs($code, $base), self::docs(self::GENERAL_DOCS, $base)),
         ];
+    }
+
+    /**
+     * Suscripciones a la venta que incluyen el plugin del servicio, con su precio
+     * y todas las características del plan.
+     */
+    protected static function subscriptions(Service $service, string $base): array
+    {
+        $link = collect((array) $service->plugin_links)->firstWhere('relation', 'built_with');
+
+        if (!$link || !class_exists(\Aero\Sites\Models\Plan::class)) {
+            return [];
+        }
+
+        return \Aero\Sites\Models\Plan::where('is_active', true)->where('price', '>', 0)->orderBy('sort_order')->get()
+            ->filter(fn ($p) => in_array($link['plugin'], self::decoded($p->plugins), true))
+            ->map(fn ($p) => [
+                'name'     => $p->name,
+                'price'    => (float) $p->price,
+                'annual'   => (float) $p->price_annual,
+                'featured' => (bool) $p->is_featured,
+                'url'      => $base . '/comprar/' . $p->code,
+                'features' => collect(self::decoded($p->features))->pluck('text')->filter()->values()->all(),
+            ])->values()->all();
+    }
+
+    protected static function decoded($value): array
+    {
+        return is_array($value) ? $value : (array) json_decode((string) $value, true);
     }
 
     /** Videos propios y de YouTube, con URL absoluta. */
