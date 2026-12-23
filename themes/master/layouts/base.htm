@@ -117,6 +117,9 @@ function onStart()
 
     {% placeholder head %}
 
+    {# Incrustada: deja ver el fondo del sitio que la muestra. #}
+    {% if embed %}<style>html, body.is-embed { background: transparent !important; }</style>{% endif %}
+
     {# RGPD (aero/rgpd): con el aviso activo, el Pixel espera el consentimiento
        de marketing (type=text/plain lo activa rgpd.js); sin aviso, como siempre. #}
     {% set pixelType = rgpdBanner.rgpd ? 'text/plain' : 'text/javascript' %}
