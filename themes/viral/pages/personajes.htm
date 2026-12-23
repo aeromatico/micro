@@ -6,43 +6,49 @@ is_hidden = 0
 
 [viralCharacters]
 ==
-<div class="vl-home">
-    <div class="vl-band">
-        <div class="vl-wrap">
-            <nav class="vl-nav" aria-label="Principal">
-                <a class="vl-logo" href="/" style="text-decoration:none">viral<span>.</span></a>
-                <div class="vl-menu">
-                    <a class="vl-menu-link on" href="/personajes" aria-current="page">Personajes IA</a>
-                    <a class="btn vl-btn-light" href="/aplicar">Aplicar</a>
-                </div>
-            </nav>
-            <header class="vl-chead">
-                <h1>Personajes <mark>IA</mark></h1>
-                <p>Presentadores creados con inteligencia artificial. No son personas reales.</p>
-            </header>
+<div class="vl-cast">
+    <div class="vl-wrap">
+        <nav class="vl-nav" aria-label="Principal">
+            <a class="vl-logo" href="/">viral<span>.</span></a>
+            <div class="vl-menu">
+                <a class="vl-menu-link on" href="/personajes" aria-current="page">Personajes IA</a>
+                <a class="btn vl-btn-light" href="/aplicar">Aplicar</a>
+            </div>
+        </nav>
+        <header class="vl-chead">
+            <h1><span class="vl-chead-a">Elige tu</span> <span class="vl-chead-b">elenco</span></h1>
+            <p><b>Personajes IA</b> Presentadores creados con inteligencia artificial. No son personas reales.</p>
+        </header>
+    </div>
+
+    {% if characters %}
+    <div class="vl-ticker" aria-hidden="true">
+        <div class="vl-marquee-track">
+            {% for i in 1..4 %}{% for c in characters %}<span>{{ c.name }}</span>{% endfor %}{% endfor %}
         </div>
     </div>
+    {% endif %}
 
     <div class="vl-wrap">
         {% if characters %}
         <section class="vl-chars" aria-label="Personajes disponibles">
             {% for c in characters %}
             <article class="vl-char">
-                {% if c.photo %}<img class="vl-char-photo" src="{{ c.photo }}" alt="Retrato de {{ c.name }}" width="560" height="560" loading="lazy">{% endif %}
-                <div class="vl-char-body">
-                    <h2>{{ c.name }}</h2>
-                    <div class="vl-char-desc">{{ c.description|raw }}</div>
-                    <div class="vl-char-actions">
-                        {% if c.collage %}<button type="button" class="btn vl-char-btn" onclick="document.getElementById('outfits-{{ c.id }}').showModal()">Ver {{ c.outfits }} outfits</button>{% endif %}
-                        {% if c.video %}<button type="button" class="btn vl-char-btn" onclick="document.getElementById('video-{{ c.id }}').showModal()">Ver demo</button>{% endif %}
-                    </div>
+                <div class="vl-char-shot">
+                    {% if c.photo %}<img src="{{ c.photo }}" alt="Retrato de {{ c.name }}" width="640" height="800" loading="lazy">{% endif %}
+                    <span class="vl-char-num" aria-hidden="true">{{ '%02d'|format(loop.index) }}</span>
                 </div>
-                {% if c.collage %}
-                <dialog class="vl-modal" id="outfits-{{ c.id }}" aria-label="Outfits de {{ c.name }}" onclick="if(event.target===this)this.close()">
-                    <div class="vl-modal-head"><strong>Outfits de {{ c.name }}</strong><button type="button" class="btn vl-char-btn" onclick="this.closest('dialog').close()">Cerrar</button></div>
-                    <div class="vl-collage"><img src="{{ c.collage }}" alt="Collage numerado con los outfits de {{ c.name }}" loading="lazy"></div>
+                <h2>{{ c.name }}</h2>
+                <div class="vl-char-desc">{{ c.description|raw }}</div>
+                <div class="vl-char-actions">
+                    <button type="button" class="btn vl-char-btn" onclick="document.getElementById('perfil-{{ c.id }}').showModal()">{% if c.collage %}Ver {{ c.outfits }} outfits{% else %}Ver perfil{% endif %} <span aria-hidden="true">→</span></button>
+                    {% if c.video %}<button type="button" class="btn vl-char-btn vl-char-play" onclick="document.getElementById('video-{{ c.id }}').showModal()"><span aria-hidden="true">▶</span> Ver demo</button>{% endif %}
+                </div>
+                <dialog class="vl-modal" id="perfil-{{ c.id }}" aria-label="Perfil de {{ c.name }}" onclick="if(event.target===this)this.close()">
+                    <div class="vl-modal-head"><strong>{{ c.name }}</strong><button type="button" class="btn vl-char-btn" onclick="this.closest('dialog').close()">Cerrar</button></div>
+                    {% if c.collage %}<div class="vl-collage"><img src="{{ c.collage }}" alt="Collage numerado con los outfits de {{ c.name }}" loading="lazy"></div>{% endif %}
+                    <div class="vl-modal-desc">{{ c.description|raw }}</div>
                 </dialog>
-                {% endif %}
                 {% if c.video %}
                 <dialog class="vl-modal vl-modal-video" id="video-{{ c.id }}" aria-label="Video demo de {{ c.name }}" onclick="if(event.target===this)this.close()" onclose="this.querySelector('video').pause()">
                     <div class="vl-modal-head"><strong>Demo de {{ c.name }}</strong><button type="button" class="btn vl-char-btn" onclick="this.closest('dialog').close()">Cerrar</button></div>
@@ -51,9 +57,13 @@ is_hidden = 0
                 {% endif %}
             </article>
             {% endfor %}
+            <aside class="vl-char-cta">
+                <p>¿Quién va a presentar tu marca?</p>
+                <a class="btn" href="/publicar">Publica tu oportunidad <span aria-hidden="true">→</span></a>
+            </aside>
         </section>
         {% else %}
-        <p class="vl-chars">Pronto verás personajes aquí.</p>
+        <p class="vl-empty">Pronto verás personajes aquí.</p>
         {% endif %}
 
         <footer class="vl-foot"><a href="/terminos">Términos</a> · <a href="/privacidad">Privacidad</a></footer>
