@@ -46,15 +46,15 @@ const api = (route, options = {}) => fetch(PLATFORM + '/api/v1/runner/' + route,
   signal: AbortSignal.timeout(120_000),
 });
 
-/** Saldo en USD de la cuenta de DeepSeek (los trabajos van de a uno: la diferencia es su costo). */
-async function balance(model) {
-  if (providerOf(model) !== 'deepseek') return null;
-  try {
-    const root = new URL(PROVIDERS.deepseek.url).origin;
-    const response = await fetch(root + '/user/balance', { headers: { authorization: 'Bearer ' + PROVIDERS.deepseek.key }, signal: AbortSignal.timeout(20_000) });
-    const info = (await response.json()).balance_infos?.find((b) => b.currency === 'USD');
-    return info ? Number(info.total_balance) : null;
-  } catch { return null; }
+/** USD por millón [leído de caché, entrada, salida], fuera de hora punta. Fuente: api-docs.deepseek.com/quick_start/pricing */
+const DEEPSEEK_PRICES = { 'deepseek-flash': [0.003, 0.15, 0.6], 'deepseek-v4-pro': [0.022, 0.66, 1.98] };
+
+/** Claude Code no conoce el precio de DeepSeek: se calcula por tokens (en hora punta cuesta el doble). */
+function deepseekCost(model, u) {
+  const [hit, miss, out] = DEEPSEEK_PRICES[model] ?? DEEPSEEK_PRICES['deepseek-v4-pro'];
+  const now = new Date(), hour = now.getUTCHours(), day = now.getUTCDay();
+  const peak = day >= 1 && day <= 5 && ((hour >= 1 && hour < 4) || (hour >= 6 && hour < 10)) ? 2 : 1;
+  return peak * ((u.cache_read_input_tokens ?? 0) * hit + ((u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0)) * miss + (u.output_tokens ?? 0) * out) / 1e6;
 }
 
 /** Intermediario local: el sandbox solo conoce un pase del trabajo; la clave real se agrega aquí. */
@@ -179,16 +179,11 @@ async function process_(job) {
       };
     }
 
-    const before = await balance(job.model);
     const { code, result, errors } = await runAgent(sandbox(job, dir, extra), job.prompt);
     if (result) {
       const u = result.usage ?? {};
-      // Con DeepSeek el costo que calcula Claude Code no sirve: vale lo que bajó el saldo.
-      const after = await balance(job.model);
-      const cost = providerOf(job.model) === 'deepseek'
-        ? (before !== null && after !== null ? Math.max(0, before - after) : 0)
-        : (result.total_cost_usd ?? 0);
-      console.log('trabajo', job.id, job.model, 'costo USD', cost.toFixed(4), 'saldo', after ?? '-', JSON.stringify(u.cache_read_input_tokens ?? 0), 'leídos de caché');
+      const cost = providerOf(job.model) === 'deepseek' ? deepseekCost(job.model, u) : (result.total_cost_usd ?? 0);
+      console.log('trabajo', job.id, job.model, 'costo USD', cost.toFixed(4), 'leídos de caché', u.cache_read_input_tokens ?? 0);
       form.append('usage', JSON.stringify({
         input_tokens: (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0),
         output_tokens: u.output_tokens ?? 0, cost_usd: cost,
