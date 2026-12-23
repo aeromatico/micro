@@ -27,15 +27,6 @@ function onStart()
     // API sí lo es y nunca sale del backend (ver services.meta_pixel /
     // Aero\Sites\Classes\Meta\ConversionsApiClient).
     $this['metaPixelId'] = config('services.meta_pixel.pixel_id');
-
-    // ?embed=1: solo el contenido, para mostrarlo en un iframe de un sitio
-    // asociado (sin cabecera, pie, chat ni Pixel). ?theme= iguala su modo.
-    $this['embed'] = request()->boolean('embed');
-    $this['embedTheme'] = request()->query('theme') === 'light' ? 'light' : 'dark';
-
-    if ($this['embed']) {
-        $this['metaPixelId'] = null;
-    }
 }
 ==
 <!DOCTYPE html>
@@ -48,7 +39,7 @@ function onStart()
        leyendo la preferencia guardada (default 'dark', el tema es dark-first). #}
     <script>
         (function () {
-            var saved = {% if embed %}'{{ embedTheme }}'{% else %}localStorage.getItem('theme') || 'dark'{% endif %};
+            var saved = localStorage.getItem('theme') || 'dark';
             document.documentElement.classList.toggle('dark', saved === 'dark');
         })();
     </script>
@@ -61,7 +52,7 @@ function onStart()
     <title>{{ pageTitle }}</title>
     <meta name="description" content="{{ pageDescription }}">
     <link rel="canonical" href="{{ canonicalUrl }}">
-    <meta name="robots" content="{{ embed ? 'noindex, follow' : 'index, follow' }}">
+    <meta name="robots" content="index, follow">
 
     <meta property="og:site_name" content="Market">
     <meta property="og:type" content="website">
@@ -117,9 +108,6 @@ function onStart()
 
     {% placeholder head %}
 
-    {# Incrustada: deja ver el fondo del sitio que la muestra. #}
-    {% if embed %}<style>html, body.is-embed { background: transparent !important; }</style>{% endif %}
-
     {# RGPD (aero/rgpd): con el aviso activo, el Pixel espera el consentimiento
        de marketing (type=text/plain lo activa rgpd.js); sin aviso, como siempre. #}
     {% set pixelType = rgpdBanner.rgpd ? 'text/plain' : 'text/javascript' %}
@@ -152,37 +140,20 @@ function onStart()
 
     {% framework extras %}
 </head>
-<body class="bg-canvas text-ink font-body antialiased flex flex-col {{ embed ? 'is-embed' : 'min-h-screen' }}">
+<body class="bg-canvas text-ink font-body antialiased min-h-screen flex flex-col">
 
-    {% if not embed %}{% partial 'site/header' %}{% endif %}
+    {% partial 'site/header' %}
 
     <main class="flex-1">
         {% page %}
     </main>
 
-    {% if embed %}
-    <script>
-        // Dentro del iframe: avisa su alto al sitio que lo muestra y abre los enlaces en otra pestaña.
-        (function () {
-            var send = function () {
-                parent.postMessage({ type: 'market:height', height: Math.ceil(document.body.getBoundingClientRect().height) }, '*');
-            };
-            new ResizeObserver(send).observe(document.body);
-            window.addEventListener('load', send);
-            document.addEventListener('click', function (e) {
-                var a = e.target.closest('a[href]');
-                if (a && a.getAttribute('href').charAt(0) !== '#') { a.target = '_blank'; a.rel = 'noopener'; }
-            }, true);
-        })();
-    </script>
-    {% else %}
     {% partial 'site/footer' %}
 
     {% component 'rgpdBanner' %}
 
     {# Livechat de soporte (aero/livechat) — fase 1, plataforma. Inbox "Soporte plataforma". #}
     <script src="https://market.com.bo/plugins/aero/livechat/assets/js/widget.js?v=1791994185" charset="utf-8" data-livechat-key="24cec4b9-43e5-4381-834c-5b5b8e0430d2" data-livechat-base="https://panel.market.com.bo" async></script>
-    {% endif %}
 
 </body>
 </html>
