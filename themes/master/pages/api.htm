@@ -208,7 +208,13 @@ description = "Referencia de la API de Market: todos los endpoints, sus permisos
 
             init() {
                 try { this.apiKey = localStorage.getItem('aero_api_explorer_key') || ''; } catch (e) {}
-                if (this.groups.length && this.groups[0].endpoints.length) {
+                // ?area=pay abre la referencia en los endpoints de /api/v1/pay/.
+                const area = new URLSearchParams(window.location.search).get('area');
+                const wanted = area ? this.groups.findIndex(g => g.endpoints.some(e => e.path.startsWith('/api/v1/' + area + '/'))) : -1;
+                if (wanted >= 0) {
+                    this.search = '/api/v1/' + area + '/';
+                    this.select(wanted, 0);
+                } else if (this.groups.length && this.groups[0].endpoints.length) {
                     this.select(0, 0);
                 }
             },
