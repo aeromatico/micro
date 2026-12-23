@@ -587,3 +587,7 @@
 1.110.0:
     - "Los planes con cobros ahora incluyen los plugins de pago para tu tienda."
     - grant_payextensions_to_tenant_admin.php
+
+1.111.0:
+    - "Ahora puedes subir tu propio diseño de portada, verlo antes de publicarlo y volver atrás cuando quieras."
+    - create_sites_releases_table.php

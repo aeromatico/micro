@@ -39,6 +39,7 @@ class Plugin extends PluginBase
         $this->registerConsoleCommand('aero.sites:assign-themes', \Aero\Sites\Console\AssignDesignThemes::class);
         $this->registerConsoleCommand('aero.sites:release-expired-signups', \Aero\Sites\Console\ReleaseExpiredSignups::class);
         $this->registerConsoleCommand('aero.sites:expire-trials', \Aero\Sites\Console\ExpireTrials::class);
+        $this->registerConsoleCommand('aero.sites:import-release', \Aero\Sites\Console\ImportRelease::class);
         $this->registerConsoleCommand('aero.sites:publish-dashboard', \Aero\Sites\Console\PublishDashboard::class);
         $this->registerConsoleCommand('aero.sites:refresh-devlog', \Aero\Sites\Console\RefreshDevLog::class);
         $this->registerConsoleCommand('aero.sites:generate-renewals', \Aero\Sites\Console\GenerateRenewals::class);
@@ -56,7 +57,10 @@ class Plugin extends PluginBase
         });
 
         $this->registerApiRoutes();
+        $this->registerReleaseRoutes();
         $this->bootPanelRootRedirect();
+        $this->app[\Illuminate\Contracts\Http\Kernel::class]
+            ->prependMiddleware(\Aero\Sites\Http\Middleware\RedirectTenantBackend::class);
         $this->bootSiteContext();
         $this->bootDashboardIndicators();
         $this->bootDashboardGuards();
@@ -1002,6 +1006,7 @@ class Plugin extends PluginBase
             \Aero\Sites\Components\PlatformLeadForm::class => 'platformLeadForm',
             \Aero\Sites\Components\BlocksGallery::class  => 'sitesBlocksGallery',
             \Aero\Sites\Components\BlocksPreview::class  => 'sitesBlocksPreview',
+            \Aero\Sites\Components\SiteRelease::class    => 'sitesRelease',
         ];
     }
 
@@ -1025,6 +1030,12 @@ class Plugin extends PluginBase
                     'label'       => 'aero.sites::lang.menu.contents',
                     'icon'        => 'icon-file-text-o',
                     'url'         => Backend::url('aero/sites/contenteditor'),
+                    'permissions' => ['aero.sites.manage_pages'],
+                ],
+                'diseno' => [
+                    'label'       => 'Diseño de portada',
+                    'icon'        => 'icon-magic',
+                    'url'         => Backend::url('aero/sites/releases'),
                     'permissions' => ['aero.sites.manage_pages'],
                 ],
                 'paginas' => [
@@ -1257,6 +1268,15 @@ class Plugin extends PluginBase
     // -------------------------------------------------------------------------
     // API Routes
     // -------------------------------------------------------------------------
+
+    /** Archivos y formulario de las portadas propias (sin sesión: no usan cookies). */
+    protected function registerReleaseRoutes(): void
+    {
+        Route::get('_sitio/{id}/{key}/{path}', [\Aero\Sites\Http\Controllers\ReleaseController::class, 'asset'])
+            ->where(['id' => '[0-9]+', 'key' => '[A-Za-z0-9]+', 'path' => '.+']);
+        Route::post('_sitio/contacto', [\Aero\Sites\Http\Controllers\ReleaseController::class, 'contact'])
+            ->middleware('throttle:20,1');
+    }
 
     protected function registerApiRoutes(): void
     {

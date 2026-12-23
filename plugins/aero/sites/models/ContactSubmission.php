@@ -22,7 +22,7 @@ class ContactSubmission extends Model
     public $rules = [
         'tenant_id' => 'required|exists:aero_sites_tenants,id',
         'name'      => 'required|min:2|max:100',
-        'email'     => 'required|email',
+        'email'     => 'required_without:phone|nullable|email',
         'phone'     => 'nullable|max:30',
         'message'   => 'required|min:5|max:2000',
     ];
