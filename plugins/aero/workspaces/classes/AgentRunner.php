@@ -85,7 +85,7 @@ class AgentRunner
             }
         }
 
-        return WebTools::tools() + ImageTools::tools() + $announced + $public;
+        return WebTools::tools() + LandingTools::tools() + ImageTools::tools() + $announced + $public;
     }
 
     /** Herramientas del agente (+ lectura de skills) en formato del registro. */

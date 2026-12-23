@@ -20,6 +20,12 @@ class Plugin extends PluginBase
 
     public function boot(): void
     {
+        // Ejecutor de agentes (sin sesión: se autentica con su propio secreto).
+        \Route::prefix('api/v1/runner')->middleware('throttle:120,1')->group(function () {
+            \Route::post('claim', [\Aero\Workspaces\Http\Controllers\RunnerController::class, 'claim']);
+            \Route::post('{id}/result', [\Aero\Workspaces\Http\Controllers\RunnerController::class, 'result'])->where('id', '[0-9]+');
+        });
+
         // Herramientas del Mercado y la Oficina para el Super Chatbot IA y el MCP (acoplamiento blando: solo escucha el evento).
         \Event::listen('aero.chatbots.registerAiTools', fn (?int $tenantId = null) => \Aero\Workspaces\Classes\Tools::tools());
 

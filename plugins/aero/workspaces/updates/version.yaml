@@ -106,3 +106,11 @@
 1.23.8:
     - "Arregla que al abrir y guardar en el editor una página sin cambios su contenido dejara de verse en el sitio; también reparó las que ya estaban vacías."
     - repair_string_page_content.php
+
+1.24.0:
+    - "Los agentes ahora pueden hacer trabajos largos en segundo plano, con cobro solo cuando terminan bien."
+    - create_runs_table.php
+
+1.25.0:
+    - "Iván ahora puede hacer cambios a la portada de tu sitio desde el chat: los ves en vista previa y decides si publicarlos."
+    - seed_landing_editor_skill.php
