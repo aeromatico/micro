@@ -19,13 +19,15 @@ class RunnerController extends Controller
     {
         $this->authorizeRunner($request);
 
+        $providers = array_filter(explode(',', (string) $request->query('providers', 'anthropic')));
+
         // Latido mientras trabaja: sigue «disponible» sin tomar otro trabajo.
         if ($request->boolean('busy')) {
-            Runs::seen();
+            Runs::seen($providers);
             return response()->noContent();
         }
 
-        $run = Runs::claim();
+        $run = Runs::claim($providers);
         if (!$run) {
             return response()->noContent();
         }
@@ -38,7 +40,7 @@ class RunnerController extends Controller
                 'id'     => $run->id,
                 'area'   => $run->area,
                 'tenant' => class_exists(\Aero\Sites\Models\Tenant::class) ? \Aero\Sites\Models\Tenant::where('id', $run->tenant_id)->value('handle') : null,
-                'model'  => $area['model'],
+                'model'  => $run->model,
                 'skill'  => $area['skill'],
                 'prompt' => ($area['prompt'])($run),
                 'files'  => (object) array_map('base64_encode', $files),

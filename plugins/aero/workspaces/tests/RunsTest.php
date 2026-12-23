@@ -31,7 +31,7 @@ class RunsTest extends PluginTestCase
         $run = Runs::enqueue(7, 'demo', ['a' => 1]);
         $this->assertSame(1, Runs::freeLeft(7, 'demo'));
 
-        Runs::complete(Runs::claim(), '/no/existe.zip');
+        Runs::complete(Runs::claim(['anthropic']), '/no/existe.zip');
         $this->assertSame('failed', $run->fresh()->status);
         $this->assertSame(2, Runs::freeLeft(7, 'demo'));
         $this->assertSame(2, Runs::freeLeft(8, 'demo'));
@@ -48,8 +48,8 @@ class RunsTest extends PluginTestCase
         }
 
         $this->assertSame(1, Run::count());
-        $this->assertNotNull(Runs::claim());
-        $this->assertNull(Runs::claim());
+        $this->assertNotNull(Runs::claim(['anthropic']));
+        $this->assertNull(Runs::claim(['anthropic']));
     }
 
     public function testVariosCambiosSobreUnaVersionVanAlMismoBorrador(): void
@@ -83,6 +83,14 @@ class RunsTest extends PluginTestCase
 
         $draft->delete();
         $base->delete();
+    }
+
+    public function testElEjecutorSoloTomaLoQuePuedeAtender(): void
+    {
+        Run::create(['tenant_id' => 7, 'area' => 'demo', 'status' => 'pending', 'model' => 'deepseek-flash']);
+
+        $this->assertNull(Runs::claim(['anthropic']));
+        $this->assertNotNull(Runs::claim(['deepseek']));
     }
 
     public function testElAgenteNoVeLaPortadaDeOtroTenant(): void

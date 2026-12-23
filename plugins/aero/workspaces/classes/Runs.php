@@ -10,6 +10,8 @@ use October\Rain\Exception\ApplicationException;
  *   'free'     => int   ejecuciones gratis por tenant,
  *   'action'   => string  acción de Aero.Credits para las siguientes,
  *   'model'    => string,
+ *   'modes'    => [clave => ['action' => string, 'model' => string, 'free' => bool]]  (opcional:
+ *                 el pedido elige con brief['mode']; 'free' dice si gasta las gratis),
  *   'skill'    => string  skill que usa el ejecutor,
  *   'prompt'   => fn (Run): string,
  *   'files'    => fn (Run): array [nombre => contenido]  (opcional),
@@ -32,20 +34,41 @@ class Runs
         throw new ApplicationException('Esa función no está disponible.');
     }
 
-    /** ¿Hay un ejecutor conectado? Sin él no se aceptan pedidos (no se cobra lo que nadie hará). */
-    public static function available(): bool
+    /** ¿Hay un ejecutor conectado para ese proveedor? Sin él no se aceptan pedidos (no se cobra lo que nadie hará). */
+    public static function available(?string $model = null): bool
     {
-        return (string) config('aero.workspaces::runner_token') !== '' && \Cache::has(self::HEARTBEAT);
+        $providers = (array) \Cache::get(self::HEARTBEAT);
+
+        return (string) config('aero.workspaces::runner_token') !== '' && $providers
+            && ($model === null || in_array(static::provider($model), $providers, true));
     }
 
-    public static function seen(): void
+    public static function provider(string $model): string
     {
-        \Cache::put(self::HEARTBEAT, true, 180);
+        return str_starts_with($model, 'deepseek') ? 'deepseek' : 'anthropic';
+    }
+
+    /** Latido del ejecutor, con los proveedores que puede atender. */
+    public static function seen(array $providers): void
+    {
+        \Cache::put(self::HEARTBEAT, array_values(array_intersect($providers, ['anthropic', 'deepseek'])), 180);
+    }
+
+    /** La acción, el modelo y si gasta las gratis, según el modo pedido. */
+    public static function mode(string $key, array $brief): array
+    {
+        $area = static::area($key);
+        if (empty($area['modes'])) {
+            return ['action' => $area['action'], 'model' => $area['model'], 'free' => true];
+        }
+
+        return $area['modes'][$brief['mode'] ?? ''] ?? reset($area['modes']);
     }
 
     public static function freeLeft(int $tenantId, string $key): int
     {
-        $used = Run::where('tenant_id', $tenantId)->where('area', $key)->where('status', '!=', 'failed')->count();
+        // Solo gastan las gratis los trabajos que no se cobraron.
+        $used = Run::where('tenant_id', $tenantId)->where('area', $key)->where('status', '!=', 'failed')->whereNull('credit_tx_id')->count();
 
         return max(0, (int) (static::area($key)['free'] ?? 0) - $used);
     }
@@ -53,7 +76,7 @@ class Runs
     /** Encola un trabajo: gratis mientras queden, y si no, cobra antes (se devuelve si falla). */
     public static function enqueue(int $tenantId, string $key, array $brief, ?int $userId = null): Run
     {
-        $area = static::area($key);
+        $mode = static::mode($key, $brief);
 
         // Un trabajo a la vez por tenant y área: evita saltarse las gratis con clics simultáneos.
         $lock = \Cache::lock('aero.workspaces.run.' . $key . '.' . $tenantId, 30);
@@ -66,12 +89,12 @@ class Runs
                 throw new ApplicationException('Ya hay un trabajo en curso: espera a que termine.');
             }
 
-            $free = static::freeLeft($tenantId, $key) > 0;
-            $run = Run::create(['tenant_id' => $tenantId, 'user_id' => $userId, 'area' => $key, 'status' => 'pending', 'brief' => $brief, 'model' => $area['model']]);
+            $free = $mode['free'] && static::freeLeft($tenantId, $key) > 0;
+            $run = Run::create(['tenant_id' => $tenantId, 'user_id' => $userId, 'area' => $key, 'status' => 'pending', 'brief' => $brief, 'model' => $mode['model']]);
 
             if (!$free) {
                 try {
-                    $tx = \Aero\Credits\Classes\Credits::charge($tenantId, $area['action'], [
+                    $tx = \Aero\Credits\Classes\Credits::charge($tenantId, $mode['action'], [
                         'source_plugin'   => 'Aero.Workspaces',
                         'idempotency_key' => 'run-' . $run->id,
                     ]);
@@ -91,15 +114,16 @@ class Runs
     }
 
     /** Entrega al ejecutor el siguiente pendiente, de forma atómica. */
-    public static function claim(): ?Run
+    public static function claim(array $providers): ?Run
     {
-        static::seen();
+        static::seen($providers);
 
         foreach (Run::where('status', 'running')->where('claimed_at', '<', now()->subMinutes(self::STALE_MINUTES))->get() as $stale) {
             static::fail($stale, 'El trabajo tardó demasiado y se canceló.');
         }
 
-        $next = Run::where('status', 'pending')->orderBy('id')->first();
+        $next = Run::where('status', 'pending')->orderBy('id')->get()
+            ->first(fn ($run) => in_array(static::provider((string) $run->model), $providers, true));
         if (!$next) {
             return null;
         }
