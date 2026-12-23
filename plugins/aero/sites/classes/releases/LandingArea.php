@@ -8,8 +8,11 @@ class LandingArea
 {
     public const KEY = 'landing';
     public const FREE = 2;
-    public const ACTION = 'sites.ai_landing';
-    public const MODEL = 'claude-sonnet-5-6';
+    /** El cliente ve «Normal» y «Turbo»; el modelo concreto es cosa nuestra. Normal va primero (por defecto). */
+    public const MODES = [
+        'normal' => ['label' => 'Normal', 'hint' => 'Rápido y económico.', 'action' => 'sites.ai_landing', 'model' => 'deepseek-flash', 'free' => true],
+        'turbo'  => ['label' => 'Turbo', 'hint' => 'Potenciado por Claude: diseño más elaborado.', 'action' => 'sites.ai_landing_turbo', 'model' => 'claude-sonnet-5-6', 'free' => false],
+    ];
 
     public const GOALS = [
         'contactar' => 'Que le escriban o pidan información',
@@ -23,8 +26,7 @@ class LandingArea
     {
         return [
             'free'     => self::FREE,
-            'action'   => self::ACTION,
-            'model'    => self::MODEL,
+            'modes'    => self::MODES,
             'skill'    => 'design-taste-frontend',
             'prompt'   => fn ($run) => static::prompt((array) $run->brief),
             'files'    => fn ($run) => static::photos((array) $run->brief),

@@ -48,7 +48,14 @@ class Releases extends Controller
             return null;
         }
 
-        $cost = class_exists(\Aero\Credits\Classes\Credits::class) ? \Aero\Credits\Classes\Credits::cost(LandingArea::ACTION) : null;
+        $modes = [];
+        foreach (LandingArea::MODES as $key => $mode) {
+            $cost = class_exists(\Aero\Credits\Classes\Credits::class) ? \Aero\Credits\Classes\Credits::cost($mode['action']) : null;
+            $modes[$key] = $mode + [
+                'available' => \Aero\Workspaces\Classes\Runs::available($mode['model']),
+                'cost'      => $cost ? number_format($cost['amount']) . ' ' . mb_strtolower($cost['type']->label) : null,
+            ];
+        }
         $contact = ContactConfig::where('tenant_id', $tenant->id)->first();
         $facts = array_filter([
             $contact?->address ? 'Dirección: ' . $contact->address : null,
@@ -60,7 +67,7 @@ class Releases extends Controller
         return [
             'available' => \Aero\Workspaces\Classes\Runs::available(),
             'free'      => \Aero\Workspaces\Classes\Runs::freeLeft($tenant->id, LandingArea::KEY),
-            'cost'      => $cost ? number_format($cost['amount']) . ' ' . mb_strtolower($cost['type']->label) : null,
+            'modes'     => $modes,
             'facts'     => implode("\n", $facts),
             'run'       => \Aero\Workspaces\Models\Run::where('tenant_id', $tenant->id)->where('area', LandingArea::KEY)->orderByDesc('id')->first(),
         ];
@@ -78,10 +85,15 @@ class Releases extends Controller
             'facts' => 'nullable|max:2500',
             'style' => 'nullable|max:300',
             'goal'  => 'required|in:' . implode(',', array_keys(LandingArea::GOALS)),
+            'mode'  => 'required|in:' . implode(',', array_keys(LandingArea::MODES)),
         ], [
             'about.required' => 'Cuéntanos qué hace tu negocio.',
             'about.min'      => 'Cuéntanos un poco más: con una o dos frases el diseño sale mucho mejor.',
         ])->validate();
+
+        if (!\Aero\Workspaces\Classes\Runs::available(LandingArea::MODES[$data['mode']]['model'])) {
+            throw new ApplicationException('Ese modo no está disponible en este momento. Prueba con el otro.');
+        }
 
         $photos = array_filter((array) request()->file('photos'));
         if (count($photos) > 6) {
@@ -109,6 +121,7 @@ class Releases extends Controller
             'facts'  => $data['facts'] ?? '',
             'style'  => $data['style'] ?? '',
             'goal'   => $data['goal'],
+            'mode'   => $data['mode'],
             'photos' => $folder,
         ], BackendAuth::getUser()->id);
 

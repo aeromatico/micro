@@ -12,10 +12,22 @@
             <p class="text-danger">El último intento no se completó (no se te cobró). Puedes volver a intentarlo.</p>
         <?php endif ?>
         <p class="text-muted">
-            <?= $ai['free'] > 0 ? 'Te quedan ' . (int) $ai['free'] . ' generaciones gratis.' : 'Cada generación cuesta ' . e($ai['cost']) . '.' ?>
+            <?= $ai['free'] > 0 ? 'Generaciones gratis que te quedan en modo Normal: ' . (int) $ai['free'] . '.' : 'Cada generación consume créditos.' ?>
             Cuanto más nos cuentes, mejor sale.
         </p>
         <?= Form::open(['data-request' => 'onGenerate', 'data-request-files' => true, 'data-request-flash' => true]) ?>
+            <label class="form-label">Modo</label>
+            <div class="mb-3">
+                <?php foreach ($ai['modes'] as $key => $mode): ?>
+                    <?php $price = $mode['free'] && $ai['free'] > 0 ? 'Gratis' : $mode['cost']; $select = $key === 'normal' && $mode['available']; ?>
+                    <label class="d-block mb-1">
+                        <input type="radio" name="mode" value="<?= e($key) ?>" <?= $select ? 'checked' : '' ?> <?= $mode['available'] ? '' : 'disabled' ?> required>
+                        <strong><?= e($mode['label']) ?></strong> · <?= e($price) ?>
+                        <span class="text-muted"><?= e($mode['hint']) ?><?= $mode['available'] ? '' : ' (no disponible ahora)' ?></span>
+                    </label>
+                <?php endforeach ?>
+            </div>
+
             <label class="form-label">¿Qué hace tu negocio y qué lo hace distinto?</label>
             <textarea name="about" class="form-control mb-3" rows="3" required></textarea>
 
@@ -35,8 +47,7 @@
             <label class="form-label">Tus fotos y logo <span class="text-muted">(opcional, hasta 6)</span></label>
             <input type="file" name="photos[]" class="form-control mb-3" accept="image/jpeg,image/png,image/webp" multiple>
 
-            <button type="submit" class="btn btn-primary" data-attach-loading
-                <?php if ($ai['free'] < 1): ?>data-request-confirm="Se cobrarán <?= e($ai['cost']) ?>. ¿Continuar?"<?php endif ?>>Crear mi portada</button>
+            <button type="submit" class="btn btn-primary" data-attach-loading>Crear mi portada</button>
         <?= Form::close() ?>
     <?php endif ?>
 </div></div>

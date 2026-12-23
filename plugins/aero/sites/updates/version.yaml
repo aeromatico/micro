@@ -595,3 +595,7 @@
 1.112.0:
     - "Ahora puedes crear la portada de tu sitio con IA: cuentas tu negocio y en minutos tienes un diseño para revisar."
     - seed_ai_landing_credit_action.php
+
+1.113.0:
+    - "Ahora eliges entre modo Normal y modo Turbo al crear tu portada con IA."
+    - seed_ai_landing_modes.php
