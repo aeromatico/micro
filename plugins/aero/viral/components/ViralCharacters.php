@@ -24,7 +24,7 @@ class ViralCharacters extends ComponentBase
                 'id' => $c->id,
                 'name' => $c->name,
                 'description' => Markdown::parseSafe((string) $c->description),
-                'photo' => self::local($c->photo?->getThumb(560, 560, ['mode' => 'crop'])),
+                'photo' => self::local($c->photo?->getThumb(640, 800, ['mode' => 'crop'])),
                 'collage' => self::local($c->outfit_collage?->getThumb(1600, 1600, ['mode' => 'fit', 'extension' => 'jpg', 'quality' => 85])),
                 'outfits' => (int) $c->outfit_count,
                 'video' => self::local($c->demo_video?->getPath()),
