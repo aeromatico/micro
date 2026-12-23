@@ -36,13 +36,13 @@ is_hidden = 0
             <article class="vl-char">
                 <div class="vl-char-shot">
                     {% if c.photo %}<img src="{{ c.photo }}" alt="Retrato de {{ c.name }}" width="640" height="800" loading="lazy">{% endif %}
+                    {% if c.video %}<button type="button" class="vl-char-play" aria-label="Ver demo de {{ c.name }}" onclick="const demo = document.getElementById('video-{{ c.id }}'); demo.showModal(); demo.querySelector('video').play().catch(() => {})"><span aria-hidden="true">▶</span></button>{% endif %}
                     <span class="vl-char-num" aria-hidden="true">{{ '%02d'|format(loop.index) }}</span>
                 </div>
                 <h2>{{ c.name }}</h2>
                 <div class="vl-char-desc">{{ c.description|raw }}</div>
                 <div class="vl-char-actions">
                     <button type="button" class="btn vl-char-btn" onclick="document.getElementById('perfil-{{ c.id }}').showModal()">{% if c.collage %}Ver {{ c.outfits }} outfits{% else %}Ver perfil{% endif %} <span aria-hidden="true">→</span></button>
-                    {% if c.video %}<button type="button" class="btn vl-char-btn vl-char-play" onclick="document.getElementById('video-{{ c.id }}').showModal()"><span aria-hidden="true">▶</span> Ver demo</button>{% endif %}
                 </div>
                 <dialog class="vl-modal" id="perfil-{{ c.id }}" aria-label="Perfil de {{ c.name }}" onclick="if(event.target===this)this.close()">
                     <div class="vl-modal-head"><strong>{{ c.name }}</strong><button type="button" class="btn vl-char-btn" onclick="this.closest('dialog').close()">Cerrar</button></div>

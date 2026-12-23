@@ -282,8 +282,8 @@ textarea.vl-in{min-height:120px}
 .vl-menu{display:flex;align-items:center;gap:var(--space-4)}
 .vl-menu-link{color:#fff;font-weight:800;font-size:15px;text-decoration:none;padding:8px 0;border-bottom:3px solid transparent}
 .vl-menu-link:hover,.vl-menu-link.on{border-bottom-color:#ffd23f}
-/* página de personajes: afiche sobre violeta eléctrico */
-.vl-cast{--ink:#14072e;--violet:#4a12e8;--lime:#c8ff2e;--pink:#ff4fb4;background:var(--violet);color:#fff;min-height:100vh;overflow:hidden}
+/* página de personajes */
+.vl-cast{--ink:#14072e;--violet:#4a12e8;--lime:#c8ff2e;--pink:#ff4fb4;background:#261916;color:#fff;min-height:100vh;overflow:hidden}
 .vl-cast .vl-logo{color:#fff;text-decoration:none}.vl-cast .vl-logo span{color:var(--lime)}
 .vl-cast .vl-menu-link:hover,.vl-cast .vl-menu-link.on{border-bottom-color:var(--lime)}
 .vl-cast .vl-btn-light{background:var(--lime);color:var(--ink);border-color:var(--ink)}
@@ -303,14 +303,17 @@ textarea.vl-in{min-height:120px}
 .vl-char-shot{position:relative;border:3px solid var(--ink);overflow:hidden;background:var(--ink)}
 .vl-char-shot img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;transition:transform .35s}
 .vl-char:hover .vl-char-shot img{transform:scale(1.06)}
-.vl-char-num{position:absolute;top:0;left:0;background:var(--ink);color:var(--c);font-weight:800;font-size:20px;padding:6px 12px}
+.vl-char-num{position:absolute;top:0;left:0;background:var(--ink);color:var(--c);font-weight:800;font-size:20px;padding:6px 12px;pointer-events:none}
 .vl-char h2{position:relative;align-self:flex-start;max-width:100%;overflow-wrap:anywhere;margin:-26px 0 var(--space-3) -4px;background:var(--ink);color:var(--c);font-size:clamp(30px,3vw,40px);line-height:1;text-transform:uppercase;letter-spacing:-.03em;padding:8px 14px;transform:rotate(-3deg)}
 .vl-char-desc{font-size:14px;font-weight:600;margin-bottom:var(--space-4);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .vl-char-desc p{margin:0}
 .vl-char-actions{display:flex;flex-direction:column;gap:var(--space-2);margin-top:auto}
 .vl-char-btn{border:3px solid var(--ink);min-height:48px;background:var(--ink);color:#fff;font-size:16px;text-transform:uppercase}
 .vl-char-btn:hover{background:#fff;color:var(--ink)}
-.vl-char-play{background:#fff;color:var(--ink)}.vl-char-play:hover{background:var(--ink);color:#fff}
+.vl-char-play{position:absolute;inset:0;display:grid;place-items:center;width:100%;height:100%;padding:0;border:0;background:transparent;cursor:pointer}
+.vl-char-play span{display:grid;place-items:center;width:50px;height:50px;padding-left:3px;border-radius:50%;background:rgba(0,0,0,.35);color:#fff;font-size:21px;text-shadow:0 1px 4px rgba(0,0,0,.65);transition:transform .2s,background .2s}
+.vl-char-play:hover span,.vl-char-play:focus-visible span{transform:scale(1.1);background:rgba(0,0,0,.6)}
+.vl-char-play:focus-visible{outline:3px solid #fff;outline-offset:-6px}
 .vl-char-cta{display:flex;flex-direction:column;justify-content:space-between;gap:var(--space-6);padding:var(--space-6);border:3px dashed var(--lime)}
 .vl-char-cta p{font-size:clamp(28px,2.7vw,36px);font-weight:800;line-height:1;letter-spacing:-.03em;text-transform:uppercase;margin:0}
 .vl-char-cta .btn{background:var(--lime);color:var(--ink);border:3px solid var(--ink);min-height:56px;font-size:16px;box-shadow:6px 6px 0 var(--ink)}
