@@ -8,7 +8,7 @@ Corre los trabajos largos de `aero/workspaces` (hoy: portada con IA). Puede vivi
 4. Crear `/etc/aero-agent-runner.env` desde `runner.env.example`; el mismo `AERO_RUNNER_TOKEN` va en el `.env` de la plataforma.
 5. Copiar `aero-agent-runner.service` a `/etc/systemd/system/` y `systemctl enable --now aero-agent-runner`.
 
-Modos: «Normal» necesita `DEEPSEEK_API_KEY` y «Turbo» `ANTHROPIC_API_KEY`; cada modo se ofrece solo si el ejecutor tiene su clave. El costo real de cada trabajo queda en `aero_workspaces_runs.cost_usd`.
+Modos: «Normal» necesita `DEEPSEEK_API_KEY` y «Turbo» `ANTHROPIC_API_KEY`, o `CF_AIG_TOKEN` con `ANTHROPIC_UPSTREAM_URL` para ir por AI Gateway (sin probar contra Cloudflare); cada modo se ofrece solo si el ejecutor tiene su clave. El costo real de cada trabajo queda en `aero_workspaces_runs.cost_usd`.
 
 Para clientes usar siempre `RUNNER_AUTH=api`. El modo `local` es solo para desarrollo con los tenants de `LOCAL_TENANTS`.
 Prueba de un solo trabajo: `node runner.mjs --once`.

@@ -27,9 +27,12 @@ const PROVIDERS = {
   deepseek: { url: env('DEEPSEEK_BASE_URL', 'https://api.deepseek.com/anthropic'), key: env('DEEPSEEK_API_KEY', '') },
   anthropic: { url: env('ANTHROPIC_UPSTREAM_URL', 'https://api.anthropic.com'), key: env('ANTHROPIC_API_KEY', '') },
 };
-const SUPPORTED = Object.keys(PROVIDERS).filter((name) => PROVIDERS[name].key || (name === 'anthropic' && LOCAL));
+// Cloudflare AI Gateway con Unified Billing: «Turbo» sin clave de Anthropic (ANTHROPIC_UPSTREAM_URL = …/<cuenta>/<gateway>/anthropic).
+PROVIDERS.anthropic.gateway = env('CF_AIG_TOKEN', '');
+const hasCredential = (name) => Boolean(PROVIDERS[name].key || PROVIDERS[name].gateway);
+const SUPPORTED = Object.keys(PROVIDERS).filter((name) => hasCredential(name) || (name === 'anthropic' && LOCAL));
 const providerOf = (model) => (model.startsWith('deepseek') ? 'deepseek' : 'anthropic');
-const useSession = (job) => LOCAL && !PROVIDERS[providerOf(job.model)].key && providerOf(job.model) === 'anthropic';
+const useSession = (job) => LOCAL && providerOf(job.model) === 'anthropic' && !hasCredential('anthropic');
 const LOCAL_TENANTS = env('LOCAL_TENANTS', '').split(',').filter(Boolean);
 const WORK = env('WORK_ROOT', '/var/lib/aero-agent/runs');
 const SKILLS = env('SKILLS_DIR', '/opt/aero-agent/taste-skill');
@@ -70,7 +73,10 @@ function startProxy(jobToken, model) {
       for await (const chunk of req) chunks.push(chunk);
       const body = JSON.parse(Buffer.concat(chunks));
       body.model = model;
-      const headers = { 'content-type': 'application/json', 'x-api-key': provider.key };
+      const headers = { 'content-type': 'application/json' };
+      // Sin clave propia no se manda x-api-key: la clave en el pedido anularía el saldo del gateway.
+      if (provider.key) headers['x-api-key'] = provider.key;
+      if (provider.gateway) headers['cf-aig-authorization'] = 'Bearer ' + provider.gateway;
       if (providerOf(model) === 'deepseek') headers.authorization = 'Bearer ' + provider.key;
       for (const name of ['anthropic-version', 'anthropic-beta']) if (req.headers[name]) headers[name] = req.headers[name];
       const upstream = await fetch(provider.url + req.url, { method: 'POST', headers, body: JSON.stringify(body) });
