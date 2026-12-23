@@ -31,30 +31,40 @@ is_hidden = 0
 
     <div class="vl-wrap">
         {% if characters %}
+        <section class="vl-profiles" aria-label="Perfil del personaje">
+            {% for c in characters %}
+            <article class="vl-profile" id="personaje-{{ c.id }}" hidden tabindex="-1">
+                <div class="vl-profile-head"><div><p>PERSONAJE IA</p><h2>{{ c.name }}</h2></div><button type="button" class="btn vl-profile-close">Cerrar perfil</button></div>
+                <div class="vl-profile-grid">
+                    <div>
+                        {% if c.video %}<video class="vl-profile-video" src="{{ c.video }}" controls playsinline preload="none" aria-label="Demo de {{ c.name }}"></video>{% elseif c.photo %}<img class="vl-profile-photo" src="{{ c.photo }}" alt="Retrato de {{ c.name }}">{% endif %}
+                        <div class="vl-profile-desc">{{ c.description|raw }}</div>
+                    </div>
+                    <div>
+                        <h3>Prepara tu video</h3>
+                        <label for="guion-{{ c.id }}">¿Qué dirá {{ c.name }}?</label>
+                        <textarea id="guion-{{ c.id }}" rows="7" placeholder="Escribe aquí el guion de tu video"></textarea>
+                        <p class="vl-profile-note">La generación de videos aún no está disponible. Puedes preparar tu guion aquí.</p>
+                        <button type="button" class="btn vl-char-btn" disabled>Generar video próximamente</button>
+                    </div>
+                </div>
+                {% if c.collage %}<div class="vl-profile-outfits"><h3>Outfits de {{ c.name }}</h3><img src="{{ c.collage }}" alt="Collage numerado con los outfits de {{ c.name }}" loading="lazy"></div>{% endif %}
+            </article>
+            {% endfor %}
+        </section>
         <section class="vl-chars" aria-label="Personajes disponibles">
             {% for c in characters %}
             <article class="vl-char">
                 <div class="vl-char-shot">
                     {% if c.photo %}<img src="{{ c.photo }}" alt="Retrato de {{ c.name }}" width="640" height="800" loading="lazy">{% endif %}
-                    {% if c.video %}<button type="button" class="vl-char-play" aria-label="Ver demo de {{ c.name }}" onclick="const demo = document.getElementById('video-{{ c.id }}'); demo.showModal(); demo.querySelector('video').play().catch(() => {})"><span aria-hidden="true">▶</span></button>{% endif %}
+                    {% if c.video %}<button type="button" class="vl-char-play" aria-label="Ver perfil y demo de {{ c.name }}" data-profile="personaje-{{ c.id }}" data-play-demo><span aria-hidden="true">▶</span></button>{% endif %}
                     <span class="vl-char-num" aria-hidden="true">{{ '%02d'|format(loop.index) }}</span>
                 </div>
                 <h2>{{ c.name }}</h2>
                 <div class="vl-char-desc">{{ c.description|raw }}</div>
                 <div class="vl-char-actions">
-                    <button type="button" class="btn vl-char-btn" onclick="document.getElementById('perfil-{{ c.id }}').showModal()">{% if c.collage %}Ver {{ c.outfits }} outfits{% else %}Ver perfil{% endif %} <span aria-hidden="true">→</span></button>
+                    <button type="button" class="btn vl-char-btn" data-profile="personaje-{{ c.id }}">{% if c.collage %}Ver {{ c.outfits }} outfits{% else %}Ver perfil{% endif %} <span aria-hidden="true">→</span></button>
                 </div>
-                <dialog class="vl-modal" id="perfil-{{ c.id }}" aria-label="Perfil de {{ c.name }}" onclick="if(event.target===this)this.close()">
-                    <div class="vl-modal-head"><strong>{{ c.name }}</strong><button type="button" class="btn vl-char-btn" onclick="this.closest('dialog').close()">Cerrar</button></div>
-                    {% if c.collage %}<div class="vl-collage"><img src="{{ c.collage }}" alt="Collage numerado con los outfits de {{ c.name }}" loading="lazy"></div>{% endif %}
-                    <div class="vl-modal-desc">{{ c.description|raw }}</div>
-                </dialog>
-                {% if c.video %}
-                <dialog class="vl-modal vl-modal-video" id="video-{{ c.id }}" aria-label="Video demo de {{ c.name }}" onclick="if(event.target===this)this.close()" onclose="this.querySelector('video').pause()">
-                    <div class="vl-modal-head"><strong>Demo de {{ c.name }}</strong><button type="button" class="btn vl-char-btn" onclick="this.closest('dialog').close()">Cerrar</button></div>
-                    <video src="{{ c.video }}" controls playsinline preload="none"></video>
-                </dialog>
-                {% endif %}
             </article>
             {% endfor %}
             <aside class="vl-char-cta">
@@ -69,3 +79,31 @@ is_hidden = 0
         <footer class="vl-foot"><a href="/terminos">Términos</a> · <a href="/privacidad">Privacidad</a></footer>
     </div>
 </div>
+<script>
+document.querySelectorAll('[data-profile]').forEach(function (button) {
+    button.addEventListener('click', function () {
+        document.querySelectorAll('.vl-profile').forEach(function (profile) {
+            profile.hidden = true;
+            var video = profile.querySelector('video');
+            if (video) video.pause();
+        });
+        var profile = document.getElementById(button.dataset.profile);
+        if (!profile) return;
+        profile.hidden = false;
+        profile.scrollIntoView({behavior: 'smooth', block: 'start'});
+        profile.focus({preventScroll: true});
+        var video = profile.querySelector('video');
+        if (video && button.hasAttribute('data-play-demo')) video.play().catch(function () {});
+    });
+});
+document.querySelectorAll('.vl-profile-close').forEach(function (button) {
+    button.addEventListener('click', function () {
+        var profile = button.closest('.vl-profile');
+        var video = profile.querySelector('video');
+        if (video) video.pause();
+        profile.hidden = true;
+        var trigger = document.querySelector('[data-profile="' + profile.id + '"]');
+        if (trigger) trigger.focus();
+    });
+});
+</script>
