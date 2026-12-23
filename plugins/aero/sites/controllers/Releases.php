@@ -125,7 +125,7 @@ class Releases extends Controller
             'photos' => $folder,
         ], BackendAuth::getUser()->id);
 
-        Flash::success('Listo: estamos creando tu portada. Suele tardar unos 5 minutos.');
+        Flash::success('Listo: estamos creando tu portada. En modo Normal tarda unos 20 minutos y en Turbo unos 5.');
 
         return \Redirect::refresh();
     }

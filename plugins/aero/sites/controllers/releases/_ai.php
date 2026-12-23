@@ -2,7 +2,7 @@
     <h5>Crear con IA</h5>
     <?php $busy = $ai['run'] && in_array($ai['run']->status, ['pending', 'running'], true); ?>
     <?php if ($busy): ?>
-        <p class="mb-0">⏳ Estamos creando tu portada. Suele tardar unos 5 minutos; puedes cerrar esta página y volver luego.</p>
+        <p class="mb-0">⏳ Estamos creando tu portada. En modo Normal tarda unos 20 minutos y en Turbo unos 5; puedes cerrar esta página y volver luego.</p>
         <span id="aiPoll"></span>
         <script>setTimeout(function poll() { if (!document.getElementById('aiPoll')) return; oc.ajax('onRefresh'); setTimeout(poll, 15000); }, 15000);</script>
     <?php elseif (!$ai['available']): ?>
