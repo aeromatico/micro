@@ -38,6 +38,8 @@ class ServicePanel
                 'url'   => $base . '/guias/' . $g->slug,
             ])->values()->all(),
             'endpoints' => self::endpoints($code),
+            // Referencia pública con probador, abierta en el área de este plugin.
+            'reference_url' => self::endpoints($code) ? $base . '/api?area=' . $code : null,
             'docs'      => array_merge(self::docs($code, $base), self::docs(self::GENERAL_DOCS, $base)),
         ];
     }

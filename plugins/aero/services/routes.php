@@ -10,14 +10,17 @@ Route::get('api/v1/services/menu', [MenuController::class, 'index'])->middleware
 Route::get('api/v1/services/{slug}/panel', [PanelController::class, 'show'])
     ->where('slug', '[A-Za-z0-9_-]+')->middleware('throttle:60,1');
 
-// Botón «Comprar» de /store. La sesión del panel es propia de cada dominio, así que
-// se revisa la del actual y, si no hay, la de master antes de mandar a los planes.
+// Botón «Comprar» de /store. La sesión del panel vive en el host del panel (los dominios
+// de tenant redirigen /backend hacia él), así que se revisa la del actual y, si no hay,
+// la del panel antes de mandar a los planes.
 Route::get('store/comprar', function () {
+    $panel = (string) parse_url((string) config('app.url'), PHP_URL_HOST);
+
     if (\BackendAuth::check()) {
         $to = url(\Backend::uri() . '/aero/services/myservices');
     }
-    elseif (request()->getHost() !== 'master.market.com.bo') {
-        $to = 'https://master.market.com.bo/store/comprar';
+    elseif (request()->getHost() !== $panel) {
+        $to = 'https://' . $panel . '/store/comprar';
     }
     else {
         $to = 'https://market.com.bo/#precios';
