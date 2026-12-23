@@ -36,6 +36,8 @@ class ServicePanel
             'guides'    => collect($service->published_guides)->map(fn ($g) => [
                 'title' => $g->title,
                 'url'   => $base . '/guias/' . $g->slug,
+                // &f=1: la copia anterior en caché no permitía incrustar en paneles de socios.
+                'embed' => $base . '/guias/' . $g->slug . '/embed?v=' . substr((string) $g->html_hash, 0, 12) . '&f=1',
             ])->values()->all(),
             'endpoints' => self::endpoints($code),
             // Referencia pública con probador, abierta en el área de este plugin.
