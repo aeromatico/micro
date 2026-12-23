@@ -19,7 +19,7 @@ class ViralCharacters extends ComponentBase
 
     public static function catalog(): array
     {
-        return Character::active()->with(['photo', 'outfit_collage', 'demo_video'])->orderBy('id')->get()
+        return Character::active()->with(['photo', 'outfit_collage', 'demo_video'])->inRandomOrder()->get()
             ->map(fn (Character $c) => [
                 'id' => $c->id,
                 'name' => $c->name,
