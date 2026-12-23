@@ -51,10 +51,35 @@ class HeyGen
         return (string) ($this->check($response)['asset_id'] ?? throw new RuntimeException('HeyGen no devolvió el archivo subido.'));
     }
 
-    /** Crea el video y devuelve su id. */
-    public function createVideo(array $body): string
+    /** Looks de avatares propios de la cuenta (el `id` es el `avatar_id` al crear video). */
+    public function looks(): array
     {
-        $data = $this->check($this->http(60)->post(self::BASE . '/v3/videos', $body));
+        $looks = [];
+        $token = null;
+        for ($page = 0; $page < 10; $page++) {
+            $response = $this->http(30)->get(self::BASE . '/v3/avatars/looks', array_filter(['ownership' => 'private', 'limit' => 50, 'token' => $token]));
+            $looks = array_merge($looks, $this->check($response));
+            $token = $response->json('next_token');
+            if (!$response->json('has_more') || !$token) {
+                break;
+            }
+        }
+
+        return $looks;
+    }
+
+    /** Datos de una voz, con `preview_audio_url` cuando existe. */
+    public function voice(string $id): array
+    {
+        return $this->check($this->http(20)->get(self::BASE . '/v3/models/audio/voices/' . rawurlencode($id)));
+    }
+
+    /** Crea el video y devuelve su id. Con clave de idempotencia un reintento no se cobra dos veces. */
+    public function createVideo(array $body, ?string $idempotencyKey = null): string
+    {
+        $http = $this->http(60);
+        $idempotencyKey && $http->withHeaders(['Idempotency-Key' => $idempotencyKey]);
+        $data = $this->check($http->post(self::BASE . '/v3/videos', $body));
 
         return (string) ($data['video_id'] ?? $data['id'] ?? throw new RuntimeException('HeyGen no devolvió el id del video.'));
     }
