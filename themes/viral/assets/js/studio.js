@@ -87,7 +87,7 @@
         form.querySelector('.vl-voice-sample').addEventListener('click', e => busy(e.currentTarget, async () => {
             const preview = form.elements.voice.selectedOptions[0].dataset.preview;
             if (preview) play(preview);
-            else play((await call('onVoiceSample', {character_id: form.dataset.character, voice: form.elements.voice.value})).audio);
+            else play((await call('onVoiceSample', {character_id: form.dataset.character, voice: form.elements.voice.value, look_id: form.elements.look_id.value})).audio);
             status.textContent = '';
         }));
 

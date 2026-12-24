@@ -334,7 +334,15 @@ textarea.vl-in{min-height:120px}
 .vl-background-image{margin-top:12px}.vl-background-image[hidden]{display:none}.vl-background-image input{max-width:100%;font:inherit}.vl-background-image small{display:block;margin-top:6px}
 .vl-profile .vl-video-check{display:flex;align-items:center;gap:8px}.vl-video-check input{width:20px;height:20px;accent-color:var(--ink)}
 .vl-profile-note{font-size:14px}.vl-profile button:disabled{opacity:.55;cursor:not-allowed}
-.vl-profile-outfits{margin-top:32px}.vl-profile-outfits img{display:block;width:100%;height:auto}
+.vl-looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin:32px 0 0;padding:0;border:0;min-width:0}
+.vl-looks legend{margin-bottom:16px;padding:0;font-size:26px;font-weight:800}
+.vl-profile .vl-look{position:relative;margin:0;border:3px solid transparent;cursor:pointer}
+.vl-look input{position:absolute;opacity:0}
+.vl-look img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;background:var(--ink)}
+.vl-look span{display:block;padding:6px 8px;font-size:13px;overflow-wrap:anywhere}
+.vl-look:has(input:checked){border-color:var(--ink);box-shadow:6px 6px 0 var(--lime)}
+.vl-look:has(input:checked) span{background:var(--ink);color:#fff}
+.vl-look:has(input:focus-visible){outline:3px solid var(--ink);outline-offset:3px}
 @media(max-width:700px){.vl-profile-grid{grid-template-columns:1fr}.vl-profile-head{flex-wrap:wrap}}
 @media(max-width:420px){.vl-video-options{grid-template-columns:1fr}}
 .vl-modal{width:min(1400px,94vw);max-height:92vh;padding:var(--space-4);border:3px solid #14072e;background:#fff;color:#14072e;box-shadow:12px 12px 0 #c8ff2e}

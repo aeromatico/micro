@@ -38,11 +38,10 @@ is_hidden = 0
                 <div class="vl-profile-grid">
                     <div>
                         {% if c.video %}<video class="vl-profile-video" src="{{ c.video }}" controls playsinline preload="none" aria-label="Demo de {{ c.name }}"></video>{% elseif c.photo %}<img class="vl-profile-photo" src="{{ c.photo }}" alt="Retrato de {{ c.name }}">{% endif %}
-                        <div class="vl-profile-desc">{{ c.description|raw }}</div>
                     </div>
                     <div>
                         <h3>Prepara tu video</h3>
-                        <form class="vl-video-form" data-character="{{ c.id }}" data-name="{{ c.name }}" onsubmit="return false">
+                        <form class="vl-video-form" id="form-{{ c.id }}" data-character="{{ c.id }}" data-name="{{ c.name }}" onsubmit="return false">
                         <label for="guion-{{ c.id }}">¿Qué dirá {{ c.name }}?</label>
                         <textarea id="guion-{{ c.id }}" name="script" rows="7" maxlength="{{ maxScript }}" placeholder="Escribe aquí el guion de tu video"></textarea>
                         {% if canGenerate %}<p class="vl-count" aria-live="polite"></p>{% endif %}
@@ -59,13 +58,12 @@ is_hidden = 0
                             <audio controls hidden></audio>
                         </div>
                         {% endif %}
-                        {% if not canGenerate or c.motion %}<label for="movimiento-{{ c.id }}">Movimiento</label><textarea id="movimiento-{{ c.id }}" name="motion_prompt" rows="2" maxlength="500" placeholder="Opcional: describe los gestos o movimientos"></textarea>{% endif %}
+                        <div class="vl-motion" {% if not c.looks[0].motion %}hidden{% endif %}><label for="movimiento-{{ c.id }}">Movimiento</label><textarea id="movimiento-{{ c.id }}" name="motion_prompt" rows="2" maxlength="500" placeholder="Opcional: describe los gestos o movimientos"></textarea></div>
                         <label class="vl-video-check"><input type="checkbox" name="captions" value="1"> Añadir subtítulos</label>
                         {% if canGenerate %}
-                            {% if not hasHeygen %}<p class="vl-profile-note">Falta la llave de HeyGen (panel → Productor → Llaves de proveedores).</p>
-                            {% elseif not c.linked %}<p class="vl-profile-note">Este personaje aún no está vinculado a un avatar de HeyGen (panel → Viral → Personajes IA).</p>{% endif %}
+                            {% if not hasHeygen %}<p class="vl-profile-note">Falta la llave de HeyGen (panel → Productor → Llaves de proveedores).</p>{% endif %}
                             <p class="vl-video-status" role="status" aria-live="polite"></p>
-                            <button type="button" class="btn vl-char-btn vl-generate" {% if not hasHeygen or not c.linked %}disabled{% endif %}>Generar video</button>
+                            <button type="button" class="btn vl-char-btn vl-generate" {% if not hasHeygen %}disabled{% endif %}>Generar video</button>
                             <div class="vl-results">
                                 <h4>Videos generados</h4>
                                 <ul>{% for v in c.videos %}<li data-video="{{ v.id }}" data-status="{{ v.status }}" data-url="{{ v.url }}" data-error="{{ v.error }}" data-label="{{ v.date }} · {{ v.excerpt }}"></li>{% endfor %}</ul>
@@ -77,7 +75,16 @@ is_hidden = 0
                         </form>
                     </div>
                 </div>
-                {% if c.collage %}<div class="vl-profile-outfits"><h3>Outfits de {{ c.name }}</h3><img src="{{ c.collage }}" alt="Collage numerado con los outfits de {{ c.name }}" loading="lazy"></div>{% endif %}
+                <fieldset class="vl-looks">
+                    <legend>Outfits de {{ c.name }}</legend>
+                    {% for look in c.looks %}
+                    <label class="vl-look">
+                        <input type="radio" name="look_id" value="{{ look.id }}" form="form-{{ c.id }}" data-motion="{{ look.motion ? 1 : 0 }}" {% if loop.first %}checked{% endif %}>
+                        {% if look.image %}<img src="{{ look.image }}" alt="" loading="lazy">{% endif %}
+                        <span>{{ look.name }}</span>
+                    </label>
+                    {% endfor %}
+                </fieldset>
             </article>
             {% endfor %}
         </section>
@@ -90,9 +97,8 @@ is_hidden = 0
                     <span class="vl-char-num" aria-hidden="true">{{ '%02d'|format(loop.index) }}</span>
                 </div>
                 <h2>{{ c.name }}</h2>
-                <div class="vl-char-desc">{{ c.description|raw }}</div>
                 <div class="vl-char-actions">
-                    <button type="button" class="btn vl-char-btn" data-profile="personaje-{{ c.id }}">{% if c.collage %}Ver {{ c.outfits }} outfits{% else %}Ver perfil{% endif %} <span aria-hidden="true">→</span></button>
+                    <button type="button" class="btn vl-char-btn" data-profile="personaje-{{ c.id }}">{% if c.looks|length > 1 %}Ver {{ c.looks|length }} outfits{% else %}Ver perfil{% endif %} <span aria-hidden="true">→</span></button>
                 </div>
             </article>
             {% endfor %}
@@ -113,6 +119,13 @@ document.querySelectorAll('.vl-video-form select[name="background"]').forEach(fu
     select.addEventListener('change', function () {
         select.parentElement.querySelector('.vl-background-color').hidden = select.value !== 'color';
         select.parentElement.querySelector('.vl-background-image').hidden = select.value !== 'image';
+    });
+});
+document.querySelectorAll('.vl-looks input').forEach(function (radio) {
+    radio.addEventListener('change', function () {
+        var motion = radio.form.querySelector('.vl-motion');
+        motion.hidden = radio.dataset.motion !== '1';
+        if (motion.hidden) motion.querySelector('textarea').value = '';
     });
 });
 document.querySelectorAll('[data-profile]').forEach(function (button) {
@@ -144,5 +157,5 @@ document.querySelectorAll('.vl-profile-close').forEach(function (button) {
 </script>
 {% if canGenerate %}
 <script>window.viralCsrf = '{{ csrf }}';</script>
-<script src="{{ 'assets/js/studio.js' | theme }}?v=2"></script>
+<script src="{{ 'assets/js/studio.js' | theme }}?v=3"></script>
 {% endif %}
