@@ -43,9 +43,9 @@ class HeyGen
     }
 
     /** Sube un archivo local (imagen o audio) y devuelve su asset_id. */
-    public function upload(string $path, string $mime): string
+    public function upload(string $path, string $mime, ?string $filename = null): string
     {
-        $response = $this->http(120)->attach('file', file_get_contents($path), basename($path), ['Content-Type' => $mime])
+        $response = $this->http(120)->attach('file', file_get_contents($path), $filename ?: basename($path), ['Content-Type' => $mime])
             ->post(self::BASE . '/v3/assets');
 
         return (string) ($this->check($response)['asset_id'] ?? throw new RuntimeException('HeyGen no devolvió el archivo subido.'));
