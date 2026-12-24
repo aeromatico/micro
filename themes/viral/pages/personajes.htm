@@ -50,7 +50,7 @@ is_hidden = 0
                             <div><label for="voz-{{ c.id }}">Voz</label><select id="voz-{{ c.id }}" name="voice"><option value="">Voz predeterminada del personaje</option>{% for voice in c.voices %}<option value="{{ voice.id }}" data-preview="{{ voice.preview_url }}">{{ voice.name }}</option>{% endfor %}</select></div>
                             <div><label for="formato-{{ c.id }}">Formato</label><select id="formato-{{ c.id }}" name="aspect_ratio"><option value="9:16">Vertical · 9:16</option><option value="1:1">Cuadrado · 1:1</option><option value="4:5">Vertical · 4:5</option><option value="16:9">Horizontal · 16:9</option></select></div>
                             <div><label for="resolucion-{{ c.id }}">Resolución</label><select id="resolucion-{{ c.id }}" name="resolution"><option value="720p">720p</option><option value="1080p">1080p</option></select></div>
-                            <div><label for="fondo-{{ c.id }}">Fondo</label><select id="fondo-{{ c.id }}" name="background"><option value="original">Original del personaje</option><option value="color">Color sólido</option></select><div class="vl-background-color" hidden><label for="color-{{ c.id }}">Color de fondo</label><input id="color-{{ c.id }}" name="background_color" type="color" value="#261916"></div></div>
+                            <div><label for="fondo-{{ c.id }}">Fondo</label><select id="fondo-{{ c.id }}" name="background"><option value="original">Original del personaje</option><option value="color">Color sólido</option><option value="image">Subir imagen</option></select><div class="vl-background-color" hidden><label for="color-{{ c.id }}">Color de fondo</label><input id="color-{{ c.id }}" name="background_color" type="color" value="#261916"></div><div class="vl-background-image" hidden><label for="imagen-fondo-{{ c.id }}">Imagen de fondo</label><input id="imagen-fondo-{{ c.id }}" name="background_image" type="file" accept="image/jpeg,image/png"><small>JPG o PNG, máximo 10 MB y menos de 2048 píxeles por lado.</small></div></div>
                         </div>
                         {% if canGenerate %}
                         <div class="vl-voice-test">
@@ -112,6 +112,7 @@ is_hidden = 0
 document.querySelectorAll('.vl-video-form select[name="background"]').forEach(function (select) {
     select.addEventListener('change', function () {
         select.parentElement.querySelector('.vl-background-color').hidden = select.value !== 'color';
+        select.parentElement.querySelector('.vl-background-image').hidden = select.value !== 'image';
     });
 });
 document.querySelectorAll('[data-profile]').forEach(function (button) {
@@ -143,5 +144,5 @@ document.querySelectorAll('.vl-profile-close').forEach(function (button) {
 </script>
 {% if canGenerate %}
 <script>window.viralCsrf = '{{ csrf }}';</script>
-<script src="{{ 'assets/js/studio.js' | theme }}?v=1"></script>
+<script src="{{ 'assets/js/studio.js' | theme }}?v=2"></script>
 {% endif %}

@@ -1,5 +1,6 @@
 @font-face{font-family:Archivo;font-style:normal;font-weight:400 800;font-display:swap;src:url(../fonts/archivo-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:Fascinate;font-style:normal;font-weight:400;font-display:swap;src:url(../fonts/fascinate-latin.woff2) format('woff2')}
+@font-face{font-family:'Cherry Cream Soda';font-style:normal;font-weight:400;font-display:swap;src:url(../fonts/cherrycreamsoda-latin.woff2) format('woff2')}
 /* viral. — sistema "Modernist" (tokens y componentes del diseño) + estilos propios del sitio. */
 :root{
   --color-bg:#f3f2f2;--color-surface:#eae9e9;--color-text:#201e1d;--color-accent:#ec3013;--color-accent-2:#e15b47;
@@ -52,7 +53,7 @@ textarea.input{min-height:90px;resize:vertical}
 /* sitio */
 .vl-wrap{max-width:1320px;margin:0 auto;padding:0 clamp(20px,4vw,56px)}
 .vl-nav{display:flex;align-items:center;justify-content:space-between;padding:18px 0}
-.vl-logo{font-family:Fascinate,var(--font-heading);font-weight:400;font-size:40px;letter-spacing:0}
+.vl-logo{font-family:'Cherry Cream Soda',var(--font-heading);font-weight:400;font-size:48px;letter-spacing:-.05em}
 .vl-logo span{color:var(--color-accent)}
 .vl-hero{padding:clamp(32px,8vw,96px) 0 clamp(24px,5vw,56px)}
 .vl-hero h1{font-size:clamp(56px,13vw,168px);line-height:.9;letter-spacing:-.05em;margin-bottom:var(--space-6)}
@@ -330,6 +331,7 @@ textarea.vl-in{min-height:120px}
 .vl-profile label{display:block;font-weight:800;margin-bottom:8px}.vl-profile textarea{display:block;width:100%;padding:12px;border:2px solid var(--ink);border-radius:0;font:inherit;resize:vertical}
 .vl-video-form>label:not(:first-child){margin-top:16px}.vl-video-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
 .vl-video-options select{width:100%;min-height:46px;padding:8px;border:2px solid var(--ink);background:#fff;color:var(--ink);font:inherit}.vl-background-color{margin-top:12px}.vl-background-color[hidden]{display:none}
+.vl-background-image{margin-top:12px}.vl-background-image[hidden]{display:none}.vl-background-image input{max-width:100%;font:inherit}.vl-background-image small{display:block;margin-top:6px}
 .vl-profile .vl-video-check{display:flex;align-items:center;gap:8px}.vl-video-check input{width:20px;height:20px;accent-color:var(--ink)}
 .vl-profile-note{font-size:14px}.vl-profile button:disabled{opacity:.55;cursor:not-allowed}
 .vl-profile-outfits{margin-top:32px}.vl-profile-outfits img{display:block;width:100%;height:auto}
@@ -342,7 +344,7 @@ textarea.vl-in{min-height:120px}
 .vl-modal-desc{margin-top:var(--space-4);font-size:15px;max-width:70em}
 .vl-modal-video{width:min(720px,94vw)}
 .vl-modal-video video{display:block;width:100%;max-height:74vh;background:#000}
-@media (max-width:700px){.vl-collage{overflow-x:auto}.vl-collage img{width:auto;max-width:none;height:56vh}.vl-cast .vl-menu{gap:var(--space-3)}.vl-cast .vl-logo{font-size:32px}}
+@media (max-width:700px){.vl-collage{overflow-x:auto}.vl-collage img{width:auto;max-width:none;height:56vh}.vl-cast .vl-menu{gap:var(--space-3)}.vl-cast .vl-logo{font-size:38px}}
 @media (prefers-reduced-motion:reduce){.vl-char,.vl-char:hover,.vl-char:nth-child(even):hover{transform:none}.vl-ticker .vl-marquee-track{width:max-content;flex-wrap:nowrap}}
 .vl-count,.vl-video-status{font-size:14px;margin:6px 0 0}.vl-video-status{font-weight:700;margin-top:14px}.vl-video-status:empty{display:none}
 .vl-voice-test{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}.vl-voice-test .btn{border:2px solid var(--ink);background:#fff;color:var(--ink)}.vl-voice-test audio{width:100%}.vl-voice-test audio[hidden]{display:none}

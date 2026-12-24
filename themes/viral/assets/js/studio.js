@@ -49,6 +49,7 @@
         const count = form.querySelector('.vl-count');
         const data = () => {
             const out = Object.fromEntries(new FormData(form));
+            if (out.background !== 'image') delete out.background_image;
             out.character_id = form.dataset.character;
             return out;
         };
@@ -99,6 +100,7 @@
         const generate = form.querySelector('.vl-generate');
         generate.addEventListener('click', () => {
             if (!script.value.trim()) { status.textContent = 'Escribe el guion del video.'; return; }
+            if (form.elements.background.value === 'image' && !form.elements.background_image.files.length) { status.textContent = 'Elige una imagen de fondo.'; return; }
             if (!confirm('Se generará un video de ' + form.dataset.name + ' y se descontará saldo de HeyGen. ¿Continuar?')) return;
             busy(generate, async () => {
                 const {video} = await call('onGenerate', data());
