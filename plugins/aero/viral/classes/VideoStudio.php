@@ -54,7 +54,7 @@ class VideoStudio
     }
 
     /** Audio para escuchar una voz antes de generar: URL de muestra o mp3 en data URI. */
-    public static function sample(Character $character, ?string $voiceId, string $text): string
+    public static function sample(Character $character, ?string $voiceId, string $text, ?string $lookId = null): string
     {
         if ($voiceId) {
             self::assertVoice($voiceId);
@@ -64,11 +64,12 @@ class VideoStudio
         }
 
         $heygen = self::heygen() ?? throw new ApplicationException('Falta la llave de HeyGen para escuchar la voz del personaje.');
-        if (!$character->heygen_voice_id) {
+        $defaultVoice = self::defaultVoice($character, self::selectedLook($character, $lookId));
+        if (!$defaultVoice) {
             throw new ApplicationException('Este personaje aún no tiene voz de HeyGen vinculada.');
         }
 
-        return $heygen->voice($character->heygen_voice_id)['preview_audio_url']
+        return $heygen->voice($defaultVoice)['preview_audio_url']
             ?? throw new ApplicationException('HeyGen no ofrece muestra de esta voz.');
     }
 
@@ -82,18 +83,19 @@ class VideoStudio
         if (mb_strlen($script) > self::MAX_SCRIPT) {
             throw new ApplicationException('El guion admite hasta ' . self::MAX_SCRIPT . ' caracteres.');
         }
-        if (!self::heygen()) {
+        if (!($heygen = self::heygen())) {
             throw new ApplicationException('Falta la llave de HeyGen en Productor → Llaves de proveedores.');
         }
-        if (!$character->heygen_avatar_id) {
-            throw new ApplicationException('Este personaje no está vinculado a un avatar de HeyGen. Vincúlalo en Viral → Personajes IA.');
+        if (!$character->heygen_group_id) {
+            throw new ApplicationException('Este personaje no tiene un avatar de HeyGen. Elígelo en Viral → Personajes IA.');
         }
 
         $voiceId = trim((string) ($input['voice'] ?? '')) ?: null;
         $voiceId && self::assertVoice($voiceId);
 
+        $look = self::selectedLook($character, trim((string) ($input['look_id'] ?? '')) ?: null);
         $motion = mb_substr(trim((string) ($input['motion_prompt'] ?? '')), 0, 500);
-        if ($motion !== '' && $character->heygen_avatar_type !== 'photo_avatar') {
+        if ($motion !== '' && ($look['avatar_type'] ?? '') !== 'photo_avatar') {
             throw new ApplicationException('El avatar de este personaje no admite describir el movimiento. Deja ese campo vacío.');
         }
 
@@ -103,6 +105,18 @@ class VideoStudio
         }
 
         $color = (string) ($input['background_color'] ?? '');
+        $backgroundAsset = null;
+        if (($input['background'] ?? '') === 'image') {
+            $file = $input['background_image'] ?? null;
+            if (!$file instanceof \Illuminate\Http\UploadedFile || !$file->isValid() || $file->getSize() > 10 * 1024 * 1024) {
+                throw new ApplicationException('Elige una imagen JPG o PNG de hasta 10 MB.');
+            }
+            $image = @getimagesize($file->getRealPath());
+            if (!$image || !in_array($image['mime'], ['image/jpeg', 'image/png'], true) || $image[0] >= 2048 || $image[1] >= 2048) {
+                throw new ApplicationException('La imagen debe ser JPG o PNG y medir menos de 2048 píxeles por lado.');
+            }
+            $backgroundAsset = $heygen->upload($file->getRealPath(), $image['mime'], $image['mime'] === 'image/png' ? 'fondo.png' : 'fondo.jpg');
+        }
         $video = CharacterVideo::create([
             'character_id' => $character->id,
             'requested_by' => $userId,
@@ -112,8 +126,10 @@ class VideoStudio
                 'aspect_ratio'  => in_array($input['aspect_ratio'] ?? '', self::RATIOS, true) ? $input['aspect_ratio'] : '9:16',
                 'resolution'    => in_array($input['resolution'] ?? '', self::RESOLUTIONS, true) ? $input['resolution'] : '720p',
                 'background'    => ($input['background'] ?? '') === 'color' && preg_match('/^#[0-9a-f]{6}$/i', $color) ? $color : null,
+                'background_asset' => $backgroundAsset,
                 'motion_prompt' => $motion ?: null,
                 'captions'      => !empty($input['captions']),
+                'look_id'       => $look['id'],
             ],
         ]);
 
@@ -131,12 +147,15 @@ class VideoStudio
 
         $body = [
             'type'         => 'avatar',
-            'avatar_id'    => $character->heygen_avatar_id,
+            'avatar_id'    => $options['look_id'] ?? throw new RuntimeException('El video no tiene un look elegido.'),
             'aspect_ratio' => $options['aspect_ratio'],
             'resolution'   => $options['resolution'],
             'title'        => "viral {$character->name} #{$video->id}",
         ];
-        if (!empty($options['background'])) {
+        if (!empty($options['background_asset'])) {
+            $body['background'] = ['type' => 'image', 'asset_id' => $options['background_asset']];
+            $body['remove_background'] = true;
+        } elseif (!empty($options['background'])) {
             $body['background'] = ['type' => 'color', 'value' => $options['background']];
         }
         if (!empty($options['motion_prompt'])) {
@@ -215,46 +234,100 @@ class VideoStudio
         ];
     }
 
-    /** Looks propios de HeyGen (caché 5 min). */
-    public static function looks(bool $fresh = false): array
+    /** Avatares propios de HeyGen. Con $fresh se consulta ya y los errores suben. */
+    public static function avatars(bool $fresh = false): array
     {
-        $fresh && Cache::forget('aero.viral.heygenLooks');
-        $cached = Cache::get('aero.viral.heygenLooks');
-        if ($cached !== null) {
-            return $cached;
-        }
-
-        $looks = self::heygen()?->looks() ?? [];
-        $looks && Cache::put('aero.viral.heygenLooks', $looks, 300);
-
-        return $looks;
+        return self::remote('aero.viral.heygenAvatars', fn ($heygen) => $heygen->avatars(), $fresh);
     }
 
-    /** Copia al personaje el avatar elegido y su voz predeterminada. */
-    public static function applyLook(Character $character, array $look): void
+    /** Looks propios de HeyGen. */
+    public static function looks(bool $fresh = false): array
     {
-        $character->heygen_avatar_id = $look['id'];
-        $character->heygen_avatar_type = $look['avatar_type'] ?? null;
-        $character->heygen_voice_id = $look['default_voice_id'] ?? null;
+        return self::remote('aero.viral.heygenLooks', fn ($heygen) => $heygen->looks(), $fresh);
+    }
+
+    public static function avatar(?string $groupId): ?array
+    {
+        return $groupId ? collect(self::avatars())->firstWhere('id', $groupId) : null;
+    }
+
+    /** Caché de 10 min; si HeyGen falla se usa la última respuesta buena para no vaciar el sitio. */
+    protected static function remote(string $key, callable $fetch, bool $fresh): array
+    {
+        if (!$fresh && ($cached = Cache::get($key)) !== null) {
+            return $cached;
+        }
+        if (!($heygen = self::heygen())) {
+            return [];
+        }
+
+        try {
+            $data = $fetch($heygen);
+        } catch (\Throwable $e) {
+            if ($fresh) {
+                throw $e;
+            }
+            \Log::warning('Viral: HeyGen no respondió: ' . $e->getMessage());
+            $last = Cache::get($key . '.last', []);
+            Cache::put($key, $last, 60);
+
+            return $last;
+        }
+
+        Cache::put($key, $data, 600);
+        Cache::forever($key . '.last', $data);
+
+        return $data;
+    }
+
+    /** Looks listos del avatar del personaje. */
+    public static function characterLooks(Character $character, array $looks): array
+    {
+        if (!$character->heygen_group_id) {
+            return [];
+        }
+
+        return array_values(array_filter($looks, static fn ($look) => ($look['group_id'] ?? null) === $character->heygen_group_id
+            && !empty($look['id']) && ($look['status'] ?? 'completed') === 'completed'));
+    }
+
+    /** El look pedido (solo si es de este personaje) o, sin pedir ninguno, el primero. */
+    public static function selectedLook(Character $character, ?string $lookId): array
+    {
+        foreach (self::characterLooks($character, self::looks()) as $look) {
+            if (!$lookId || $look['id'] === $lookId) {
+                return $look;
+            }
+        }
+        throw new ApplicationException($lookId
+            ? 'El look elegido no está disponible para este personaje. Actualiza la página.'
+            : 'No se pudieron consultar los outfits de este personaje. Inténtalo de nuevo.');
+    }
+
+    public static function defaultVoice(Character $character, array $look): ?string
+    {
+        return ($look['default_voice_id'] ?? null) ?: (self::avatar($character->heygen_group_id)['default_voice_id'] ?? null);
     }
 
     /**
-     * Vincula por nombre los personajes sin avatar. Solo cuando hay un único
-     * look que coincide: con varios se elige a mano.
+     * Asigna por nombre los personajes sin avatar. Solo cuando hay un único
+     * avatar que coincide y está libre: si no, se elige a mano.
      *
      * @return array{linked: string[], pending: string[]}
      */
-    public static function linkByName(array $looks): array
+    public static function linkByName(array $avatars): array
     {
         $result = ['linked' => [], 'pending' => []];
-        foreach (Character::whereNull('heygen_avatar_id')->get() as $character) {
+        $used = Character::whereNotNull('heygen_group_id')->pluck('heygen_group_id')->all();
+        foreach (Character::whereNull('heygen_group_id')->get() as $character) {
             $name = Str::lower(Str::ascii($character->name));
-            $found = array_values(array_filter($looks, fn ($l) => preg_match('/\b' . preg_quote($name, '/') . '\b/', Str::lower(Str::ascii((string) ($l['name'] ?? ''))))));
+            $found = array_values(array_filter($avatars, fn ($a) => !in_array($a['id'], $used, true)
+                && preg_match('/\b' . preg_quote($name, '/') . '\b/', Str::lower(Str::ascii((string) ($a['name'] ?? ''))))));
             if (count($found) !== 1) {
                 $result['pending'][] = $character->name;
                 continue;
             }
-            self::applyLook($character, $found[0]);
+            $used[] = $character->heygen_group_id = $found[0]['id'];
             $character->save();
             $result['linked'][] = $character->name;
         }

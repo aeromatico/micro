@@ -31,3 +31,6 @@
 1.9.0:
     - "Ahora se pueden generar videos con los personajes IA desde el sitio y probar voces antes de generarlos."
     - create_character_videos_table.php
+1.10.0:
+    - "Ahora los personajes IA se eligen de tus avatares: nombre, foto, outfits y voz se traen solos y solo subes el video demo."
+    - add_heygen_group.php

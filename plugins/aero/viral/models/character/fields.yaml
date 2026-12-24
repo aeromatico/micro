@@ -1,51 +1,23 @@
 fields:
-    name:
-        label: Nombre del personaje
+    heygen_group_id:
+        label: Avatar de HeyGen
+        type: dropdown
+        emptyOption: — Elige un avatar —
+        comment: Su nombre, foto, outfits y voz salen de HeyGen. Requiere la llave en Productor → Llaves de proveedores.
         span: left
     is_active:
-        label: Activo
+        label: Mostrar en el sitio
         type: switch
         default: true
         span: right
-    photo:
-        label: Foto de perfil
-        type: fileupload
-        mode: image
-        imageWidth: 160
-        imageHeight: 160
-        fileTypes: jpg,jpeg,png,webp
+    _preview:
+        type: partial
+        path: ~/plugins/aero/viral/models/character/_field_preview.php
+        dependsOn: heygen_group_id
         span: left
-    description:
-        label: Tipo de personaje
-        comment: Quién es y para qué sirve. Admite markdown.
-        type: markdown
-        mode: split
-        size: large
-        span: right
     demo_video:
         label: Video demo
         type: fileupload
         mode: file
         fileTypes: mp4,mov,webm
         span: full
-    outfit_collage:
-        label: Collage de outfits
-        comment: Una sola imagen con las variantes numeradas.
-        type: fileupload
-        mode: image
-        imageWidth: 400
-        fileTypes: jpg,jpeg,png,webp
-        span: full
-    outfit_count:
-        label: Cantidad de outfits en el collage
-        type: number
-        min: 1
-        max: 50
-        default: 1
-        span: left
-    heygen_avatar_id:
-        label: Avatar de HeyGen
-        type: dropdown
-        emptyOption: — Sin vincular —
-        comment: Su voz predeterminada es la que usa el formulario del sitio. Requiere la llave de HeyGen en Productor → Llaves de proveedores.
-        span: right

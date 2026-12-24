@@ -3,30 +3,29 @@
 use Aero\Viral\Classes\VideoStudio;
 use Illuminate\Support\Str;
 use Model;
+use ValidationException;
 
-/** Personaje IA (no es una persona: sin usuario, KYC ni tarifa). Solo plataforma. */
+/**
+ * Personaje IA (no es una persona: sin usuario, KYC ni tarifa). Solo plataforma.
+ * Es un avatar de HeyGen elegido para mostrarse: aquí solo se guarda cuál, su
+ * video demo y si está activo. `name` es una copia para listar y buscar.
+ */
 class Character extends Model
 {
     use \October\Rain\Database\Traits\Validation;
 
     public $table = 'aero_viral_characters';
 
-    public $fillable = ['name', 'description', 'outfit_count', 'is_active', 'heygen_avatar_id'];
+    public $fillable = ['heygen_group_id', 'is_active'];
 
     public $rules = [
-        'name' => 'required|max:120',
-        'outfit_count' => 'required|integer|min:1|max:50',
+        'heygen_group_id' => 'required|unique:aero_viral_characters',
     ];
 
-    public $attributeNames = [
-        'name' => 'nombre',
-        'outfit_count' => 'cantidad de outfits',
-    ];
+    public $attributeNames = ['heygen_group_id' => 'avatar'];
 
     public $attachOne = [
-        'photo' => \System\Models\File::class,
-        'outfit_collage' => \System\Models\File::class,
-        'demo_video' => \System\Models\File::class,
+        'demo_video' => [\System\Models\File::class, 'delete' => true],
     ];
 
     public function beforeCreate(): void
@@ -34,44 +33,47 @@ class Character extends Model
         $this->uuid = $this->uuid ?: (string) Str::uuid();
     }
 
-    public function getHeygenAvatarIdOptions(): array
+    /** Avatares propios que ningún otro personaje usa. */
+    public function getHeygenGroupIdOptions(): array
     {
         try {
-            $looks = VideoStudio::looks();
+            $avatars = VideoStudio::avatars(true);
         } catch (\Throwable $e) {
             \Log::warning('Viral: avatares de HeyGen: ' . $e->getMessage());
-            $looks = [];
+            $avatars = [];
         }
 
+        $used = static::whereNotNull('heygen_group_id')->where('id', '<>', (int) $this->id)->pluck('heygen_group_id')->all();
         $options = [];
-        foreach ($looks as $look) {
-            $options[$look['id']] = $look['name'] ?? $look['id'];
+        foreach ($avatars as $avatar) {
+            if (!in_array($avatar['id'], $used, true)) {
+                $options[$avatar['id']] = ($avatar['name'] ?? $avatar['id']) . ' · ' . (int) ($avatar['looks_count'] ?? 0) . ' looks';
+            }
         }
-        // Sin llave o sin respuesta no se pierde el vínculo ya guardado.
-        if ($this->heygen_avatar_id && !isset($options[$this->heygen_avatar_id])) {
-            $options[$this->heygen_avatar_id] = $this->heygen_avatar_id;
+        // Sin llave o sin respuesta no se pierde la elección ya guardada.
+        if ($this->heygen_group_id && !isset($options[$this->heygen_group_id])) {
+            $options[$this->heygen_group_id] = $this->name ?: $this->heygen_group_id;
         }
 
         return $options;
     }
 
-    /** Al cambiar de avatar se copian su tipo y su voz predeterminada. */
+    /** Al elegir avatar se copia su nombre. */
     public function beforeSave(): void
     {
-        // Si la voz o el tipo ya vienen puestos (vínculo por nombre) no se consulta de nuevo.
-        if (!$this->isDirty('heygen_avatar_id') || $this->isDirty(['heygen_voice_id', 'heygen_avatar_type'])) {
+        if (!$this->isDirty('heygen_group_id') || !$this->heygen_group_id) {
             return;
         }
-        if (!$this->heygen_avatar_id) {
-            $this->heygen_avatar_id = $this->heygen_avatar_type = $this->heygen_voice_id = null;
+        $avatar = VideoStudio::avatar($this->heygen_group_id);
+        if (!$avatar) {
+            throw new ValidationException(['heygen_group_id' => 'No se pudo leer ese avatar en HeyGen. Inténtalo de nuevo.']);
+        }
+        $this->name = mb_substr((string) ($avatar['name'] ?? $this->heygen_group_id), 0, 120);
+    }
 
-            return;
-        }
-        foreach (VideoStudio::looks() as $look) {
-            if ($look['id'] === $this->heygen_avatar_id) {
-                VideoStudio::applyLook($this, $look);
-            }
-        }
+    public function getPreviewImageAttribute(): ?string
+    {
+        return VideoStudio::avatar($this->heygen_group_id)['preview_image_url'] ?? null;
     }
 
     public function scopeActive($q)

@@ -26,18 +26,28 @@ class VideoStudioTest extends PluginTestCase
         Http::fake([
             'api.elevenlabs.io/v2/voices*' => Http::response(['voices' => [['voice_id' => 'v1', 'name' => 'Lautaro - Host']]]),
             'api.elevenlabs.io/v1/text-to-speech/*' => Http::response('mp3'),
+            'api.heygen.com/v3/avatars/looks*' => Http::response(['data' => [
+                ['id' => 'look1', 'name' => 'Saco', 'group_id' => 'g1', 'avatar_type' => 'photo_avatar', 'status' => 'completed'],
+                ['id' => 'look2', 'name' => 'Polera', 'group_id' => 'g1', 'avatar_type' => 'digital_twin', 'status' => 'completed'],
+                ['id' => 'ajeno', 'name' => 'Otro', 'group_id' => 'g2', 'status' => 'completed'],
+            ]]),
+            'api.heygen.com/v3/avatars*' => Http::response(['data' => [
+                ['id' => 'g1', 'name' => 'Lautaro', 'looks_count' => 2, 'default_voice_id' => 'dv'],
+                ['id' => 'g2', 'name' => 'Amparo', 'looks_count' => 1],
+            ]]),
             'api.heygen.com/v3/assets' => Http::response(['data' => ['asset_id' => 'a1']]),
             'api.heygen.com/v3/videos' => Http::response(['data' => ['video_id' => 'vid1']]),
         ]);
     }
 
-    protected function character(array $over = []): Character
+    protected function character(?string $group = 'g1'): Character
     {
-        $c = Character::create(['name' => 'Lautaro', 'outfit_count' => 5, 'is_active' => true]);
-        $c->forceFill(array_merge(['heygen_avatar_id' => 'look1', 'heygen_avatar_type' => 'photo_avatar', 'heygen_voice_id' => 'hv'], $over));
-        Character::where('id', $c->id)->update($c->only(['heygen_avatar_id', 'heygen_avatar_type', 'heygen_voice_id']));
+        $c = new Character;
+        $c->forceFill(['name' => 'Lautaro', 'uuid' => (string) \Str::uuid(), 'is_active' => true]);
+        \DB::table($c->table)->where('heygen_group_id', $group)->update(['heygen_group_id' => null]);
+        $id = \DB::table($c->table)->insertGetId($c->getAttributes() + ['heygen_group_id' => $group]);
 
-        return $c->fresh();
+        return Character::find($id);
     }
 
     protected function sentVideoBody(): array
@@ -68,15 +78,29 @@ class VideoStudioTest extends PluginTestCase
         $this->assertSame('srt', $body['caption']['file_format']);
     }
 
+    public function testImageBackgroundIsUploadedAndIncludedInVideo(): void
+    {
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/a5sAAAAASUVORK5CYII=');
+        $file = \Illuminate\Http\UploadedFile::fake()->createWithContent('fondo.png', $png);
+        $video = VideoStudio::request($this->character(), 1, ['script' => 'Hola', 'background' => 'image', 'background_image' => $file]);
+        VideoStudio::submit($video);
+
+        $body = $this->sentVideoBody();
+        $this->assertSame(['type' => 'image', 'asset_id' => 'a1'], $body['background']);
+        $this->assertTrue($body['remove_background']);
+    }
+
     public function testRejectsBeforeSpending(): void
     {
         $linked = $this->character();
-        $unlinked = $this->character(['heygen_avatar_id' => null]);
+        $unlinked = $this->character(null);
         foreach ([
             [$linked, ['script' => '']],
             [$linked, ['script' => str_repeat('a', VideoStudio::MAX_SCRIPT + 1)]],
             [$linked, ['script' => 'x', 'voice' => 'otra']],
             [$unlinked, ['script' => 'x']],
+            [$linked, ['script' => 'x', 'look_id' => 'ajeno']],
+            [$linked, ['script' => 'x', 'look_id' => 'look2', 'motion_prompt' => 'saluda']],
         ] as [$c, $input]) {
             try {
                 VideoStudio::request($c, 1, $input);
@@ -105,12 +129,37 @@ class VideoStudioTest extends PluginTestCase
         Http::assertNothingSent();
     }
 
+    public function testChosenLookIsTheOneProduced(): void
+    {
+        $video = VideoStudio::request($this->character(), 1, ['script' => 'Hola', 'look_id' => 'look2']);
+        VideoStudio::submit($video);
+
+        $this->assertSame('look2', $this->sentVideoBody()['avatar_id']);
+    }
+
+    public function testCatalogShowsOnlyChosenAvatarsWithTheirLooks(): void
+    {
+        $this->character();
+        $this->character(null);
+        $catalog = ViralCharacters::catalog();
+
+        $this->assertCount(1, $catalog);
+        $this->assertSame(['look1', 'look2'], array_column($catalog[0]['looks'], 'id'));
+    }
+
+    public function testCreatingTakesNameFromAvatarAndRejectsRepeats(): void
+    {
+        $this->assertSame('Amparo', Character::create(['heygen_group_id' => 'g2'])->name);
+        $this->expectException(\October\Rain\Database\ModelException::class);
+        Character::create(['heygen_group_id' => 'g2']);
+    }
+
     public function testLinkByNameOnlyWhenUnambiguous(): void
     {
-        $a = $this->character(['heygen_avatar_id' => null]);
-        $r = VideoStudio::linkByName([['id' => 'x', 'name' => 'Lautaro'], ['id' => 'y', 'name' => 'Lautaro saco']]);
+        $a = $this->character(null);
+        $r = VideoStudio::linkByName([['id' => 'g1', 'name' => 'Lautaro'], ['id' => 'g3', 'name' => 'Lautaro 2']]);
         $this->assertSame(['Lautaro'], $r['pending']);
-        VideoStudio::linkByName([['id' => 'x', 'name' => 'LAUTARO', 'default_voice_id' => 'dv', 'avatar_type' => 'photo_avatar']]);
-        $this->assertSame(['x', 'dv'], [$a->fresh()->heygen_avatar_id, $a->fresh()->heygen_voice_id]);
+        VideoStudio::linkByName([['id' => 'g1', 'name' => 'Lautaro']]);
+        $this->assertSame('g1', $a->fresh()->heygen_group_id);
     }
 }

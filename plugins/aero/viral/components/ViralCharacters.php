@@ -6,7 +6,6 @@ use Aero\Viral\Models\CharacterVideo;
 use ApplicationException;
 use BackendAuth;
 use Cms\Classes\ComponentBase;
-use Markdown;
 
 /**
  * Página /personajes de viral.: catálogo público de los personajes IA activos.
@@ -27,15 +26,12 @@ class ViralCharacters extends ComponentBase
         $voices = $canGenerate ? VideoStudio::voices() : [];
 
         if ($canGenerate) {
-            $models = Character::active()->get()->keyBy('id');
-            $videos = CharacterVideo::whereIn('character_id', $models->keys())->latest('id')->limit(100)->get()->groupBy('character_id');
+            $videos = CharacterVideo::whereIn('character_id', array_column($characters, 'id'))->latest('id')->limit(100)->get()->groupBy('character_id');
 
             foreach ($characters as &$c) {
                 $name = mb_strtolower($c['name']);
                 // Primero las voces que llevan el nombre del personaje.
                 $c['voices'] = collect($voices)->sortByDesc(fn ($v) => preg_match('/\b' . preg_quote($name, '/') . '\b/u', mb_strtolower($v['name'])))->values()->all();
-                $c['linked'] = (bool) $models[$c['id']]->heygen_avatar_id;
-                $c['motion'] = $models[$c['id']]->heygen_avatar_type === 'photo_avatar';
                 $c['videos'] = ($videos[$c['id']] ?? collect())->take(5)->map(fn ($v) => VideoStudio::present($v))->all();
             }
             unset($c);
@@ -54,7 +50,7 @@ class ViralCharacters extends ComponentBase
         $this->throttle('sample', 20);
 
         try {
-            return ['audio' => VideoStudio::sample($this->character(), trim((string) post('voice')) ?: null, (string) post('script'))];
+            return ['audio' => VideoStudio::sample($this->character(), trim((string) post('voice')) ?: null, (string) post('script'), trim((string) post('look_id')) ?: null)];
         } catch (ApplicationException $e) {
             throw $e;
         } catch (\RuntimeException $e) {
@@ -67,7 +63,9 @@ class ViralCharacters extends ComponentBase
         $admin = $this->requireAdmin();
         $this->throttle('generate', 10);
 
-        return ['video' => VideoStudio::present(VideoStudio::request($this->character(), $admin->id, post()))];
+        $input = post();
+        $input['background_image'] = request()->file('background_image');
+        return ['video' => VideoStudio::present(VideoStudio::request($this->character(), $admin->id, $input))];
     }
 
     public function onVideoStatus(): array
@@ -77,18 +75,34 @@ class ViralCharacters extends ComponentBase
         return ['video' => VideoStudio::present(CharacterVideo::findOrFail((int) post('video_id')))];
     }
 
+    /** Todo sale de HeyGen salvo el video demo. Sin looks listos el personaje no se muestra. */
     public static function catalog(): array
     {
-        return Character::active()->with(['photo', 'outfit_collage', 'demo_video'])->inRandomOrder()->get()
-            ->map(fn (Character $c) => [
-                'id' => $c->id,
-                'name' => $c->name,
-                'description' => Markdown::parseSafe((string) $c->description),
-                'photo' => self::local($c->photo?->getThumb(640, 800, ['mode' => 'crop'])),
-                'collage' => self::local($c->outfit_collage?->getThumb(1600, 1600, ['mode' => 'fit', 'extension' => 'jpg', 'quality' => 85])),
-                'outfits' => (int) $c->outfit_count,
-                'video' => self::local($c->demo_video?->getPath()),
-            ])->all();
+        $looks = VideoStudio::looks();
+
+        return Character::active()->whereNotNull('heygen_group_id')->with('demo_video')->inRandomOrder()->get()
+            ->map(function (Character $c) use ($looks) {
+                $avatar = VideoStudio::avatar($c->heygen_group_id);
+                $own = array_map(static fn ($look) => [
+                    'id' => $look['id'],
+                    'name' => $look['name'] ?? 'Look',
+                    'image' => self::remoteImage($look['preview_image_url'] ?? null),
+                    'motion' => ($look['avatar_type'] ?? '') === 'photo_avatar',
+                ], VideoStudio::characterLooks($c, $looks));
+
+                return !$avatar || !$own ? null : [
+                    'id' => $c->id,
+                    'name' => $avatar['name'] ?? $c->name,
+                    'photo' => self::remoteImage($avatar['preview_image_url'] ?? null) ?: $own[0]['image'],
+                    'looks' => $own,
+                    'video' => self::local($c->demo_video?->getPath()),
+                ];
+            })->filter()->values()->all();
+    }
+
+    protected static function remoteImage(?string $url): ?string
+    {
+        return $url && parse_url($url, PHP_URL_SCHEME) === 'https' ? $url : null;
     }
 
     protected static function admin()

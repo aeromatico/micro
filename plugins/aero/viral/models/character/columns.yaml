@@ -6,7 +6,5 @@ columns:
         path: ~/plugins/aero/viral/models/character/_col_photo.php
         sortable: false
     name: {label: Nombre, searchable: true}
-    description: {label: Tipo de personaje, searchable: true, invisible: true}
-    outfit_count: {label: Outfits}
-    is_active: {label: Activo, type: switch}
+    is_active: {label: En el sitio, type: switch}
     created_at: {label: Creado, type: datetime}

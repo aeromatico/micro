@@ -25,15 +25,16 @@ class Characters extends Controller
     public function index_onLinkAvatars()
     {
         try {
-            $looks = VideoStudio::looks(true);
+            $avatars = VideoStudio::avatars(true);
+            VideoStudio::looks(true);
         } catch (\Throwable $e) {
             throw new ApplicationException('HeyGen: ' . $e->getMessage());
         }
-        if (!$looks) {
+        if (!$avatars) {
             throw new ApplicationException('No hay avatares propios que leer. Revisa la llave de HeyGen en Productor → Llaves de proveedores.');
         }
 
-        $result = VideoStudio::linkByName($looks);
+        $result = VideoStudio::linkByName($avatars);
         Flash::success('Vinculados: ' . (implode(', ', $result['linked']) ?: 'ninguno')
             . ($result['pending'] ? '. Elegir a mano: ' . implode(', ', $result['pending']) : '.'));
 
