@@ -120,7 +120,7 @@ description = "Bandeja: cuentas, lista de chats, conversación y hojas"
                     </template>
                 </div>
 
-                <form class="composer" @submit.prevent="send()" :class="{ note: mode === 'note' }">
+                <form class="composer" @submit.prevent="send()" :class="{ note: mode === 'note', dragging: dragging }" @dragenter="dragFiles($event)" @dragover="dragFiles($event)" @dragleave="dragOut($event)" @drop="dropFiles($event)">
                     <div class="modes quick-bar" x-show="!recording" aria-label="Respuestas rápidas">
                         <template x-for="q in topQuick" :key="q.id">
                             <button type="button" class="chip quick" :title="q.title" @click="pickQuick(q)" x-text="q.shortcut"></button>
@@ -135,7 +135,7 @@ description = "Bandeja: cuentas, lista de chats, conversación y hojas"
                             </li>
                         </template>
                     </ul>
-                    <input type="file" x-ref="file" hidden @change="pickFile($event)" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip">
+                    <input type="file" x-ref="file" hidden multiple @change="pickFile($event)" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip">
                     <div class="rec-bar" x-show="recording" x-cloak>
                         <button type="button" class="icon-btn" @click="stopRec(false)" aria-label="Descartar grabación" title="Descartar"><svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
                         <span class="rec-dot" aria-hidden="true"></span><b class="rec-time" x-text="recTime()"></b><span class="muted grow">Grabando…</span>
@@ -226,6 +226,7 @@ description = "Bandeja: cuentas, lista de chats, conversación y hojas"
 
     <form class="sheet" x-show="sheet === 'attach'" x-transition role="dialog" aria-label="Enviar archivo" @submit.prevent="sendAttachment()">
         <h2>Enviar archivo</h2>
+        <p class="muted" x-show="attachQueue.length" x-text="'Quedan ' + attachQueue.length + ' archivo(s) después de este'"></p>
         <template x-if="attach">
             <div class="attach-prev">
                 <img x-show="attach.kind === 'image'" :src="attach.url" alt="Vista previa">

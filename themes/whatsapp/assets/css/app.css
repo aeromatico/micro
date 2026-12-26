@@ -165,6 +165,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .composer.note { background: var(--note); }
 .composer .modes { padding: 4px 0 8px; }
 .composer { position: relative; }
+.composer.dragging::after { content: 'Suelta para adjuntar'; position: absolute; inset: 4px; z-index: 5; display: flex; align-items: center; justify-content: center; border: 2px dashed currentColor; border-radius: 14px; background: var(--panel); font-weight: 600; pointer-events: none; }
 .modes { align-items: center; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; }
 .modes .chip { scroll-snap-align: start; }
 .composer .quick-bar { padding: 4px 0; align-items: center; }

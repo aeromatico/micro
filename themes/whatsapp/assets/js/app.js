@@ -45,7 +45,7 @@
             screen: 'boot', pendingCode: '', handle: '', tenant: null, user: null, token: null,
             gateInput: '', gateError: '', loginForm: { login: '', password: '' }, loginError: '', busy: false,
             accounts: [], agents: [], convs: [], accountId: null, filter: 'all', q: '', loading: true,
-            current: null, quick: [], msgs: [], draft: '', mode: 'reply', sheet: '', delegateNote: '', rowMenuConv: null,
+            current: null, quick: [], msgs: [], draft: '', dragging: false, attachQueue: [], mode: 'reply', sheet: '', delegateNote: '', rowMenuConv: null,
             banForm: { hours: '' }, banBusy: false,
             lcSettings: { widget_mode: 'livechat', widget_whatsapp: '', custom_code: '', livechat_enabled: true, enabled: false, account_id: '', to: '' }, lcAccounts: [], lcBusy: false,
             crm: null, pay: null, shop: null, shopQ: '', shopResults: [], shopLoading: false, shopBusy: false, shopCart: [], shopForm: { gateway: null, notes: '', addr1: '', city: '', phone: '', notify: true }, payBusy: false, payForm: { amount: '', description: '', days: 1, bank: null, notify: true }, crmTab: 'contact', cform: { first_name: '', last_name: '', email: '' }, crmLoading: false, crmError: '', crmBusy: false, deptId: null,
@@ -63,6 +63,14 @@
                 window.addEventListener('online', function () { self.online = true; self.refresh(); });
                 window.addEventListener('offline', function () { self.online = false; });
                 window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); self.installPrompt = e; });
+                // un archivo soltado fuera del área de escritura no debe sacar al agente de la app
+                ['dragover', 'drop'].forEach(function (type) {
+                    window.addEventListener(type, function (e) {
+                        if (!self.hasFiles(e)) return;
+                        if (type === 'dragover' && !e.defaultPrevented) e.dataTransfer.dropEffect = 'none';
+                        e.preventDefault();
+                    });
+                });
                 window.addEventListener('popstate', function () { self.current = null; self.sheet = ''; });
                 document.addEventListener('visibilitychange', function () { if (!document.hidden) self.refresh(); });
 
@@ -365,18 +373,55 @@
             // ---------- adjuntos y audio ----------
             kindOf: function (mime) { mime = String(mime || ''); return mime.indexOf('image/') === 0 ? 'image' : mime.indexOf('video/') === 0 ? 'video' : mime.indexOf('audio/') === 0 ? 'audio' : 'document'; },
             pickFile: function (ev) {
-                var f = ev.target.files && ev.target.files[0]; ev.target.value = '';
-                if (!f) return;
-                if (f.size > 16 * 1024 * 1024) { this.notify('El archivo pesa más de 16 MB.'); return; }
+                var files = Array.prototype.slice.call(ev.target.files || []); ev.target.value = '';
+                this.queueFiles(files);
+            },
+            hasFiles: function (e) { return Array.prototype.indexOf.call((e.dataTransfer && e.dataTransfer.types) || [], 'Files') >= 0; },
+            dragFiles: function (e) {
+                if (!this.hasFiles(e)) return;
+                e.preventDefault();
+                var ok = this.mode === 'reply' && !this.recording;
+                e.dataTransfer.dropEffect = ok ? 'copy' : 'none';
+                this.dragging = ok;
+            },
+            dragOut: function (e) { if (!e.currentTarget.contains(e.relatedTarget)) this.dragging = false; },
+            dropFiles: function (e) {
+                if (!this.hasFiles(e)) return;
+                e.preventDefault(); this.dragging = false;
+                if (this.mode !== 'reply' || this.recording) return;
+                this.queueFiles(Array.prototype.slice.call(e.dataTransfer.files));
+            },
+            // mismos tipos y peso que el botón de adjuntar; varios archivos se confirman de uno en uno
+            queueFiles: function (files) {
+                if (!files.length) return;
+                var accept = this.$refs.file.accept.split(','), rejected = [];
+                var valid = files.filter(function (f) {
+                    var name = f.name.toLowerCase(), why = '';
+                    var allowed = accept.some(function (a) { return a.charAt(0) === '.' ? name.slice(-a.length) === a : String(f.type).indexOf(a.replace('*', '')) === 0; });
+                    if (!allowed) why = 'tipo no admitido';
+                    else if (f.size > 16 * 1024 * 1024) why = 'pesa más de 16 MB';
+                    else if (!f.size) why = 'está vacío';
+                    if (why) rejected.push(f.name + ': ' + why);
+                    return !why;
+                });
+                if (rejected.length) this.notify(rejected.join(' · '), 6000);
+                if (!valid.length) return;
+                if (this.attach && this.attach.url) URL.revokeObjectURL(this.attach.url);
+                this.attachQueue = valid;
+                this.nextAttach();
+            },
+            nextAttach: function () {
+                var f = this.attachQueue.shift();
+                if (!f) { this.attach = null; this.sheet = ''; return; }
                 var kind = this.kindOf(f.type);
                 this.attach = { file: f, kind: kind, name: f.name, url: kind === 'image' || kind === 'video' ? URL.createObjectURL(f) : '' };
                 this.attachCaption = ''; this.sheet = 'attach';
             },
-            cancelAttach: function () { if (this.attach && this.attach.url) URL.revokeObjectURL(this.attach.url); this.attach = null; this.sheet = ''; },
+            cancelAttach: function () { if (this.attach && this.attach.url) URL.revokeObjectURL(this.attach.url); this.nextAttach(); },
             async sendAttachment() {
                 var a = this.attach; if (!a) return;
                 var caption = this.attachCaption.trim();
-                this.attach = null; this.sheet = '';
+                this.nextAttach();
                 await this.uploadMedia(a.file, a.file.name, a.kind, caption, a.url || URL.createObjectURL(a.file));
             },
             async uploadMedia(blob, name, kind, caption, localUrl, voice) {
