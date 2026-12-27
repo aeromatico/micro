@@ -3,6 +3,7 @@
 use Aero\Chat\Http\Controllers\AuthController;
 use Aero\Chat\Http\Controllers\CrmController;
 use Aero\Chat\Http\Controllers\InboxController;
+use Aero\Chat\Http\Controllers\MiaController;
 use Aero\Chat\Http\Controllers\PayController;
 use Aero\Chat\Http\Controllers\PushController;
 use Aero\Chat\Http\Controllers\QuickReplyController;
@@ -19,6 +20,9 @@ Route::prefix('api/v1/chat')->middleware(['api', ForceJson::class])->group(funct
     Route::middleware(AuthenticateChatToken::class)->group(function () {
         Route::get('me', [AuthController::class, 'me']);
         Route::post('logout', [AuthController::class, 'logout']);
+
+        Route::get('mia', [MiaController::class, 'show']);
+        Route::post('mia', [MiaController::class, 'send'])->middleware('throttle:20,1');
 
         Route::get('accounts', [InboxController::class, 'accounts']);
         Route::get('agents', [InboxController::class, 'agents']);
