@@ -45,7 +45,7 @@
             screen: 'boot', pendingCode: '', handle: '', tenant: null, user: null, token: null,
             gateInput: '', gateError: '', loginForm: { login: '', password: '' }, loginError: '', busy: false,
             accounts: [], agents: [], convs: [], accountId: null, filter: 'all', q: '', loading: true,
-            current: null, quick: [], msgs: [], draft: '', dragging: false, attachQueue: [], mode: 'reply', sheet: '', delegateNote: '', rowMenuConv: null,
+            current: null, quick: [], msgs: [], draft: '', mia: null, miaOpen: false, miaDraft: '', miaBusy: false, dragging: false, attachQueue: [], mode: 'reply', sheet: '', delegateNote: '', rowMenuConv: null,
             banForm: { hours: '' }, banBusy: false,
             lcSettings: { widget_mode: 'livechat', widget_whatsapp: '', custom_code: '', livechat_enabled: true, enabled: false, account_id: '', to: '' }, lcAccounts: [], lcBusy: false,
             crm: null, pay: null, shop: null, shopQ: '', shopResults: [], shopLoading: false, shopBusy: false, shopCart: [], shopForm: { gateway: null, notes: '', addr1: '', city: '', phone: '', notify: true }, payBusy: false, payForm: { amount: '', description: '', days: 1, bank: null, notify: true }, crmTab: 'contact', cform: { first_name: '', last_name: '', email: '' }, crmLoading: false, crmError: '', crmBusy: false, deptId: null,
@@ -71,7 +71,7 @@
                         e.preventDefault();
                     });
                 });
-                window.addEventListener('popstate', function () { self.current = null; self.sheet = ''; });
+                window.addEventListener('popstate', function () { self.current = null; self.miaOpen = false; self.sheet = ''; });
                 document.addEventListener('visibilitychange', function () { if (!document.hidden) self.refresh(); });
 
                 if ('serviceWorker' in navigator) {
@@ -185,17 +185,20 @@
                 this.screen = 'inbox';
                 this.refresh(true);
                 this.openPending();
+                this.loadMia();
                 this.pushInit(); this.geoInit();
                 document.addEventListener('click', function () { primeSounds(self.accounts); });
                 document.addEventListener('touchstart', function () { primeSounds(self.accounts); }, { passive: true });
                 this.stopTimers();
-                this._timers.push(setInterval(function () { if (!document.hidden) self.refresh(); }, 8000));
+                this._timers.push(setInterval(function () { if (!document.hidden) { self.refresh(); self.loadMia(); } }, 8000));
+                this._timers.push(setInterval(function () { if (!document.hidden && self.miaOpen && self.mia && self.mia.pending) self.loadMia(); }, 3000));
                 this._timers.push(setInterval(function () { if (!document.hidden && self.current) self.loadMsgs(false); }, 4000));
             },
             // Enlace directo /{espacio}/{codigo}: abre esa conversación al entrar.
             async openPending() {
                 var code = this.pendingCode; this.pendingCode = '';
                 if (!code) return;
+                if (code === 'mia') { await this.loadMia(); if (this.mia) this.openMia(); return; }
                 if (!this.current) history.replaceState(null, '', '/' + this.handle);   // así "atrás" desde el chat vuelve a la lista
                 try { await this.openConv(await this.api('/conversations/code/' + encodeURIComponent(code))); }
                 catch (e) { if (e.status === 404) { this.notify('No encontramos esa conversación.'); history.replaceState(null, '', '/' + this.handle); } }
@@ -254,7 +257,7 @@
             // ---------- conversación ----------
             async openConv(c) {
                 var wasOpen = this.current;
-                this.current = c; this.msgs = []; this.draft = ''; this.mode = 'reply'; this.crm = null; this.ticketSubject = '';
+                this.miaOpen = false; this.current = c; this.msgs = []; this.draft = ''; this.mode = 'reply'; this.crm = null; this.ticketSubject = '';
                 this.pay = null; this.shop = null; this.shopCart = []; this.shopResults = [];
                 if (this.sheet === 'crm') { this.loadCrm(); this.loadPay(); this.loadShop(); }
                 var url = c.code ? '/' + this.handle + '/' + c.code : location.pathname;
@@ -268,11 +271,52 @@
                     this.api('/conversations/' + c.id + '/read', { method: 'POST' }).then(this.refreshAccounts.bind(this)).catch(function () {});
                 }
             },
+            // ---------- Mia, la orquestadora (chat fijo) ----------
+            async loadMia() {
+                try {
+                    var d = await this.api('/mia'), before = this.mia;
+                    var changed = !before || before.messages.length !== d.messages.length || before.pending !== d.pending;
+                    this.mia = d;
+                    if (this.miaOpen && changed) this.scrollDown(!before);
+                } catch (e) { if (e.status === 404 || e.status === 422) this.mia = null; }   // sin permiso o sin orquestadora: no se muestra
+            },
+            openMia: function () {
+                if (this.recording) this.stopRec(false);
+                var url = '/' + this.handle + '/mia';
+                if (history.state && history.state.chat) history.replaceState({ chat: 'mia' }, '', url);
+                else history.pushState({ chat: 'mia' }, '', url);
+                this.current = null; this.sheet = ''; this.miaOpen = true;
+                this.scrollDown(true); this.loadMia();
+            },
+            async sendMia() {
+                var text = this.miaDraft.trim(); if (!text || this.miaBusy || (this.mia && this.mia.pending)) return;
+                this.miaBusy = true;
+                try {
+                    this.mia = await this.api('/mia', { method: 'POST', body: { message: text } });
+                    this.miaDraft = ''; this.scrollDown(true);
+                    var ta = document.querySelector('.mia-composer textarea'); if (ta) ta.style.height = 'auto';
+                } catch (e) { this.notify(e.message, 8000); }
+                finally { this.miaBusy = false; }
+            },
+            get miaPreview() {
+                if (!this.mia) return '';
+                if (this.mia.pending) return this.miaStatus;
+                var m = this.mia.messages[this.mia.messages.length - 1];
+                return m ? (m.role === 'user' ? 'Tú: ' : '') + (m.content || m.error || '') : 'Pídele lo que necesites';
+            },
+            get miaStatus() {
+                var w = this.mia && this.mia.working;
+                return w && w.length ? w.join(', ') + ' está trabajando…' : 'Mia está escribiendo…';
+            },
+            // Los agentes escriben en Markdown; el chat usa formato WhatsApp.
+            miaText: function (text) {
+                return this.rich(String(text || '').replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '$1: $2').replace(/\*\*([^*\n]+)\*\*/g, '*$1*').replace(/^#{1,4} +(.+)$/gm, '*$1*'));
+            },
             closeChat: function () {
                 var self = this; this.sheet = '';
                 if (this.recording) this.stopRec(false);
-                if (history.state && history.state.chat) { history.back(); setTimeout(function () { if (self.current) self.current = null; }, 200); }
-                else { this.current = null; if (location.pathname !== '/' + this.handle) history.replaceState(null, '', '/' + this.handle); }
+                if (history.state && history.state.chat) { history.back(); setTimeout(function () { self.current = null; self.miaOpen = false; }, 200); }
+                else { this.current = null; this.miaOpen = false; if (location.pathname !== '/' + this.handle) history.replaceState(null, '', '/' + this.handle); }
             },
             // ---------- respuestas rápidas ("/") ----------
             async loadQuick() {

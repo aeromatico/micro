@@ -42,6 +42,16 @@ description = "Bandeja: cuentas, lista de chats, conversación y hojas"
         </div>
         <div class="banner" x-show="!online">Sin conexión. Mostrando lo último cargado.</div>
         <ul class="rows">
+            <li class="row-li mia-li" x-show="mia">
+                <button type="button" class="row" :class="{ on: miaOpen }" @click="openMia()">
+                    <span class="avatar mia-avatar">M</span>
+                    <span class="row-main">
+                        <span class="row-top"><b x-text="mia ? mia.agent.name : ''"></b><svg class="row-flag" aria-label="Fijado" viewBox="0 0 24 24" style="fill:none;stroke:currentColor"><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3zM12 15v5"/></svg></span>
+                        <span class="row-mid"><span class="preview" x-text="miaPreview"></span></span>
+                        <span class="row-bot"><span class="agent">Orquestadora de tu equipo</span></span>
+                    </span>
+                </button>
+            </li>
             <template x-for="c in sortedConvs" :key="c.id">
                 <li class="row-li">
                     <button type="button" class="row" :class="{ on: current && current.id === c.id }" @click="openConv(c)">
@@ -77,10 +87,40 @@ description = "Bandeja: cuentas, lista de chats, conversación y hojas"
 
     <!-- Conversación -->
     <main class="chat">
-        <div class="chat-empty" x-show="!current">
+        <div class="chat-empty" x-show="!current && !miaOpen">
             <div class="logo" aria-hidden="true">ae</div>
             <p>Elige una conversación para empezar.</p>
         </div>
+        <template x-if="miaOpen && mia">
+            <div class="chat-in">
+                <header class="bar">
+                    <button type="button" class="icon-btn back" @click="closeChat()" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+                    <span class="avatar mia-avatar">M</span>
+                    <div class="grow"><div class="title" x-text="mia.agent.name"></div><div class="sub" x-text="mia.pending ? miaStatus : 'Orquestadora de tu equipo'"></div></div>
+                </header>
+                <div class="thread" x-ref="thread">
+                    <div class="msg is-event" x-show="!mia.messages.length"><div class="event">Cuéntale a Mia qué quieres lograr: propone un plan y, cuando lo apruebas, reparte las tareas.</div></div>
+                    <template x-for="m in mia.messages" :key="m.id">
+                        <div class="msg" :class="m.role === 'user' ? 'is-out' : 'is-in'">
+                            <div class="bubble" :class="{ 'is-pending': m.status === 'pending' }">
+                                <div class="body" x-show="m.content" x-html="miaText(m.content)"></div>
+                                <div class="body" x-show="m.status === 'pending'" x-text="miaStatus"></div>
+                                <div class="fail" x-show="m.status === 'error'" x-text="m.error || 'No pudo responder.'"></div>
+                                <template x-for="w in m.workflows" :key="w.id + w.action">
+                                    <a class="media" x-show="w.url" :href="w.url" target="_blank" rel="noopener" x-text="'Ver workflow: ' + w.name"></a>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+                <form class="composer mia-composer" @submit.prevent="sendMia()">
+                    <div class="input-row">
+                        <div class="ta-wrap"><textarea x-model="miaDraft" rows="1" maxlength="4000" placeholder="Pídele algo a Mia" aria-label="Mensaje para Mia" @keydown.enter="if (!$event.shiftKey && !$event.isComposing) { $event.preventDefault(); sendMia() }" @input="autoGrow($event.target)"></textarea></div>
+                        <button type="submit" class="send" aria-label="Enviar" :disabled="!miaDraft.trim() || miaBusy || mia.pending"><svg viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></button>
+                    </div>
+                </form>
+            </div>
+        </template>
         <template x-if="current">
             <div class="chat-in">
                 <header class="bar" :style="chatBarTint">
