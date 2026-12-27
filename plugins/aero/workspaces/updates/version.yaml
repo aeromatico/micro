@@ -114,3 +114,7 @@
 1.25.0:
     - "Iván ahora puede hacer cambios a la portada de tu sitio desde el chat: los ves en vista previa y decides si publicarlos."
     - seed_landing_editor_skill.php
+
+1.26.0:
+    - "La orquestadora de la Oficina ahora se llama Mia."
+    - rename_orchestrator_mia.php
