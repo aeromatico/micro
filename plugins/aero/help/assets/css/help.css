@@ -90,6 +90,9 @@
 .ahp.mia .ahp-q{flex:none;border:0;background:none;color:var(--ahp-sub);padding:3px 8px;font-size:12px}
 .ahp.mia .ahp-q:hover{color:var(--ahp-fg);background:var(--ahp-mute)}
 .ahp-av.pic{background:0 0/1200% 100% no-repeat;image-rendering:pixelated}
+.ahp-av svg{width:62%;height:62%}
+.ahp-fab .ahp-av,.aco-fab .ahp-av{background:none}
+.ahp-fab .ahp-av svg,.aco-fab .ahp-av svg{width:22px;height:22px}
 .ahp-chat,.ahp-side,.ahp-thread,.ahp-tail{display:flex;flex-direction:column;gap:12px}
 .ahp-tail:empty,.ahp-thread:empty,.ahp-made:empty,.ahp-esc-o:empty{display:none}
 .ahp-turn{display:flex;flex-direction:column;gap:8px}

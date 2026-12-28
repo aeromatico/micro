@@ -20,7 +20,7 @@ window.AeroMiaChat = function (kit) {
     }
 
     function face(a) {
-        if (!a || a.orchestrator) { return h('span', { 'class': 'ahp-av', 'aria-hidden': 'true', text: 'M' }); }
+        if (!a || a.orchestrator) { return kit.miaFace(); }
         var i = Math.max(0, Math.min(11, parseInt(a.avatar, 10) || 0)), n = h('span', { 'class': 'ahp-av pic', 'aria-hidden': 'true' });
         n.style.backgroundImage = 'url("' + encodeURI((data && data.avatars) || '') + '")';
         n.style.backgroundPosition = (i * 100 / 11) + '% 0';

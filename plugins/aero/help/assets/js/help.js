@@ -16,6 +16,7 @@
     var backend = String(endpoint || '').replace(/\/aero\/help\/panel.*$/, '');
 
     var ICON = {
+        bot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg>',
         close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
         plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
         bug: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>',
@@ -30,6 +31,11 @@
         });
         (children || []).forEach(function (c) { if (c) { n.appendChild(c); } });
         return n;
+    }
+
+    /** Mia se reconoce por su icono de bot, no por un avatar. */
+    function miaFace() {
+        return h('span', { 'class': 'ahp-av', 'aria-hidden': 'true', html: ICON.bot });
     }
 
     function esc(s) {
@@ -346,7 +352,7 @@
 
     /** Con Aero.Workspaces responde Mia (IA, la misma de la app); si no, la ayuda guiada de siempre. */
     function launch(area) {
-        var chat = window.AeroMiaChat ? window.AeroMiaChat({ h: h, md: md, call: call, safeUrl: safeUrl, el: el, isOpen: isOpen }) : null;
+        var chat = window.AeroMiaChat ? window.AeroMiaChat({ h: h, md: md, call: call, safeUrl: safeUrl, miaFace: miaFace, el: el, isOpen: isOpen }) : null;
         if (!chat) { begin(area); return; }
         setBusy(true);
         dots(true);
@@ -388,7 +394,7 @@
 
         var fresh = h('button', { type: 'button', 'class': 'ahp-icon', 'aria-label': 'Nueva conversación', title: 'Nueva conversación', html: ICON.plus });
         var x = h('button', { type: 'button', 'class': 'ahp-icon', 'aria-label': 'Cerrar', title: 'Cerrar', html: ICON.close });
-        el.headInfo = h('div', { 'class': 'ahp-info' }, [h('span', { 'class': 'ahp-av', 'aria-hidden': 'true', text: 'M' }), h('div', { 'class': 'ahp-who' }, [h('strong', { text: 'Mia' }), h('small', { text: 'Guías, documentación y soporte' })])]);
+        el.headInfo = h('div', { 'class': 'ahp-info' }, [miaFace(), h('div', { 'class': 'ahp-who' }, [h('strong', { text: 'Mia' }), h('small', { text: 'Guías, documentación y soporte' })])]);
         fresh.classList.add('ahp-fresh');
         var head = h('div', { 'class': 'ahp-head' }, [el.headInfo, fresh, x]);
         el.qReport = h('button', { type: 'button', 'class': 'ahp-q', title: 'Reportar un problema al equipo de Market', html: ICON.bug + '<span>Reportar incidencia</span>' });
@@ -442,13 +448,13 @@
         if (mia) { mia.remember(false); }
     }
 
-    window.AeroHelp = { open: open, close: close };
+    window.AeroHelp = { open: open, close: close, face: miaFace };
 
     // Sin el botón de Soporte rápido de Community, la ayuda trae el suyo.
     window.addEventListener('load', function () {
         try { if (sessionStorage.getItem('ahp.mia')) { open(); } } catch (e) { /* sin almacenamiento */ }
         if (document.querySelector('.aco-fab')) { return; }
-        var fab = h('button', { type: 'button', 'class': 'ahp-fab', 'aria-label': 'Mia, tu asistente', title: 'Mia, tu asistente', text: 'M' });
+        var fab = h('button', { type: 'button', 'class': 'ahp-fab', 'aria-label': 'Mia, tu asistente', title: 'Mia, tu asistente' }, [miaFace()]);
         fab.addEventListener('click', function () { open(); });
         document.body.appendChild(fab);
     });
