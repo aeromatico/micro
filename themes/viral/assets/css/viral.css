@@ -357,3 +357,23 @@ textarea.vl-in{min-height:120px}
 .vl-count,.vl-video-status{font-size:14px;margin:6px 0 0}.vl-video-status{font-weight:700;margin-top:14px}.vl-video-status:empty{display:none}
 .vl-voice-test{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}.vl-voice-test .btn{border:2px solid var(--ink);background:#fff;color:var(--ink)}.vl-voice-test audio{width:100%}.vl-voice-test audio[hidden]{display:none}
 .vl-results{margin-top:24px}.vl-results:not(:has(li)){display:none}.vl-results ul{list-style:none;padding:0;margin:8px 0 0}.vl-results li{border-top:2px solid var(--ink);padding:10px 0;font-size:14px;overflow-wrap:anywhere}.vl-results video{display:block;max-width:100%;max-height:420px;margin:8px 0}
+
+/* Videos IA */
+.vl-vid-form,.vl-vid-list{background:#fff;color:var(--ink);border:3px solid var(--ink);padding:clamp(18px,3vw,32px);margin-bottom:32px}
+.vl-vid-form>label{display:block;font-weight:800;margin:20px 0 6px}
+.vl-vid-form textarea,.vl-vid-form .vl-video-options input,.vl-vid-form>input[type=file]{width:100%;min-height:46px;padding:10px;border:2px solid var(--ink);background:#fff;color:var(--ink);font:inherit}
+.vl-vid-form .vl-video-options input[type=color]{padding:4px}
+.vl-vid-form .vl-video-options label{display:block;font-weight:700;margin-bottom:4px}
+.vl-vid-presets{border:0;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.vl-vid-presets legend{font-weight:800;margin-bottom:8px}
+.vl-vid-preset{display:flex;gap:10px;align-items:flex-start;border:2px solid var(--ink);padding:14px;cursor:pointer}
+.vl-vid-preset:has(input:checked){background:var(--lime);box-shadow:4px 4px 0 var(--ink)}
+.vl-vid-preset b,.vl-vid-preset small{display:block}
+.vl-vid-hint{font-size:13px;margin:6px 0 16px}
+.vl-vid-listen{margin-top:8px;border:2px solid var(--ink);min-height:40px}.vl-vid-form audio{width:100%;margin-top:8px}.vl-vid-form audio[hidden]{display:none}
+.vl-vid-list ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:20px}
+.vl-vid-list li{border-top:3px solid var(--ink);padding-top:10px;overflow-wrap:anywhere}
+.vl-vid-list li b,.vl-vid-list li span{display:block;font-size:14px}
+.vl-vid-list video{display:block;width:100%;aspect-ratio:9/16;background:#000;margin:8px 0}
+.vl-vid-save{margin-top:8px;border:2px solid var(--ink);min-height:40px}
+.vl-vid-list:has(li) .vl-vid-empty{display:none}

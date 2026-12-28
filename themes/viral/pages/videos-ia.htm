@@ -1,0 +1,74 @@
+title = "Videos IA"
+url = "/videos-ia"
+layout = "main"
+meta_description = "Videos verticales con voz, subtítulos y animación a partir de tu guion."
+is_hidden = 0
+
+[viralVideos]
+==
+<div class="vl-cast">
+    <div class="vl-wrap">
+        <nav class="vl-nav" aria-label="Principal">
+            <a class="vl-logo" href="/">viral<span>.</span></a>
+            <div class="vl-menu">
+                <a class="vl-menu-link" href="/personajes">Personajes IA</a>
+                <a class="vl-menu-link on" href="/videos-ia" aria-current="page">Videos IA</a>
+                <a class="btn vl-btn-light" href="/aplicar">Aplicar</a>
+            </div>
+        </nav>
+        <header class="vl-chead">
+            <h1><span class="vl-chead-a">Crea tu</span> <span class="vl-chead-b">video</span></h1>
+            <p><b>Videos IA</b> Elige una plantilla o empieza de cero, escribe el guion y listo.</p>
+        </header>
+
+        {% if canGenerate %}
+        <form class="vl-video-form vl-vid-form" id="vl-vid" onsubmit="return false">
+            <fieldset class="vl-vid-presets">
+                <legend>1 · Estilo</legend>
+                <label class="vl-vid-preset"><input type="radio" name="preset" value="" {% if not presets %}checked{% endif %}><span><b>Desde cero</b><small>Tu marca, tus capturas y tus indicaciones</small></span></label>
+                {% for p in presets %}
+                <label class="vl-vid-preset"><input type="radio" name="preset" value="{{ p.id }}" data-preset="{{ p.data|json_encode }}" data-images="{{ p.images }}" {% if loop.first %}checked{% endif %}><span><b>{{ p.name }}</b><small>{{ p.images }} capturas · voz {{ p.data.voice_name ?: 'elegida' }}</small></span></label>
+                {% endfor %}
+            </fieldset>
+
+            <label for="vid-script">2 · Guion (lo que dirá la voz)</label>
+            <textarea id="vid-script" name="script" rows="10" maxlength="{{ maxScript }}" required placeholder="Escribe aquí el guion. Cada idea en su párrafo."></textarea>
+            <p class="vl-count" aria-live="polite"></p>
+
+            <div class="vl-video-options">
+                <div><label for="vid-brand">Marca en pantalla</label><input id="vid-brand" name="brand_name" maxlength="14" required></div>
+                <div><label for="vid-say">Cómo se pronuncia (opcional)</label><input id="vid-say" name="brand_say" maxlength="40" placeholder="Ej.: Bolivia Host"></div>
+                <div><label for="vid-url">Dirección del cierre (opcional)</label><input id="vid-url" name="brand_url" maxlength="34"></div>
+                <div><label for="vid-accent">Color de marca</label><input id="vid-accent" name="accent" type="color" value="#6ee7b7"></div>
+                <div><label for="vid-voice">Voz</label><select id="vid-voice" name="voice"><option value="">Elige una voz</option>{% for v in voices %}<option value="{{ v.id }}" data-preview="{{ v.preview_url }}">{{ v.name }}</option>{% endfor %}</select>
+                    <button type="button" class="btn vl-vid-listen">▶ Escuchar</button><audio controls hidden></audio></div>
+                <div><label for="vid-music">Música de fondo</label><select id="vid-music" name="music"><option value="">Sin música</option>{% for m in music %}<option value="{{ m }}">{{ m }}</option>{% endfor %}</select></div>
+            </div>
+
+            <label for="vid-instr">3 · Indicaciones de estilo</label>
+            <textarea id="vid-instr" name="instructions" rows="4" maxlength="1000" placeholder="Qué mostrar, ritmo, qué evitar…"></textarea>
+
+            <label for="vid-images">Capturas (opcional)</label>
+            <input id="vid-images" name="images[]" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+            <p class="vl-vid-hint">JPG, PNG o WebP, hasta 20. Las horizontales se muestran como escritorio y las verticales como móvil. Ponles nombres que describan la pantalla. Si subes capturas, reemplazan a las de la plantilla. No subas datos privados: saldrán en el video.</p>
+
+            <p class="vl-video-status" role="status" aria-live="polite"></p>
+            <button type="button" class="btn vl-char-btn vl-generate">Generar video</button>
+        </form>
+
+        <section class="vl-vid-list" aria-label="Videos generados">
+            <h2>Tus videos</h2>
+            <ul>{% for v in videos %}<li data-video="{{ v|json_encode }}"></li>{% endfor %}</ul>
+            <p class="vl-vid-empty">Todavía no hay videos.</p>
+        </section>
+        {% else %}
+        <p class="vl-empty">Muy pronto podrás crear tus videos aquí.</p>
+        {% endif %}
+
+        <footer class="vl-foot"><a href="/terminos">Términos</a> · <a href="/privacidad">Privacidad</a></footer>
+    </div>
+</div>
+{% if canGenerate %}
+<script>window.viralCsrf = '{{ csrf }}';</script>
+<script src="{{ 'assets/js/videos.js' | theme }}?v=1"></script>
+{% endif %}
