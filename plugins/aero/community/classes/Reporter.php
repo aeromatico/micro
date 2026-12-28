@@ -16,14 +16,15 @@ class Reporter
 {
     public const MAX_SHOT_BYTES = 3 * 1024 * 1024;
 
-    public static function create(array $data): Post
+    /** `$user` y `$tenantId`: para quien no tiene sesión de panel (p. ej. un agente en la cola). */
+    public static function create(array $data, $user = null, ?int $tenantId = null): Post
     {
-        $user = BackendAuth::getUser();
+        $user ??= BackendAuth::getUser();
         if (!$user) {
             throw new ApplicationException('Sesión no válida.');
         }
 
-        $tenantId = CurrentTenant::id();
+        $tenantId ??= CurrentTenant::id();
         if (!CurrentTenant::isAdmin() && !$tenantId) {
             throw new ApplicationException('No pudimos identificar tu negocio. Escríbenos desde el foro.');
         }

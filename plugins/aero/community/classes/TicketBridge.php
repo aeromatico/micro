@@ -32,14 +32,15 @@ class TicketBridge
             ->get(['id', 'name'])->map(fn ($d) => ['id' => $d->id, 'name' => $d->name])->all();
     }
 
-    public static function create(array $data): \Aero\Crm\Models\Ticket
+    /** `$user` y `$tenantId`: para quien no tiene sesión de panel (p. ej. un agente en la cola). */
+    public static function create(array $data, $user = null, ?int $tenantId = null): \Aero\Crm\Models\Ticket
     {
-        $user = BackendAuth::getUser();
+        $user ??= BackendAuth::getUser();
         if (!$user || !self::available()) {
             throw new ApplicationException('Los tickets no están disponibles por ahora.');
         }
 
-        $tenantId = \Aero\Crm\Classes\TenantUsers::currentTenantId();
+        $tenantId ??= \Aero\Crm\Classes\TenantUsers::currentTenantId();
         if (!$tenantId) {
             throw new ApplicationException('Los tickets son para negocios; el equipo los gestiona en CRM → Tickets.');
         }
