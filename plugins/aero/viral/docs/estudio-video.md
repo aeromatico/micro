@@ -116,3 +116,6 @@ cola propia, borrar temporales y guardar finales en S3 (`ViralStorage`).
 - Decidido 2026-12-28: sin videos gratis (solo créditos) y panel propio simplificado.
 - Recursos: imágenes y videos (escenas `photo` y `clip`), logo y audio propio. Límite 45 MB por envío
   (PHP y nginx admiten 50). Música por API: Jamendo solo es gratis para uso no comercial.
+- Créditos (hecho): acción `viral.video` (provisional 10 monedas de plata, editable en Créditos → Acciones).
+  Billetera por cuenta: `tenant_id = 1.000.000.000 + id de usuario`, sin crear tenants en Sites.
+  Se cobra al aceptar el pedido y se devuelve si falla. Recarga por QR en `/panel` (1, 5 o 10 videos).

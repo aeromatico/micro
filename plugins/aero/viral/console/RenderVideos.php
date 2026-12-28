@@ -14,8 +14,9 @@ class RenderVideos extends Command
     public function handle(): int
     {
         // Los que quedaron a medias (reinicio del servidor) se dan por fallidos.
-        AiVideo::whereIn('status', AiVideo::RUNNING)->where('updated_at', '<', now()->subMinutes(40))
-            ->update(['status' => 'failed', 'error_message' => 'La producción se interrumpió. Vuelve a generarlo.']);
+        foreach (AiVideo::whereIn('status', AiVideo::RUNNING)->where('updated_at', '<', now()->subMinutes(40))->get() as $stale) {
+            $stale->fail('La producción se interrumpió. Vuelve a generarlo.');
+        }
 
         while ($video = AiVideo::where('status', 'queued')->oldest('id')->first()) {
             if (!AiVideo::where('id', $video->id)->where('status', 'queued')->update(['status' => 'voice', 'updated_at' => now()])) {
@@ -27,9 +28,7 @@ class RenderVideos extends Command
                 $this->info("Video {$video->id} listo.");
             } catch (\Throwable $e) {
                 \Log::error("Viral: video IA {$video->id}: " . $e->getMessage());
-                $video->status = 'failed';
-                $video->error_message = mb_substr($e->getMessage(), 0, 400);
-                $video->save();
+                $video->fail($e->getMessage());
                 $this->error($e->getMessage());
             }
         }

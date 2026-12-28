@@ -25,6 +25,7 @@ class Plugin extends PluginBase
     public function register(): void
     {
         $this->registerConsoleCommand('viral.s3check', \Aero\Viral\Console\S3Check::class);
+        $this->registerConsoleCommand('viral.designlogos', \Aero\Viral\Console\DesignLogos::class);
         $this->registerConsoleCommand('viral.rendervideos', \Aero\Viral\Console\RenderVideos::class);
     }
 
@@ -36,6 +37,7 @@ class Plugin extends PluginBase
 
     public function registerSchedule($schedule): void
     {
+        $schedule->command('viral:design-logos')->everyMinute()->withoutOverlapping(20)->runInBackground();
         $schedule->command('viral:render-videos')->everyMinute()->withoutOverlapping(60)->runInBackground();
     }
 
@@ -46,6 +48,9 @@ class Plugin extends PluginBase
             \Aero\Viral\Components\ViralPublish::class => 'viralPublish',
             \Aero\Viral\Components\ViralCharacters::class => 'viralCharacters',
             \Aero\Viral\Components\ViralVideos::class => 'viralVideos',
+            \Aero\Viral\Components\ViralLogos::class => 'viralLogos',
+            \Aero\Viral\Components\ViralAccount::class => 'viralAccount',
+            \Aero\Viral\Components\ViralPanel::class => 'viralPanel',
         ];
     }
 

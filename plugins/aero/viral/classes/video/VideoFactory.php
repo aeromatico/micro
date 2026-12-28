@@ -167,7 +167,20 @@ class VideoFactory
             'images'       => $images,
             'storyboard'   => $same ? ($base['storyboard'] ?? null) : null,
         ];
-        $video->save();
+        // Se cobra al final, cuando el pedido ya es válido; si no se guarda, se devuelve.
+        try {
+            if (!$admin) {
+                $video->credit_tx_id = VideoBilling::charge($userId, $video->uuid);
+            }
+            $video->save();
+        } catch (\Throwable $e) {
+            VideoBilling::refund($video);
+            File::deleteDirectory(self::workPath($video));
+            if (class_exists(\Aero\Credits\Classes\Exceptions\InsufficientCreditsException::class) && $e instanceof \Aero\Credits\Classes\Exceptions\InsufficientCreditsException) {
+                throw new ApplicationException('Te falta saldo para este video.');
+            }
+            throw $e;
+        }
 
         return $video;
     }
