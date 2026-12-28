@@ -124,7 +124,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .agent-pic { width: 24px; height: 24px; flex-shrink: 0; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; }
 .agent-pic .bot-ico { width: 18px; height: 18px; }
 .mia-composer .chip:disabled { opacity: .45; }
-.composer .modes.mia-bar { justify-content: flex-start; align-items: center; }
+.composer .modes.mia-bar { justify-content: flex-start; align-items: center; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent 100%); mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent 100%); }
 .mia-bar .agent-chip { min-width: 0; flex-shrink: 1; }
 .agent-name { overflow: hidden; text-overflow: ellipsis; }
 .team-head { display: flex; align-items: center; justify-content: space-between; }
@@ -349,3 +349,27 @@ select { height: 46px; border: 1px solid var(--line); border-radius: 12px; backg
 .mia-plan small { opacity: .7; font-weight: 400; }
 .mia-plan li small { display: block; }
 .mia-plan li.done span { text-decoration: line-through; opacity: .7; }
+
+/* ---------- Gestionar respuestas rápidas ---------- */
+.quick-edit { position: sticky; right: 0; display: inline-flex; align-items: center; gap: 6px; background: var(--panel); box-shadow: 0 0 0 5px var(--panel); }
+.quick-edit svg, .qm-pen { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.quick-edit span { font-size: 12px; }
+.composer .quick-bar { -webkit-mask-image: none; mask-image: none; }
+.qm-row { width: 100%; flex-shrink: 0; }
+.qm-row .grow { min-width: 0; }
+.qm-row.off { opacity: .6; }
+.qm-body { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick .qm-body { color: var(--ink); font-size: 13px; }
+.qm-pen { width: 18px; height: 18px; flex-shrink: 0; color: var(--muted); }
+.qm-search { margin: 4px 0; }
+.qm-hint { margin: 0; padding: 0 4px; font-size: 13px; }
+.qm-check { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 4px; font-size: 14px; }
+.qm-check input { width: 20px; height: 20px; accent-color: var(--brand); }
+.qm-error { margin: 0; padding: 0 4px; color: var(--warn); font-size: 14px; }
+.qm-foot { display: flex; gap: 8px; }
+.btn.danger { color: var(--warn); }
+.qm-more { margin-top: 8px; font-size: 13px; text-align: center; }
+.sheet.wide .stack { gap: 10px; }
+.sheet.wide .field { margin-top: 0; }
+.sheet.wide .field textarea { font-size: 16px; line-height: 1.4; color: var(--ink); }
+@media (min-width: 900px) { .sheet.wide { width: 480px; } }

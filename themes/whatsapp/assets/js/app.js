@@ -45,7 +45,7 @@
             screen: 'boot', pendingCode: '', handle: '', tenant: null, user: null, token: null,
             gateInput: '', gateError: '', loginForm: { login: '', password: '' }, loginError: '', busy: false,
             accounts: [], agents: [], convs: [], accountId: null, filter: 'all', q: '', loading: true,
-            current: null, quick: [], msgs: [], draft: '', mia: null, miaOpen: false, miaHired: null, miaDraft: '', miaBusy: false, miaAgent: '', miaSession: null, _miaSeq: 0, team: null, teamOpen: '', teamConfirm: '', teamBusy: '', dragging: false, attachQueue: [], mode: 'reply', sheet: '', delegateNote: '', rowMenuConv: null,
+            current: null, quick: [], qm: { acc: 0, rows: [], q: '', loading: false, form: null, busy: false, ask: false, error: '' }, msgs: [], draft: '', mia: null, miaOpen: false, miaHired: null, miaDraft: '', miaBusy: false, miaAgent: '', miaSession: null, _miaSeq: 0, team: null, teamOpen: '', teamConfirm: '', teamBusy: '', dragging: false, attachQueue: [], mode: 'reply', sheet: '', delegateNote: '', rowMenuConv: null,
             banForm: { hours: '' }, banBusy: false,
             lcSettings: { widget_mode: 'livechat', widget_whatsapp: '', custom_code: '', livechat_enabled: true, enabled: false, account_id: '', to: '' }, lcAccounts: [], lcBusy: false,
             crm: null, pay: null, shop: null, shopQ: '', shopResults: [], shopLoading: false, shopBusy: false, shopCart: [], shopForm: { gateway: null, notes: '', addr1: '', city: '', phone: '', notify: true }, payBusy: false, payForm: { amount: '', description: '', days: 1, bank: null, notify: true }, crmTab: 'contact', cform: { first_name: '', last_name: '', email: '' }, crmLoading: false, crmError: '', crmBusy: false, deptId: null,
@@ -377,10 +377,10 @@
                 } catch (e) { this.notify(e.message, 8000); }
                 finally { this.miaBusy = false; }
             },
-            // La orquestadora lleva la «M» de Mia (como la ayuda del panel); los demás, su avatar de la Oficina.
+            // Mia lleva su icono de bot; los demás, su avatar de la Oficina.
             agentAvatar: function (a) {
                 if (!a) return '';
-                if (a.orchestrator) return '<b class="mia-m" aria-hidden="true">M</b>';
+                if (a.orchestrator) return '<b class="mia-m" aria-hidden="true"><svg class="bot-ico" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg></b>';
                 var i = Math.max(0, Math.min(11, parseInt(a.avatar, 10) || 0));
                 return '<i class="agent-face" style="background-image:url(\'' + encodeURI((this.mia && this.mia.avatars) || (this.team && this.team.avatars) || '') + '\');background-position:' + (i * 100 / 11) + '% 0"></i>';
             },
@@ -423,10 +423,11 @@
                 else { this.current = null; this.miaOpen = false; if (location.pathname !== '/' + this.handle) history.replaceState(null, '', '/' + this.handle); }
             },
             // ---------- respuestas rápidas ("/") ----------
-            async loadQuick() {
+            async loadQuick(keep) {
                 // Se vacía al cambiar de conversación y se descarta toda respuesta que llegue de otra cuenta.
                 var acc = this.current && this.current.account_id ? this.current.account_id : 0;
-                this.quick = []; this.quickCard = null;
+                if (!keep) this.quick = [];
+                this.quickCard = null;
                 try {
                     var rows = await this.api('/quick-replies' + (acc ? '?account_id=' + acc : ''));
                     var now = this.current && this.current.account_id ? this.current.account_id : 0;
@@ -435,6 +436,71 @@
             },
             get topQuick() {
                 return this.quick.slice().sort(function (a, b) { return b.uses_count - a.uses_count || a.sort_order - b.sort_order; }).slice(0, 100);
+            },
+            // ---------- gestionar respuestas rápidas sin salir del chat ----------
+            get quickLineName() {
+                var id = this.qm.acc, a = this.accounts.find(function (x) { return x.id === id; });
+                return a ? a.label : '';
+            },
+            get quickRows() {
+                var t = this.qm.q.trim().toLowerCase().replace(/^\//, '');
+                return this.qm.rows.filter(function (r) { return !t || (r.shortcut + ' ' + r.title + ' ' + r.body).toLowerCase().indexOf(t) >= 0; });
+            },
+            quickScopeLabel: function (r) {
+                return [r.is_active ? '' : 'Pausada', r.lines === 0 ? 'Todas las líneas' : r.lines === 1 ? 'Solo esta línea' : 'En ' + r.lines + ' líneas', r.kind_label].filter(Boolean).join(' · ');
+            },
+            // Avisa antes de guardar si el cambio se nota en otras líneas.
+            get quickScopeHint() {
+                var f = this.qm.form; if (!f || !f.id || f.lines === 1) return '';
+                if (f.scope === 'line') return 'Dejará de salir en tus otras líneas.';
+                return f.lines === 0 && f.scope === 'all' ? 'El cambio se verá en todas tus líneas.' : f.scope === 'keep' ? 'El cambio se verá en las ' + f.lines + ' líneas que la usan.' : '';
+            },
+            quickSlug: function (v) {
+                return v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '-').replace(/[^a-z0-9_-]/g, '');
+            },
+            openQuickManager: function () {
+                var acc = this.current.account_id;
+                // Lo que se estaba escribiendo se conserva al cerrar y volver a abrir en la misma línea.
+                if (this.qm.acc !== acc) this.qm = { acc: acc, rows: [], q: '', loading: false, form: null, busy: false, ask: false, error: '' };
+                this.qm.ask = false; this.sheet = 'quick';
+                this.loadQuickManager();
+            },
+            async loadQuickManager() {
+                var acc = this.qm.acc; this.qm.loading = true;
+                try {
+                    var rows = await this.api('/quick-replies/manage?account_id=' + acc);
+                    if (acc === this.qm.acc) this.qm.rows = rows;
+                } catch (e) { if (acc === this.qm.acc) { this.sheet = ''; this.notify(e.message, 6000); } }
+                finally { if (acc === this.qm.acc) this.qm.loading = false; }
+            },
+            editQuick: function (r) {
+                this.qm.error = ''; this.qm.ask = false;
+                this.qm.form = r ? Object.assign({}, r, { scope: r.lines === 0 ? 'all' : r.lines === 1 ? 'line' : 'keep' })
+                    : { id: null, shortcut: '', title: '', body: '', has_body: true, kind_label: '', is_active: true, lines: 1, scope: 'line' };
+                this.$nextTick(function () { var i = document.querySelector('.qm-first'); if (i && !r) i.focus(); });
+            },
+            async saveQuick() {
+                var qm = this.qm, f = qm.form; if (!f || qm.busy) return;
+                qm.busy = true; qm.error = ''; qm.ask = false;
+                try {
+                    await this.api('/quick-replies/save' + (f.id ? '/' + f.id : ''), { method: 'POST', body: { account_id: qm.acc, shortcut: f.shortcut, title: f.title, body: f.body, scope: f.scope, is_active: !!f.is_active } });
+                    this.notify(f.id ? 'Respuesta guardada' : 'Respuesta creada: /' + f.shortcut);
+                    qm.form = null; this.loadQuick(true);
+                    await this.loadQuickManager();
+                } catch (e) { qm.error = e.message; }
+                finally { qm.busy = false; }
+            },
+            async deleteQuick() {
+                var qm = this.qm, f = qm.form; if (!f || qm.busy) return;
+                if (!qm.ask) { qm.ask = true; return; }
+                qm.busy = true; qm.error = '';
+                try {
+                    await this.api('/quick-replies/' + f.id + '/delete', { method: 'POST', body: { account_id: qm.acc } });
+                    this.notify('Respuesta eliminada');
+                    qm.form = null; this.loadQuick(true);
+                    await this.loadQuickManager();
+                } catch (e) { qm.error = e.message; }
+                finally { qm.busy = false; qm.ask = false; }
             },
             get slashItems() {
                 var m = /^\/([^\s]*)$/.exec(this.draft); if (!m) return [];

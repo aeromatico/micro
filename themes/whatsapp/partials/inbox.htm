@@ -203,7 +203,7 @@ description = "Bandeja: cuentas, lista de chats, conversación y hojas"
                         <template x-for="q in topQuick" :key="q.id">
                             <button type="button" class="chip quick" :title="q.title" @click="pickQuick(q)" x-text="q.shortcut"></button>
                         </template>
-                        <a class="chip ico quick" href="/backend/aero/crm/quickreplies" target="_blank" rel="noopener" title="Gestionar respuestas rápidas" aria-label="Gestionar respuestas rápidas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span x-show="!topQuick.length" style="margin-left:6px;font-size:12px">Crear respuestas rápidas</span></a>
+                        <button type="button" class="chip ico quick quick-edit" x-show="user && user.quick_manage && current && current.account_id" @click="openQuickManager()" title="Gestionar respuestas rápidas" aria-label="Gestionar respuestas rápidas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span x-show="!topQuick.length">Crear respuestas rápidas</span></button>
                     </div>
                     <ul class="slash-menu" role="listbox" aria-label="Respuestas rápidas" x-show="slashOpen" x-cloak>
                         <template x-for="(q, i) in slashItems" :key="q.id">
@@ -266,6 +266,49 @@ description = "Bandeja: cuentas, lista de chats, conversación y hojas"
             </button>
         </template>
         <label class="field"><span>Nota para quien lo recibe (opcional)</span><input type="text" x-model="delegateNote" maxlength="500"></label>
+    </div>
+
+    <div class="sheet wide" x-show="sheet === 'quick'" x-transition role="dialog" aria-modal="true" aria-label="Respuestas rápidas" @keydown.escape.window="if (sheet === 'quick') sheet = ''">
+        <header class="team-head">
+            <div class="grow"><h2 x-text="qm.form ? (qm.form.id ? 'Editar respuesta' : 'Nueva respuesta') : 'Respuestas rápidas'"></h2><small class="muted" x-text="quickLineName ? 'Línea: ' + quickLineName : ''"></small></div>
+            <button type="button" class="icon-btn" @click="sheet = ''" aria-label="Cerrar">✕</button>
+        </header>
+        <div class="stack" x-show="!qm.form">
+            <button type="button" class="btn primary" @click="editQuick(null)">Nueva respuesta</button>
+            <label class="search qm-search" x-show="qm.rows.length > 6"><svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" x-model="qm.q" placeholder="Buscar respuesta" aria-label="Buscar respuesta"></label>
+            <p class="empty" x-show="qm.loading && !qm.rows.length">Cargando…</p>
+            <p class="empty" x-show="!qm.loading && !quickRows.length" x-text="qm.rows.length ? 'Nada coincide con tu búsqueda.' : 'Esta línea aún no tiene respuestas. Crea la primera.'"></p>
+            <template x-for="r in quickRows" :key="r.id">
+                <button type="button" class="pick qm-row" :class="{ off: !r.is_active }" @click="editQuick(r)" :aria-label="'Editar /' + r.shortcut">
+                    <span class="grow"><b x-text="'/' + r.shortcut"></b><small class="qm-body" x-text="r.body || r.title"></small><small x-text="quickScopeLabel(r)"></small></span>
+                    <svg class="qm-pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+                </button>
+            </template>
+        </div>
+        <template x-if="qm.form">
+            <form class="stack" @submit.prevent="saveQuick()">
+                <label class="field"><span>Atajo (se escribe con / en el chat)</span><input type="text" class="qm-first" x-model="qm.form.shortcut" @input="qm.form.shortcut = quickSlug($event.target.value)" maxlength="40" required placeholder="precios" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+                <label class="field" x-show="qm.form.has_body"><span>Mensaje</span><textarea rows="5" x-model="qm.form.body" maxlength="4096" placeholder="Lo que se escribirá en el chat"></textarea></label>
+                <p class="muted qm-hint" x-show="qm.form.kind_label" x-text="'Es un mensaje de tipo «' + qm.form.kind_label + '». ' + (qm.form.has_body ? 'Sus botones y opciones' : 'Su contenido') + ' se cambia en el panel.'"></p>
+                <label class="field"><span>Nombre (opcional)</span><input type="text" x-model="qm.form.title" maxlength="255" placeholder="Lista de precios" autocomplete="off"></label>
+                <div class="field"><span id="qm-scope">Dónde aparece</span>
+                    <div class="chips-wrap" role="group" aria-labelledby="qm-scope">
+                        <button type="button" class="chip" x-show="qm.form.lines > 1" :class="{ on: qm.form.scope === 'keep' }" :aria-pressed="qm.form.scope === 'keep'" @click="qm.form.scope = 'keep'" x-text="'En ' + qm.form.lines + ' líneas'"></button>
+                        <button type="button" class="chip" :class="{ on: qm.form.scope === 'line' }" :aria-pressed="qm.form.scope === 'line'" @click="qm.form.scope = 'line'">Solo esta línea</button>
+                        <button type="button" class="chip" :class="{ on: qm.form.scope === 'all' }" :aria-pressed="qm.form.scope === 'all'" @click="qm.form.scope = 'all'">Todas las líneas</button>
+                    </div>
+                </div>
+                <p class="muted qm-hint" x-show="quickScopeHint" x-text="quickScopeHint"></p>
+                <label class="qm-check" x-show="qm.form.id"><input type="checkbox" x-model="qm.form.is_active"><span>Activa (apagada, deja de salir en el chat)</span></label>
+                <p class="qm-error" role="alert" x-show="qm.error" x-text="qm.error"></p>
+                <button type="submit" class="btn primary" :disabled="qm.busy || !qm.form.shortcut || (qm.form.has_body && !qm.form.body.trim())" x-text="qm.busy ? 'Guardando…' : 'Guardar'"></button>
+                <div class="qm-foot">
+                    <button type="button" class="btn grow" :disabled="qm.busy" @click="qm.form = null; qm.error = ''">Volver</button>
+                    <button type="button" class="btn grow danger" x-show="qm.form.id" :disabled="qm.busy" @click="deleteQuick()" x-text="qm.ask ? (qm.form.lines === 1 ? 'Confirmar' : 'Borrar de todas') : 'Eliminar'"></button>
+                </div>
+            </form>
+        </template>
+        <a class="muted qm-more" x-show="!qm.form" href="/backend/aero/crm/quickreplies" target="_blank" rel="noopener">Respuestas con botones, menús o ubicación: en el panel</a>
     </div>
 
     <form class="sheet" x-show="sheet === 'ban'" x-transition role="dialog" aria-label="Banear visitante" @submit.prevent="submitBan(false)">
