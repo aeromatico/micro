@@ -65,6 +65,7 @@ window.demoGo = function (step) {
         crm:    [102, 'lead'],
         ticket: [103, 'ticket'],
     };
+    if (step === 'mia') { a.openMia(); return; }
     if (step === 'delegate') {
         var c = a.convs.find(function (x) { return x.id === 104; });
         if (c) { a.openConv(c).then(function () { a.sheet = 'delegate'; }); }
@@ -86,6 +87,7 @@ bar = """<div class="demo-bar" role="toolbar" aria-label="Guía del demo">
     <span class="flag">Demo</span>
     <span class="say">Altiplano Café es una empresa ficticia; todo funciona con datos simulados.</span>
     <span class="sep" aria-hidden="true"></span>
+    <button type="button" onclick="demoGo('mia')">Mia y tus agentes</button>
     <button type="button" onclick="demoGo('sale')">Vender por chat</button>
     <button type="button" onclick="demoGo('pay')">Cobrar con QR</button>
     <button type="button" onclick="demoGo('crm')">CRM y negocios</button>

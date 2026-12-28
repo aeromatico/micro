@@ -506,6 +506,77 @@
         return ok({ ok: true, banned_until: hours ? new Date(NOW + hours * 3600000).toISOString() : null });
     });
 
+    // ---------- Mia y los agentes (mismos formatos que /mia de aero/chat) ----------
+    var BRONZE = { label: 'Monedas de bronce', color: '#cd7f32' }, miaBalance = 500, miaSeq = 1, miaSid = 1;
+    var AVATARS = '/plugins/aero/workspaces/assets/img/avatars.png';
+    function miaProfile(slug, name, role, avatar, hireFee, chatFee, hired, bio, skill, what) {
+        return { slug: slug, name: name, role: role, bio: bio, avatar: avatar, orchestrator: slug === 'mia', hired: hired, live: true, training: false, plan_ok: true, plans: '',
+            hire_fee: hireFee, chat_fee: chatFee, credit: BRONZE.label, color: BRONZE.color, skills: [{ name: skill, description: what }] };
+    }
+    var TEAM = [
+        miaProfile('mia', 'Mia', 'Coordinadora', 4, 0, 0, true, 'Entiende lo que quieres lograr, propone un plan y reparte las tareas en tu equipo.', 'Orquestación del equipo', 'Planifica y delega con tu aprobación.'),
+        miaProfile('ivan', 'Iván', 'Desarrollo web', 2, 0, 2, true, 'Actualiza tu sitio y tu tienda desde la conversación.', 'Constructor web', 'Páginas, productos y portada, siempre en borrador.'),
+        miaProfile('paola', 'Paola', 'Imágenes', 7, 50, 3, false, 'Busca fotos y crea imágenes para tus productos.', 'Estudio de imagen', 'Fotos reales o imágenes con IA.'),
+        miaProfile('silvia', 'Silvia', 'Analista de CRM', 9, 0, 2, false, 'Convierte tus datos de clientes en informes claros.', 'Informes de CRM', 'Embudo, cobranzas y negocios estancados.'),
+        miaProfile('jaime', 'Jaime', 'Investigador', 0, 50, 2, false, 'Busca, contrasta y resume fuentes.', 'Investigador web', 'Datos y tendencias verificables.'),
+    ];
+    var miaSessions = [];   // { id, agent, title, at, messages }
+    function member(slug) { return TEAM.find(function (a) { return a.slug === slug; }); }
+    function miaMsg(role, content, extra) { return Object.assign({ id: miaSeq++, role: role, status: 'done', content: content, error: null, workflows: [], tools: [], charges: [] }, extra || {}); }
+    function miaState(slug, wanted) {
+        var a = member(slug) || TEAM[0];
+        var list = miaSessions.filter(function (s) { return s.agent === a.slug; }).sort(function (x, y) { return y.at.localeCompare(x.at); });
+        var s = wanted === 'new' ? null : list.find(function (x) { return String(x.id) === String(wanted); }) || list[0];
+        var mine = miaSessions.filter(function (x) { return x.agent === 'mia'; }).sort(function (x, y) { return y.at.localeCompare(x.at); })[0];
+        var last = mine && mine.messages[mine.messages.length - 1];
+        return {
+            agent: a, agents: TEAM.filter(function (x) { return x.hired; }), avatars: AVATARS,
+            balance: { points: miaBalance, label: BRONZE.label, color: BRONZE.color },
+            session: s ? s.id : null, sessions: list.map(function (x) { return { id: x.id, title: x.title, at: x.at }; }),
+            messages: s ? s.messages.slice() : [], pending: !!(s && s.messages.some(function (m) { return m.status === 'pending'; })),
+            working: s && s.working ? s.working.slice() : [],
+            orchestrator: { slug: 'mia', name: 'Mia', preview: last ? (last.role === 'user' ? 'Tú: ' : '') + cut(last.content, 80) : '' },
+        };
+    }
+    function miaAnswer(s, text) {
+        var reply = miaMsg('assistant', '', { status: 'pending' });
+        s.messages.push(reply);
+        var yes = /^\s*(s[ií]|dale|ok|claro|adelante|apruebo|hazlo)(?![a-z])/i.test(text), body, charges = [];
+        if (s.agent !== 'mia') {
+            var a = member(s.agent);
+            body = 'Soy ' + a.name + '. Me pongo con eso y te dejo un borrador para que lo revises.';
+            if (a.chat_fee) charges = [{ agent: a.name, points: a.chat_fee, label: BRONZE.label, color: BRONZE.color }];
+        } else if (yes && s.proposed) {
+            s.working = ['Iván'];
+            body = 'Listo ✅ Iván dejó en **borrador** la portada con la promo del café de Sorata. Revísala antes de publicar.';
+            charges = [{ agent: 'Iván', points: member('ivan').chat_fee, label: BRONZE.label, color: BRONZE.color }];
+        } else {
+            s.proposed = true;
+            body = 'Te propongo este plan:\n1. Iván actualiza la portada con tu promo (2 monedas de bronce).\n2. Tú la revisas y decides si se publica.\n¿Lo apruebas? Responde «sí».';
+        }
+        setTimeout(function () {
+            reply.status = 'done'; reply.content = body; reply.charges = charges; s.working = [];
+            charges.forEach(function (c) { miaBalance -= c.points; });
+        }, 2600);
+    }
+    on('GET', '/mia', function (r) { return ok(miaState(r.q.agent || 'mia', r.q.session)); });
+    on('POST', '/mia', function (r) {
+        var slug = r.body.agent || 'mia', text = String(r.body.message || '').trim();
+        var s = miaSessions.find(function (x) { return x.agent === slug && String(x.id) === String(r.body.session); });
+        if (!s) { s = { id: miaSid++, agent: slug, title: cut(text, 60), at: nowIso(), messages: [] }; miaSessions.push(s); }
+        s.at = nowIso(); s.messages.push(miaMsg('user', text)); miaAnswer(s, text);
+        return ok(miaState(slug, s.id));
+    });
+    on('GET', '/mia/market', function () { return ok({ agents: TEAM, charging: true, avatars: AVATARS }); });
+    on('POST', '/mia/hire', function (r) {
+        var a = member(r.body.agent); if (!a) return NOT_FOUND;
+        a.hired = true; miaBalance -= a.hire_fee; return ok({ ok: true });
+    });
+    on('POST', '/mia/dismiss', function (r) {
+        var a = member(r.body.agent); if (!a) return NOT_FOUND;
+        a.hired = false; return ok({ ok: true });
+    });
+
     // ---------- fetch simulado ----------
     var realFetch = window.fetch ? window.fetch.bind(window) : null;
     window.fetch = function (input, opts) {

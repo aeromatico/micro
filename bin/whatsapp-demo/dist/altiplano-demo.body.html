@@ -116,6 +116,30 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .row-li { position: relative; }
 .row { width: 100%; display: flex; gap: 12px; align-items: flex-start; padding: 12px 34px 12px 16px; border: 0; border-bottom: 1px solid var(--line); background: transparent; text-align: left; min-height: 72px; }
 .row.on { background: var(--panel-2); }
+.avatar.mia-avatar { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+.avatar { overflow: hidden; }
+.bot-ico { width: 60%; height: 60%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.agent-face { display: block; width: 100%; height: 100%; background-size: 1200% 100%; background-repeat: no-repeat; image-rendering: pixelated; }
+.agent-chip { gap: 6px; padding-left: 8px; color: inherit; text-decoration: none; }
+.agent-chip svg:not(.bot-ico) { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.agent-pic { width: 24px; height: 24px; flex-shrink: 0; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.agent-pic .bot-ico { width: 18px; height: 18px; }
+.mia-composer .chip:disabled { opacity: .45; }
+.composer .modes.mia-bar { justify-content: flex-start; align-items: center; }
+.mia-bar .agent-chip { min-width: 0; flex-shrink: 1; }
+.agent-name { overflow: hidden; text-overflow: ellipsis; }
+.team-head { display: flex; align-items: center; justify-content: space-between; }
+.team-head h2 { margin: 0; }
+.team-card { flex-shrink: 0; border: 1px solid var(--line); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.team-card.on { border-color: var(--brand); }
+.team-top { display: flex; align-items: center; gap: 10px; border: 0; background: transparent; padding: 0; text-align: left; color: inherit; }
+.team-top small { color: var(--muted); font-size: 12px; }
+.team-top .credit-dot { display: inline-block; }
+.team-tag { flex-shrink: 0; font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
+.team-profile { font-size: 13px; color: var(--muted); }
+.team-profile p { margin: 0 0 4px; }
+.team-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; font-size: 12px; }
+.chip.danger { color: var(--warn); }
 .row-more { position: absolute; top: 38px; right: 8px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: none; color: var(--muted); display: flex; align-items: center; justify-content: center; }
 .row-more svg { width: 16px; height: 16px; fill: currentColor; }
 .avatar { width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; background: var(--panel-2); color: var(--muted); font-weight: 600; display: flex; align-items: center; justify-content: center; border: 1px solid var(--line); }
@@ -158,6 +182,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .media-aud { display: block; max-width: 100%; margin-bottom: 4px; }
 .sheet textarea { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: inherit; resize: vertical; }
 .meta { font-size: 11px; color: var(--muted); text-align: right; margin-top: 2px; }
+.mia-spend { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; }
 .is-note .meta { color: var(--note-ink); opacity: .8; }
 .fail { color: var(--warn); }
 .media { display: block; font-size: 13px; color: var(--brand); text-decoration: underline; margin-bottom: 4px; }
@@ -167,9 +192,11 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .composer.note { background: var(--note); }
 .composer .modes { padding: 4px 0 8px; }
 .composer { position: relative; }
+.composer.dragging::after { content: 'Suelta para adjuntar'; position: absolute; inset: 4px; z-index: 5; display: flex; align-items: center; justify-content: center; border: 2px dashed currentColor; border-radius: 14px; background: var(--panel); font-weight: 600; pointer-events: none; }
 .modes { align-items: center; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; }
 .modes .chip { scroll-snap-align: start; }
-.composer .quick-bar { padding-bottom: 2px; }
+.composer .quick-bar { padding: 4px 0; align-items: center; }
+.quick-bar .chip { margin: 0; vertical-align: middle; }
 .modes-sep { flex-shrink: 0; width: 1px; height: 20px; background: var(--line); margin: 0 4px; }
 .chip { display: inline-flex; align-items: center; justify-content: center; line-height: 1; white-space: nowrap; text-align: center; }
 .chip.quick { height: 32px; padding: 0 12px; font-size: 12px; background: var(--bg); }
@@ -300,6 +327,8 @@ select { height: 46px; border: 1px solid var(--line); border-radius: 12px; backg
 .ix-row { display: flex; flex-direction: column; gap: 4px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 .ix-row:last-of-type { border-bottom: 0; }
 .composer .modes.toolbar { padding: 8px 0 0; }
+.chip.ico.quick { width: auto; min-width: 32px; padding: 0 9px; height: 32px; text-decoration: none; color: inherit; }
+.chip.ico.quick svg { width: 15px; height: 15px; }
 
 /* Barra del demo y ajustes de altura; el resto es el CSS real del tema whatsapp. */
 .demo-bar { position: relative; z-index: 50; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; background: var(--panel); border-bottom: 1px solid var(--line); font-size: 12px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
@@ -376,6 +405,7 @@ select { height: 46px; border: 1px solid var(--line); border-radius: 12px; backg
     <span class="flag">Demo</span>
     <span class="say">Altiplano Café es una empresa ficticia; todo funciona con datos simulados.</span>
     <span class="sep" aria-hidden="true"></span>
+    <button type="button" onclick="demoGo('mia')">Mia y tus agentes</button>
     <button type="button" onclick="demoGo('sale')">Vender por chat</button>
     <button type="button" onclick="demoGo('pay')">Cobrar con QR</button>
     <button type="button" onclick="demoGo('crm')">CRM y negocios</button>
@@ -384,7 +414,7 @@ select { height: 46px; border: 1px solid var(--line); border-radius: 12px; backg
     <button type="button" onclick="demoGo('webchat')">Chat web</button>
     <button type="button" onclick="location.reload()">Reiniciar</button>
 </div>
-<div x-data="chatApp()" x-init="init()" x-cloak class="app" :class="{ 'in-chat': screen === 'inbox' && current }" @keydown.escape.window="sheet = ''">
+<div x-data="chatApp()" x-init="init()" x-cloak class="app" :class="{ 'in-chat': screen === 'inbox' && (current || miaOpen) }" @keydown.escape.window="sheet = ''">
     <section class="center" x-show="screen === 'gate'">
     <form class="card" @submit.prevent="submitGate()">
         <div class="logo" aria-hidden="true">ae</div>
@@ -454,6 +484,16 @@ select { height: 46px; border: 1px solid var(--line); border-radius: 12px; backg
         </div>
         <div class="banner" x-show="!online">Sin conexión. Mostrando lo último cargado.</div>
         <ul class="rows">
+            <li class="row-li mia-li" x-show="mia">
+                <button type="button" class="row" :class="{ on: miaOpen }" @click="openMia()">
+                    <span class="avatar mia-avatar" x-html="agentAvatar(miaBoss)"></span>
+                    <span class="row-main">
+                        <span class="row-top"><b x-text="mia ? mia.orchestrator.name : ''"></b><svg class="row-flag" aria-label="Fijado" viewBox="0 0 24 24" style="fill:none;stroke:currentColor"><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3zM12 15v5"/></svg></span>
+                        <span class="row-mid"><span class="preview" x-text="miaPreview"></span></span>
+                        <span class="row-bot"><span class="agent">Orquestadora de tu equipo</span></span>
+                    </span>
+                </button>
+            </li>
             <template x-for="c in sortedConvs" :key="c.id">
                 <li class="row-li">
                     <button type="button" class="row" :class="{ on: current && current.id === c.id }" @click="openConv(c)">
@@ -489,10 +529,57 @@ select { height: 46px; border: 1px solid var(--line); border-radius: 12px; backg
 
     <!-- Conversación -->
     <main class="chat">
-        <div class="chat-empty" x-show="!current">
+        <div class="chat-empty" x-show="!current && !miaOpen">
             <div class="logo" aria-hidden="true">ae</div>
             <p>Elige una conversación para empezar.</p>
         </div>
+        <template x-if="miaOpen && mia">
+            <div class="chat-in">
+                <header class="bar">
+                    <button type="button" class="icon-btn back" @click="closeChat()" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+                    <span class="avatar" :class="{ 'mia-avatar': mia.agent.orchestrator }" x-html="agentAvatar(mia.agent)"></span>
+                    <div class="grow"><div class="title" x-text="mia.agent.name"></div><div class="sub" x-text="mia.pending ? miaStatus : miaRole"></div></div>
+                </header>
+                <div class="thread" x-ref="thread">
+                    <div class="msg is-event" x-show="!mia.messages.length"><div class="event" x-text="mia.agent.orchestrator ? 'Cuéntale a ' + mia.agent.name + ' qué quieres lograr: propone un plan y, cuando lo apruebas, reparte las tareas.' : 'Conversación nueva con ' + mia.agent.name + '.'"></div></div>
+                    <template x-for="m in mia.messages" :key="m.id">
+                        <div class="msg" :class="m.role === 'user' ? 'is-out' : 'is-in'">
+                            <div class="bubble" :class="{ 'is-pending': m.status === 'pending' }">
+                                <div class="body" x-show="m.content" x-html="miaText(m.content)"></div>
+                                <div class="body" x-show="m.status === 'pending'" x-text="miaStatus"></div>
+                                <div class="fail" x-show="m.status === 'error'" x-text="m.error || 'No pudo responder.'"></div>
+                                <template x-for="w in m.workflows" :key="w.id + w.action">
+                                    <a class="media" x-show="w.url" :href="w.url" target="_blank" rel="noopener" x-text="'Ver workflow: ' + w.name"></a>
+                                </template>
+                                <div class="meta" x-show="m.role === 'assistant' && m.status !== 'pending' && (m.charges.length || mia.balance)">
+                                    <span x-show="!m.charges.length">Gratis</span>
+                                    <template x-for="(c, i) in m.charges" :key="i">
+                                        <span class="mia-spend"><i class="credit-dot" :style="'background:' + c.color"></i><span x-text="c.agent + ': ' + c.points + ' ' + c.label"></span></span>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+                <form class="composer mia-composer" @submit.prevent="sendMia()">
+                    <div class="input-row">
+                        <div class="ta-wrap"><textarea x-model="miaDraft" rows="1" maxlength="4000" :placeholder="'Pídele algo a ' + mia.agent.name" :aria-label="'Mensaje para ' + mia.agent.name" @keydown.enter="if (!$event.shiftKey && !$event.isComposing) { $event.preventDefault(); sendMia() }" @input="autoGrow($event.target)"></textarea>
+                            <span class="credit-mini" x-show="mia.balance" :title="mia.balance ? 'Saldo: ' + mia.balance.points + ' ' + mia.balance.label : ''">
+                                <i class="credit-dot" :style="'background:' + (mia.balance ? mia.balance.color : '')"></i><b x-text="mia.balance ? mia.balance.points : ''"></b>
+                            </span>
+                        </div>
+                        <button type="submit" class="send" aria-label="Enviar" :disabled="!miaDraft.trim() || miaBusy || mia.pending"><svg viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></button>
+                    </div>
+                    <div class="modes toolbar mia-bar">
+                        <button type="button" class="chip agent-chip on" @click="openTeam()" :aria-label="'Agente: ' + mia.agent.name + '. Cambiar o contratar'" title="Cambiar o contratar agentes">
+                            <span class="agent-pic" x-html="agentAvatar(mia.agent)"></span><span class="agent-name" x-text="mia.agent.name"></span><span aria-hidden="true">▾</span>
+                        </button>
+                        <button type="button" class="chip" @click="newMiaSession()" :disabled="mia.pending || !mia.messages.length">Nueva sesión</button>
+                        <button type="button" class="chip" @click="sheet = 'miaSessions'" :disabled="!mia.sessions.length" x-text="'Sesiones (' + mia.sessions.length + ')'"></button>
+                    </div>
+                </form>
+            </div>
+        </template>
         <template x-if="current">
             <div class="chat-in">
                 <header class="bar" :style="chatBarTint">
@@ -532,11 +619,12 @@ select { height: 46px; border: 1px solid var(--line); border-radius: 12px; backg
                     </template>
                 </div>
 
-                <form class="composer" @submit.prevent="send()" :class="{ note: mode === 'note' }">
-                    <div class="modes quick-bar" x-show="!recording && topQuick.length" aria-label="Respuestas rápidas">
+                <form class="composer" @submit.prevent="send()" :class="{ note: mode === 'note', dragging: dragging }" @dragenter="dragFiles($event)" @dragover="dragFiles($event)" @dragleave="dragOut($event)" @drop="dropFiles($event)">
+                    <div class="modes quick-bar" x-show="!recording" aria-label="Respuestas rápidas">
                         <template x-for="q in topQuick" :key="q.id">
                             <button type="button" class="chip quick" :title="q.title" @click="pickQuick(q)" x-text="q.shortcut"></button>
                         </template>
+                        <a class="chip ico quick" href="/backend/aero/crm/quickreplies" target="_blank" rel="noopener" title="Gestionar respuestas rápidas" aria-label="Gestionar respuestas rápidas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span x-show="!topQuick.length" style="margin-left:6px;font-size:12px">Crear respuestas rápidas</span></a>
                     </div>
                     <ul class="slash-menu" role="listbox" aria-label="Respuestas rápidas" x-show="slashOpen" x-cloak>
                         <template x-for="(q, i) in slashItems" :key="q.id">
@@ -546,7 +634,7 @@ select { height: 46px; border: 1px solid var(--line); border-radius: 12px; backg
                             </li>
                         </template>
                     </ul>
-                    <input type="file" x-ref="file" hidden @change="pickFile($event)" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip">
+                    <input type="file" x-ref="file" hidden multiple @change="pickFile($event)" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip">
                     <div class="rec-bar" x-show="recording" x-cloak>
                         <button type="button" class="icon-btn" @click="stopRec(false)" aria-label="Descartar grabación" title="Descartar"><svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
                         <span class="rec-dot" aria-hidden="true"></span><b class="rec-time" x-text="recTime()"></b><span class="muted grow">Grabando…</span>
@@ -635,8 +723,42 @@ select { height: 46px; border: 1px solid var(--line); border-radius: 12px; backg
         <button type="button" class="btn" @click="sheet = ''">Cancelar</button>
     </form>
 
+    <div class="sheet" x-show="sheet === 'miaSessions'" x-transition role="dialog" aria-label="Sesiones">
+        <h2 x-text="mia ? 'Sesiones con ' + mia.agent.name : 'Sesiones'"></h2>
+        <template x-for="s in (mia ? mia.sessions : [])" :key="s.id">
+            <button type="button" class="pick" :class="{ on: mia.session === s.id }" @click="pickMiaSession(s.id)"><span class="grow"><b x-text="s.title"></b><small x-text="fmtTime(s.at)"></small></span></button>
+        </template>
+    </div>
+
+    <div class="sheet team-sheet" x-show="sheet === 'team'" x-transition role="dialog" aria-label="Tu equipo de agentes">
+        <header class="team-head"><h2>Agentes</h2><button type="button" class="icon-btn" @click="sheet = ''" aria-label="Cerrar">✕</button></header>
+        <p class="empty" x-show="!team">Cargando…</p>
+        <template x-for="a in (team ? team.agents : [])" :key="a.slug">
+            <article class="team-card" :class="{ on: mia && mia.agent.slug === a.slug }">
+                <button type="button" class="team-top" @click="teamOpen = teamOpen === a.slug ? '' : a.slug" :aria-expanded="teamOpen === a.slug">
+                    <span class="avatar" :class="{ 'mia-avatar': a.orchestrator }" x-html="agentAvatar(a)"></span>
+                    <span class="row-main"><b x-text="a.name"></b><small x-text="a.role"></small><small x-show="teamFee(a)"><i class="credit-dot" x-show="a.color" :style="'background:' + a.color"></i> <span x-text="teamFee(a)"></span></small></span>
+                    <span class="team-tag" x-show="a.hired">En tu equipo</span>
+                </button>
+                <div class="team-profile" x-show="teamOpen === a.slug">
+                    <p x-show="a.bio" x-text="a.bio"></p>
+                    <template x-for="k in a.skills" :key="k.name"><p><b x-text="k.name"></b> · <span x-text="k.description"></span></p></template>
+                </div>
+                <div class="team-actions">
+                    <button type="button" class="chip on" x-show="a.hired && a.live" @click="chatWith(a)">Chatear</button>
+                    <span class="muted" x-show="a.training">En entrenamiento</span>
+                    <span class="muted" x-show="!a.training && a.hired && !a.live">Todavía no puede chatear</span>
+                    <span class="muted" x-show="!a.training && !a.hired && !a.plan_ok" x-text="'Disponible en el plan ' + a.plans"></span>
+                    <button type="button" class="chip" x-show="!a.hired && !a.training && a.plan_ok" :disabled="teamBusy === a.slug" @click="staffAgent(a, 'hire')" x-text="teamBusy === a.slug ? 'Contratando…' : teamConfirm !== 'hire' + a.slug ? 'Contratar' : (team.charging && a.hire_fee > 0 ? 'Confirmar: ' + a.hire_fee + ' ' + String(a.credit).toLowerCase() : 'Confirmar contratación')"></button>
+                    <button type="button" class="chip danger" x-show="a.hired && !a.orchestrator" :disabled="teamBusy === a.slug" @click="staffAgent(a, 'dismiss')" x-text="teamBusy === a.slug ? 'Despidiendo…' : teamConfirm !== 'dismiss' + a.slug ? 'Despedir' : (team.charging && a.hire_fee > 0 ? 'Confirmar: sin reembolso' : 'Confirmar despido')"></button>
+                </div>
+            </article>
+        </template>
+    </div>
+
     <form class="sheet" x-show="sheet === 'attach'" x-transition role="dialog" aria-label="Enviar archivo" @submit.prevent="sendAttachment()">
         <h2>Enviar archivo</h2>
+        <p class="muted" x-show="attachQueue.length" x-text="'Quedan ' + attachQueue.length + ' archivo(s) después de este'"></p>
         <template x-if="attach">
             <div class="attach-prev">
                 <img x-show="attach.kind === 'image'" :src="attach.url" alt="Vista previa">
@@ -1492,6 +1614,77 @@ select { height: 46px; border: 1px solid var(--line); border-radius: 12px; backg
         return ok({ ok: true, banned_until: hours ? new Date(NOW + hours * 3600000).toISOString() : null });
     });
 
+    // ---------- Mia y los agentes (mismos formatos que /mia de aero/chat) ----------
+    var BRONZE = { label: 'Monedas de bronce', color: '#cd7f32' }, miaBalance = 500, miaSeq = 1, miaSid = 1;
+    var AVATARS = '/plugins/aero/workspaces/assets/img/avatars.png';
+    function miaProfile(slug, name, role, avatar, hireFee, chatFee, hired, bio, skill, what) {
+        return { slug: slug, name: name, role: role, bio: bio, avatar: avatar, orchestrator: slug === 'mia', hired: hired, live: true, training: false, plan_ok: true, plans: '',
+            hire_fee: hireFee, chat_fee: chatFee, credit: BRONZE.label, color: BRONZE.color, skills: [{ name: skill, description: what }] };
+    }
+    var TEAM = [
+        miaProfile('mia', 'Mia', 'Coordinadora', 4, 0, 0, true, 'Entiende lo que quieres lograr, propone un plan y reparte las tareas en tu equipo.', 'Orquestación del equipo', 'Planifica y delega con tu aprobación.'),
+        miaProfile('ivan', 'Iván', 'Desarrollo web', 2, 0, 2, true, 'Actualiza tu sitio y tu tienda desde la conversación.', 'Constructor web', 'Páginas, productos y portada, siempre en borrador.'),
+        miaProfile('paola', 'Paola', 'Imágenes', 7, 50, 3, false, 'Busca fotos y crea imágenes para tus productos.', 'Estudio de imagen', 'Fotos reales o imágenes con IA.'),
+        miaProfile('silvia', 'Silvia', 'Analista de CRM', 9, 0, 2, false, 'Convierte tus datos de clientes en informes claros.', 'Informes de CRM', 'Embudo, cobranzas y negocios estancados.'),
+        miaProfile('jaime', 'Jaime', 'Investigador', 0, 50, 2, false, 'Busca, contrasta y resume fuentes.', 'Investigador web', 'Datos y tendencias verificables.'),
+    ];
+    var miaSessions = [];   // { id, agent, title, at, messages }
+    function member(slug) { return TEAM.find(function (a) { return a.slug === slug; }); }
+    function miaMsg(role, content, extra) { return Object.assign({ id: miaSeq++, role: role, status: 'done', content: content, error: null, workflows: [], tools: [], charges: [] }, extra || {}); }
+    function miaState(slug, wanted) {
+        var a = member(slug) || TEAM[0];
+        var list = miaSessions.filter(function (s) { return s.agent === a.slug; }).sort(function (x, y) { return y.at.localeCompare(x.at); });
+        var s = wanted === 'new' ? null : list.find(function (x) { return String(x.id) === String(wanted); }) || list[0];
+        var mine = miaSessions.filter(function (x) { return x.agent === 'mia'; }).sort(function (x, y) { return y.at.localeCompare(x.at); })[0];
+        var last = mine && mine.messages[mine.messages.length - 1];
+        return {
+            agent: a, agents: TEAM.filter(function (x) { return x.hired; }), avatars: AVATARS,
+            balance: { points: miaBalance, label: BRONZE.label, color: BRONZE.color },
+            session: s ? s.id : null, sessions: list.map(function (x) { return { id: x.id, title: x.title, at: x.at }; }),
+            messages: s ? s.messages.slice() : [], pending: !!(s && s.messages.some(function (m) { return m.status === 'pending'; })),
+            working: s && s.working ? s.working.slice() : [],
+            orchestrator: { slug: 'mia', name: 'Mia', preview: last ? (last.role === 'user' ? 'Tú: ' : '') + cut(last.content, 80) : '' },
+        };
+    }
+    function miaAnswer(s, text) {
+        var reply = miaMsg('assistant', '', { status: 'pending' });
+        s.messages.push(reply);
+        var yes = /^\s*(s[ií]|dale|ok|claro|adelante|apruebo|hazlo)(?![a-z])/i.test(text), body, charges = [];
+        if (s.agent !== 'mia') {
+            var a = member(s.agent);
+            body = 'Soy ' + a.name + '. Me pongo con eso y te dejo un borrador para que lo revises.';
+            if (a.chat_fee) charges = [{ agent: a.name, points: a.chat_fee, label: BRONZE.label, color: BRONZE.color }];
+        } else if (yes && s.proposed) {
+            s.working = ['Iván'];
+            body = 'Listo ✅ Iván dejó en **borrador** la portada con la promo del café de Sorata. Revísala antes de publicar.';
+            charges = [{ agent: 'Iván', points: member('ivan').chat_fee, label: BRONZE.label, color: BRONZE.color }];
+        } else {
+            s.proposed = true;
+            body = 'Te propongo este plan:\n1. Iván actualiza la portada con tu promo (2 monedas de bronce).\n2. Tú la revisas y decides si se publica.\n¿Lo apruebas? Responde «sí».';
+        }
+        setTimeout(function () {
+            reply.status = 'done'; reply.content = body; reply.charges = charges; s.working = [];
+            charges.forEach(function (c) { miaBalance -= c.points; });
+        }, 2600);
+    }
+    on('GET', '/mia', function (r) { return ok(miaState(r.q.agent || 'mia', r.q.session)); });
+    on('POST', '/mia', function (r) {
+        var slug = r.body.agent || 'mia', text = String(r.body.message || '').trim();
+        var s = miaSessions.find(function (x) { return x.agent === slug && String(x.id) === String(r.body.session); });
+        if (!s) { s = { id: miaSid++, agent: slug, title: cut(text, 60), at: nowIso(), messages: [] }; miaSessions.push(s); }
+        s.at = nowIso(); s.messages.push(miaMsg('user', text)); miaAnswer(s, text);
+        return ok(miaState(slug, s.id));
+    });
+    on('GET', '/mia/market', function () { return ok({ agents: TEAM, charging: true, avatars: AVATARS }); });
+    on('POST', '/mia/hire', function (r) {
+        var a = member(r.body.agent); if (!a) return NOT_FOUND;
+        a.hired = true; miaBalance -= a.hire_fee; return ok({ ok: true });
+    });
+    on('POST', '/mia/dismiss', function (r) {
+        var a = member(r.body.agent); if (!a) return NOT_FOUND;
+        a.hired = false; return ok({ ok: true });
+    });
+
     // ---------- fetch simulado ----------
     var realFetch = window.fetch ? window.fetch.bind(window) : null;
     window.fetch = function (input, opts) {
@@ -1572,7 +1765,7 @@ select { height: 46px; border: 1px solid var(--line); border-radius: 12px; backg
             screen: 'boot', pendingCode: '', handle: '', tenant: null, user: null, token: null,
             gateInput: '', gateError: '', loginForm: { login: '', password: '' }, loginError: '', busy: false,
             accounts: [], agents: [], convs: [], accountId: null, filter: 'all', q: '', loading: true,
-            current: null, quick: [], msgs: [], draft: '', mode: 'reply', sheet: '', delegateNote: '', rowMenuConv: null,
+            current: null, quick: [], msgs: [], draft: '', mia: null, miaOpen: false, miaDraft: '', miaBusy: false, miaAgent: '', miaSession: null, _miaSeq: 0, team: null, teamOpen: '', teamConfirm: '', teamBusy: '', dragging: false, attachQueue: [], mode: 'reply', sheet: '', delegateNote: '', rowMenuConv: null,
             banForm: { hours: '' }, banBusy: false,
             lcSettings: { widget_mode: 'livechat', widget_whatsapp: '', custom_code: '', livechat_enabled: true, enabled: false, account_id: '', to: '' }, lcAccounts: [], lcBusy: false,
             crm: null, pay: null, shop: null, shopQ: '', shopResults: [], shopLoading: false, shopBusy: false, shopCart: [], shopForm: { gateway: null, notes: '', addr1: '', city: '', phone: '', notify: true }, payBusy: false, payForm: { amount: '', description: '', days: 1, bank: null, notify: true }, crmTab: 'contact', cform: { first_name: '', last_name: '', email: '' }, crmLoading: false, crmError: '', crmBusy: false, deptId: null,
@@ -1590,7 +1783,15 @@ select { height: 46px; border: 1px solid var(--line); border-radius: 12px; backg
                 window.addEventListener('online', function () { self.online = true; self.refresh(); });
                 window.addEventListener('offline', function () { self.online = false; });
                 window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); self.installPrompt = e; });
-                window.addEventListener('popstate', function () { self.current = null; self.sheet = ''; });
+                // un archivo soltado fuera del área de escritura no debe sacar al agente de la app
+                ['dragover', 'drop'].forEach(function (type) {
+                    window.addEventListener(type, function (e) {
+                        if (!self.hasFiles(e)) return;
+                        if (type === 'dragover' && !e.defaultPrevented) e.dataTransfer.dropEffect = 'none';
+                        e.preventDefault();
+                    });
+                });
+                window.addEventListener('popstate', function () { self.current = null; self.miaOpen = false; self.sheet = ''; });
                 document.addEventListener('visibilitychange', function () { if (!document.hidden) self.refresh(); });
 
                 if ('serviceWorker' in navigator) {
@@ -1704,17 +1905,20 @@ select { height: 46px; border: 1px solid var(--line); border-radius: 12px; backg
                 this.screen = 'inbox';
                 this.refresh(true);
                 this.openPending();
+                this.loadMia();
                 this.pushInit(); this.geoInit();
                 document.addEventListener('click', function () { primeSounds(self.accounts); });
                 document.addEventListener('touchstart', function () { primeSounds(self.accounts); }, { passive: true });
                 this.stopTimers();
-                this._timers.push(setInterval(function () { if (!document.hidden) self.refresh(); }, 8000));
+                this._timers.push(setInterval(function () { if (!document.hidden) { self.refresh(); self.loadMia(); } }, 8000));
+                this._timers.push(setInterval(function () { if (!document.hidden && self.miaOpen && self.mia && self.mia.pending) self.loadMia(); }, 3000));
                 this._timers.push(setInterval(function () { if (!document.hidden && self.current) self.loadMsgs(false); }, 4000));
             },
             // Enlace directo /{espacio}/{codigo}: abre esa conversación al entrar.
             async openPending() {
                 var code = this.pendingCode; this.pendingCode = '';
                 if (!code) return;
+                if (code === 'mia') { await this.loadMia(); if (this.mia) this.openMia(); return; }
                 if (!this.current) history.replaceState(null, '', '/' + this.handle);   // así "atrás" desde el chat vuelve a la lista
                 try { await this.openConv(await this.api('/conversations/code/' + encodeURIComponent(code))); }
                 catch (e) { if (e.status === 404) { this.notify('No encontramos esa conversación.'); history.replaceState(null, '', '/' + this.handle); } }
@@ -1773,7 +1977,7 @@ select { height: 46px; border: 1px solid var(--line); border-radius: 12px; backg
             // ---------- conversación ----------
             async openConv(c) {
                 var wasOpen = this.current;
-                this.current = c; this.msgs = []; this.draft = ''; this.mode = 'reply'; this.crm = null; this.ticketSubject = '';
+                this.miaOpen = false; this.current = c; this.msgs = []; this.draft = ''; this.mode = 'reply'; this.crm = null; this.ticketSubject = '';
                 this.pay = null; this.shop = null; this.shopCart = []; this.shopResults = [];
                 if (this.sheet === 'crm') { this.loadCrm(); this.loadPay(); this.loadShop(); }
                 var url = c.code ? '/' + this.handle + '/' + c.code : location.pathname;
@@ -1787,11 +1991,116 @@ select { height: 46px; border: 1px solid var(--line); border-radius: 12px; backg
                     this.api('/conversations/' + c.id + '/read', { method: 'POST' }).then(this.refreshAccounts.bind(this)).catch(function () {});
                 }
             },
+            // ---------- Mia, la orquestadora (chat fijo) ----------
+            async loadMia() {
+                var seq = ++this._miaSeq;
+                var q = new URLSearchParams();
+                if (this.miaAgent) q.set('agent', this.miaAgent);
+                if (this.miaSession) q.set('session', this.miaSession);
+                try {
+                    var d = await this.api('/mia?' + q.toString()), before = this.mia;
+                    if (seq !== this._miaSeq) return;   // se cambió de agente o de sesión mientras llegaba
+                    var sig = function (x) { var m = x.messages[x.messages.length - 1]; return x.agent.slug + '/' + x.session + '/' + (m ? m.id + m.status : ''); };
+                    var changed = !before || sig(before) !== sig(d);
+                    this.mia = d;
+                    if (this.miaOpen && changed) this.scrollDown(true);
+                } catch (e) {
+                    if (seq !== this._miaSeq) return;
+                    // el agente ya no está en el equipo o la sesión no existe: se vuelve a la orquestadora
+                    if (e.status === 422 && (this.miaAgent || this.miaSession)) { this.miaAgent = ''; this.miaSession = null; this.notify(e.message, 6000); return this.loadMia(); }
+                    if (e.status === 404 || e.status === 422) this.mia = null;   // sin permiso o sin orquestadora: no se muestra
+                }
+            },
+            openMia: function () {
+                if (this.recording) this.stopRec(false);
+                var url = '/' + this.handle + '/mia';
+                if (history.state && history.state.chat) history.replaceState({ chat: 'mia' }, '', url);
+                else history.pushState({ chat: 'mia' }, '', url);
+                this.current = null; this.sheet = ''; this.miaOpen = true;
+                if (this.miaAgent || this.miaSession) { this.miaAgent = ''; this.miaSession = null; }
+                this.scrollDown(true); this.loadMia();
+            },
+            pickAgent: function (a) {
+                this.miaAgent = a.orchestrator ? '' : a.slug; this.miaSession = null; this.miaDraft = '';
+                this.loadMia();
+            },
+            // ---------- perfiles: elegir, contratar y despedir ----------
+            openTeam: function () {
+                this.team = null; this.teamOpen = ''; this.teamConfirm = ''; this.sheet = 'team';
+                this.loadTeam();
+            },
+            async loadTeam() {
+                try { this.team = await this.api('/mia/market'); }
+                catch (e) { this.sheet = ''; this.notify(e.message, 6000); }
+            },
+            teamFee: function (a) {
+                if (!this.team || !this.team.charging) return '';
+                var unit = ' ' + String(a.credit || 'créditos').toLowerCase();
+                var parts = [];
+                if (!a.hired && a.hire_fee > 0) parts.push('Contratar: ' + a.hire_fee + unit);
+                parts.push(a.chat_fee > 0 ? a.chat_fee + unit + ' por mensaje' : 'Mensajes gratis');
+                return parts.join(' · ');
+            },
+            chatWith: function (a) { this.sheet = ''; if (this.mia.agent.slug !== a.slug) this.pickAgent(a); },
+            // Contratar cobra y despedir no reembolsa: ambos piden un segundo toque.
+            async staffAgent(a, action) {
+                if (this.teamBusy) return;
+                if (this.teamConfirm !== action + a.slug) { this.teamConfirm = action + a.slug; return; }
+                this.teamBusy = a.slug;
+                try {
+                    await this.api('/mia/' + action, { method: 'POST', body: { agent: a.slug } });
+                    this.notify(action === 'hire' ? a.name + ' ya está en tu equipo' : a.name + ' salió de tu equipo');
+                    if (action === 'dismiss' && this.miaAgent === a.slug) { this.miaAgent = ''; this.miaSession = null; }
+                    await this.loadTeam(); this.loadMia();
+                } catch (e) { this.notify(e.message, 8000); }
+                finally { this.teamBusy = ''; this.teamConfirm = ''; }
+            },
+            // La sesión se crea recién al enviar el primer mensaje, así no quedan vacías.
+            newMiaSession: function () {
+                this.miaSession = 'new'; this.sheet = '';
+                if (this.mia) this.mia = Object.assign({}, this.mia, { messages: [], session: null, pending: false });
+                this.loadMia();
+            },
+            pickMiaSession: function (id) { this.miaSession = id; this.sheet = ''; this.loadMia(); },
+            async sendMia() {
+                var text = this.miaDraft.trim(); if (!text || this.miaBusy || !this.mia || this.mia.pending) return;
+                this.miaBusy = true;
+                var agent = this.miaAgent;
+                try {
+                    var d = await this.api('/mia', { method: 'POST', body: { message: text, agent: agent, session: String(this.miaSession || this.mia.session || '') } });
+                    if (agent !== this.miaAgent) return;
+                    this._miaSeq++; this.mia = d; this.miaSession = d.session;
+                    this.miaDraft = ''; this.scrollDown(true);
+                    var ta = document.querySelector('.mia-composer textarea'); if (ta) ta.style.height = 'auto';
+                } catch (e) { this.notify(e.message, 8000); }
+                finally { this.miaBusy = false; }
+            },
+            // La orquestadora lleva el icono "bot" (lucide); los demás, su avatar de la Oficina.
+            agentAvatar: function (a) {
+                if (!a) return '';
+                if (a.orchestrator) return '<svg class="bot-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>';
+                var i = Math.max(0, Math.min(11, parseInt(a.avatar, 10) || 0));
+                return '<i class="agent-face" style="background-image:url(\'' + encodeURI((this.mia && this.mia.avatars) || (this.team && this.team.avatars) || '') + '\');background-position:' + (i * 100 / 11) + '% 0"></i>';
+            },
+            get miaBoss() { return this.mia ? (this.mia.agents || []).find(function (a) { return a.orchestrator; }) || { orchestrator: true } : null; },
+            get miaPreview() {
+                if (!this.mia) return '';
+                return this.mia.orchestrator.preview.replace(/[*#`]/g, '') || 'Pídele lo que necesites';
+            },
+            get miaStatus() {
+                var w = this.mia && this.mia.working;
+                return w && w.length ? w.join(', ') + ' está trabajando…' : (this.mia ? this.mia.agent.name : '') + ' está escribiendo…';
+            },
+            get miaRole() { var a = this.mia && this.mia.agent; return !a ? '' : a.orchestrator ? 'Orquestadora de tu equipo' : a.role; },
+            // Los agentes escriben en Markdown; el chat usa formato WhatsApp.
+            miaText: function (text) {
+                return this.rich(String(text || '').replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '$1: $2').replace(/\*\*([^*\n]+)\*\*/g, '*$1*').replace(/^#{1,4} +(.+)$/gm, '*$1*'));
+            },
             closeChat: function () {
                 var self = this; this.sheet = '';
                 if (this.recording) this.stopRec(false);
-                if (history.state && history.state.chat) { history.back(); setTimeout(function () { if (self.current) self.current = null; }, 200); }
-                else { this.current = null; if (location.pathname !== '/' + this.handle) history.replaceState(null, '', '/' + this.handle); }
+                if (history.state && history.state.chat) { history.back(); setTimeout(function () { self.current = null; self.miaOpen = false; }, 200); }
+                else { this.current = null; this.miaOpen = false; if (location.pathname !== '/' + this.handle) history.replaceState(null, '', '/' + this.handle); }
             },
             // ---------- respuestas rápidas ("/") ----------
             async loadQuick() {
@@ -1810,7 +2119,7 @@ select { height: 46px; border: 1px solid var(--line); border-radius: 12px; backg
             get slashItems() {
                 var m = /^\/([^\s]*)$/.exec(this.draft); if (!m) return [];
                 var t = m[1].toLowerCase();
-                return this.quick.filter(function (q) { return !t || q.shortcut.indexOf(t) === 0 || q.title.toLowerCase().indexOf(t) >= 0; }).slice(0, 8);
+                return this.quick.slice().sort(function (a, b) { return b.uses_count - a.uses_count || a.sort_order - b.sort_order; }).filter(function (q) { return !t || q.shortcut.indexOf(t) === 0 || q.title.toLowerCase().indexOf(t) >= 0; }).slice(0, 8);
             },
             get slashOpen() { return this.slashItems.length > 0; },
             slashKey: function (e) {
@@ -1892,18 +2201,55 @@ select { height: 46px; border: 1px solid var(--line); border-radius: 12px; backg
             // ---------- adjuntos y audio ----------
             kindOf: function (mime) { mime = String(mime || ''); return mime.indexOf('image/') === 0 ? 'image' : mime.indexOf('video/') === 0 ? 'video' : mime.indexOf('audio/') === 0 ? 'audio' : 'document'; },
             pickFile: function (ev) {
-                var f = ev.target.files && ev.target.files[0]; ev.target.value = '';
-                if (!f) return;
-                if (f.size > 16 * 1024 * 1024) { this.notify('El archivo pesa más de 16 MB.'); return; }
+                var files = Array.prototype.slice.call(ev.target.files || []); ev.target.value = '';
+                this.queueFiles(files);
+            },
+            hasFiles: function (e) { return Array.prototype.indexOf.call((e.dataTransfer && e.dataTransfer.types) || [], 'Files') >= 0; },
+            dragFiles: function (e) {
+                if (!this.hasFiles(e)) return;
+                e.preventDefault();
+                var ok = this.mode === 'reply' && !this.recording;
+                e.dataTransfer.dropEffect = ok ? 'copy' : 'none';
+                this.dragging = ok;
+            },
+            dragOut: function (e) { if (!e.currentTarget.contains(e.relatedTarget)) this.dragging = false; },
+            dropFiles: function (e) {
+                if (!this.hasFiles(e)) return;
+                e.preventDefault(); this.dragging = false;
+                if (this.mode !== 'reply' || this.recording) return;
+                this.queueFiles(Array.prototype.slice.call(e.dataTransfer.files));
+            },
+            // mismos tipos y peso que el botón de adjuntar; varios archivos se confirman de uno en uno
+            queueFiles: function (files) {
+                if (!files.length) return;
+                var accept = this.$refs.file.accept.split(','), rejected = [];
+                var valid = files.filter(function (f) {
+                    var name = f.name.toLowerCase(), why = '';
+                    var allowed = accept.some(function (a) { return a.charAt(0) === '.' ? name.slice(-a.length) === a : String(f.type).indexOf(a.replace('*', '')) === 0; });
+                    if (!allowed) why = 'tipo no admitido';
+                    else if (f.size > 16 * 1024 * 1024) why = 'pesa más de 16 MB';
+                    else if (!f.size) why = 'está vacío';
+                    if (why) rejected.push(f.name + ': ' + why);
+                    return !why;
+                });
+                if (rejected.length) this.notify(rejected.join(' · '), 6000);
+                if (!valid.length) return;
+                if (this.attach && this.attach.url) URL.revokeObjectURL(this.attach.url);
+                this.attachQueue = valid;
+                this.nextAttach();
+            },
+            nextAttach: function () {
+                var f = this.attachQueue.shift();
+                if (!f) { this.attach = null; this.sheet = ''; return; }
                 var kind = this.kindOf(f.type);
                 this.attach = { file: f, kind: kind, name: f.name, url: kind === 'image' || kind === 'video' ? URL.createObjectURL(f) : '' };
                 this.attachCaption = ''; this.sheet = 'attach';
             },
-            cancelAttach: function () { if (this.attach && this.attach.url) URL.revokeObjectURL(this.attach.url); this.attach = null; this.sheet = ''; },
+            cancelAttach: function () { if (this.attach && this.attach.url) URL.revokeObjectURL(this.attach.url); this.nextAttach(); },
             async sendAttachment() {
                 var a = this.attach; if (!a) return;
                 var caption = this.attachCaption.trim();
-                this.attach = null; this.sheet = '';
+                this.nextAttach();
                 await this.uploadMedia(a.file, a.file.name, a.kind, caption, a.url || URL.createObjectURL(a.file));
             },
             async uploadMedia(blob, name, kind, caption, localUrl, voice) {
@@ -2597,6 +2943,7 @@ window.demoGo = function (step) {
         crm:    [102, 'lead'],
         ticket: [103, 'ticket'],
     };
+    if (step === 'mia') { a.openMia(); return; }
     if (step === 'delegate') {
         var c = a.convs.find(function (x) { return x.id === 104; });
         if (c) { a.openConv(c).then(function () { a.sheet = 'delegate'; }); }
