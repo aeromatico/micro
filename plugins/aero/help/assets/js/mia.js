@@ -9,7 +9,7 @@ window.AeroMiaChat = function (kit) {
     var h = kit.h, call = kit.call, el = kit.el;
     var STORE = 'ahp.mia', FRESH_HOURS = 6;
     var data = null, slug = '', session = '', prev = null, view = 'chat', team = null, teamOpen = '', ask = '', working = false;
-    var timer = null, seq = 0, nodes = {}, ui = {};
+    var timer = null, writing = false, seq = 0, nodes = {}, ui = {};
 
     /* ---------- piezas ---------- */
 
@@ -102,9 +102,23 @@ window.AeroMiaChat = function (kit) {
             : [h('span', { text: 'Gratis' })]);
     }
 
-    function waiting() {
-        var who = data.working && data.working.length ? data.working.join(', ') + (data.working.length > 1 ? ' están trabajando' : ' está trabajando') : (data.step || data.agent.name + ' está pensando');
+    function waiting(writing) {
+        var who = writing ? data.agent.name + ' está escribiendo' : data.working && data.working.length ? data.working.join(', ') + (data.working.length > 1 ? ' están trabajando' : ' está trabajando') : (data.step || data.agent.name + ' está pensando');
         return h('div', { 'class': 'ahp-wait' }, [h('span', { 'class': 'ahp-dots', 'aria-hidden': 'true' }, [h('i'), h('i'), h('i')]), h('span', { text: who + '…' })]);
+    }
+
+    /** Lo que va escribiendo: solo se repinta ese mensaje, y la vista lo sigue sin pasar de su comienzo. */
+    function typing(text) {
+        var m = data.messages[data.messages.length - 1], old = m && nodes[m.id];
+        if (!old || m.status !== 'pending') { return; }
+        var stick = el.feed.scrollHeight - el.feed.scrollTop - el.feed.clientHeight < 90;
+        var node = h('div', { 'class': 'ahp-turn', 'aria-busy': 'true' }, [h('div', { 'class': 'ahp-msg b', html: kit.md(text) }), waiting(true)]);
+        old.node.replaceWith(node);
+        nodes[m.id] = { sig: 'typing', node: node };
+        if (stick) {
+            bottom();
+            el.feed.scrollTop += Math.min(0, node.getBoundingClientRect().top - el.feed.getBoundingClientRect().top - 12);
+        }
     }
 
     function bubble(m) {
@@ -292,12 +306,22 @@ window.AeroMiaChat = function (kit) {
         if (kit.isOpen()) { remember(true); }
         paint(jump);
         clearTimeout(timer);
-        if (res.pending) { timer = setTimeout(tick, 1500); }
+        writing = false;
+        if (res.pending) { timer = setTimeout(tick, 800); }
     }
 
     function tick() {
         if (document.hidden || !kit.isOpen()) { timer = setTimeout(tick, 2500); return; }
-        load().catch(function () { timer = setTimeout(tick, 5000); });
+        var mine = seq;
+        // Mientras piensa solo se pregunta si ya terminó; la conversación completa se pide una vez, al final.
+        call('onMia', { pulse: 1, agent: slug, session: session }).then(function (p) {
+            if (mine !== seq) { return; }
+            if (!p.pending) { return load(); }
+            if (p.text) { typing(p.text); }
+            else if (writing || p.step !== data.step || String(p.working) !== String(data.working)) { data.step = p.step; data.working = p.working; paint(); }
+            writing = !!p.text;
+            timer = setTimeout(tick, p.text ? 450 : 800);
+        }).catch(function () { if (mine === seq || data.pending) { clearTimeout(timer); timer = setTimeout(tick, 5000); } });
     }
 
     function load(jump) {

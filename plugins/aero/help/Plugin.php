@@ -15,7 +15,7 @@ use System\Classes\PluginBase;
  */
 class Plugin extends PluginBase
 {
-    public const ASSET_VERSION = '2.0.2';
+    public const ASSET_VERSION = '2.2.1';
 
     public function pluginDetails(): array
     {

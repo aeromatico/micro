@@ -242,4 +242,20 @@ class HelpTest extends PluginTestCase
         $this->assertNotContains('', array_column($form['fields'], 'label'));
         $this->assertFalse(\Aero\Help\Classes\Forms::canOpen(\Aero\Help\Controllers\Topics::class, null));
     }
+
+    /** La ayuda se lee antes de llamar al modelo, solo si la pregunta de verdad es de ayuda. */
+    public function testHelpIsReadBeforeAskingTheModel(): void
+    {
+        if (!class_exists(\Aero\Workspaces\Classes\Preread::class)) {
+            $this->markTestSkipped('Requiere aero/workspaces.');
+        }
+
+        foreach (['Conectar impresora' => 'Enciende la impresora termica.', 'Otro tema' => 'x', 'Agenda' => 'y', 'Ventas' => 'z', 'Mesas' => 'w'] as $title => $text) {
+            Topic::create(['title' => $title, 'slug' => \Str::slug($title), 'summary' => $text, 'keywords' => $title, 'is_published' => true]);
+        }
+
+        $this->assertStringContainsString('termica', \Aero\Workspaces\Classes\Preread::for('como conecto la impresora', 1, null));
+        $this->assertSame('', \Aero\Workspaces\Classes\Preread::for('Sí, empecemos', 1, null));
+        $this->assertSame('', \Aero\Workspaces\Classes\Preread::for('', 1, null));
+    }
 }

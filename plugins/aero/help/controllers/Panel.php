@@ -2,6 +2,7 @@
 
 use Aero\Help\Classes\Engine;
 use Aero\Help\Classes\Escalation;
+use Aero\Workspaces\Classes\AgentChat;
 use Aero\Workspaces\Classes\MiaDesk;
 use Backend\Classes\Controller;
 use Illuminate\Support\Facades\RateLimiter;
@@ -78,6 +79,10 @@ class Panel extends Controller
     public function onMia(): array
     {
         return $this->desk('onMia', function ($boss, $tenantId) {
+            if (post('pulse')) {
+                return AgentChat::pulse($tenantId, (string) post('agent') ?: $boss->slug, MiaDesk::sessionArg(post('session')));
+            }
+
             if (post('first')) {
                 \Aero\Workspaces\Classes\PanelMap::capture($tenantId, (int) $this->user->id);
             }
