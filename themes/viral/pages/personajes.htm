@@ -131,7 +131,18 @@ document.querySelectorAll('.vl-char-shot').forEach(function (shot) {
             image.loading = 'lazy';
             shot.prepend(image);
         }
-        image.src = outfits[Math.floor(Math.random() * outfits.length)].dataset.outfitImage;
+        var current = Math.floor(Math.random() * outfits.length);
+        image.src = outfits[current].dataset.outfitImage;
+        if (outfits.length > 1) {
+            var changeOutfit = function () {
+                var next = Math.floor(Math.random() * (outfits.length - 1));
+                if (next >= current) next++;
+                current = next;
+                image.src = outfits[current].dataset.outfitImage;
+                setTimeout(changeOutfit, (3 + Math.floor(Math.random() * 4)) * 1000);
+            };
+            setTimeout(changeOutfit, (3 + Math.floor(Math.random() * 4)) * 1000);
+        }
     }
 });
 document.querySelectorAll('.vl-video-form select[name="background"]').forEach(function (select) {
