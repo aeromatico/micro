@@ -33,6 +33,10 @@
         el.name.value = logo.name;
         el.name.readOnly = true;
         el.prompt.value = '';
+        el.layout.value = logo.layout;
+        el.font.value = 'auto';
+        autoLabel.textContent = logo.font ? 'La misma' : 'Automática';
+        syncPick();
         adjusting.hidden = false;
         adjusting.querySelector('span').textContent = 'Ajustando «' + concept.name + '»: escribe qué quieres cambiar.';
         generate.textContent = 'Ajustar logo';
@@ -43,6 +47,8 @@
     adjusting.querySelector('button').addEventListener('click', () => {
         el.parent_id.value = el.concept.value = el.prompt.value = el.name.value = '';
         el.name.readOnly = false;
+        autoLabel.textContent = 'Automática';
+        samples();
         adjusting.hidden = true;
         generate.textContent = 'Diseñar logo';
     });
@@ -50,13 +56,13 @@
     function paint(box, logo) {
         box.textContent = '';
         box.append(node('h3', {textContent: logo.name}),
-            node('p', {textContent: logo.date + ' · ' + (LABELS[logo.status] || 'Listo') + (logo.error ? ': ' + logo.error : '') + (logo.mode === 'turbo' ? ' · Turbo' : '') + ' · ' + logo.prompt}));
+            node('p', {textContent: logo.date + ' · ' + (LABELS[logo.status] || 'Listo') + (logo.error ? ': ' + logo.error : '') + (logo.mode === 'turbo' ? ' · Turbo' : '') + (logo.font ? ' · ' + logo.font : '') + ' · ' + logo.prompt}));
         const grid = node('div', {className: 'vl-logo-grid'});
         logo.concepts.forEach(c => {
             const change = node('button', {type: 'button', className: 'btn vl-vid-save', textContent: 'Ajustar'});
             change.addEventListener('click', () => adjust(logo, c));
             grid.append(node('figure', {},
-                node('div', {className: 'vl-logo-art'}, node('img', {src: c.symbol, alt: 'Símbolo ' + c.name, className: 'vl-logo-symbol'}), node('img', {src: c.lockup, alt: 'Logo completo ' + c.name})),
+                node('div', {className: 'vl-logo-art'}, node('img', {src: c.lockup, alt: 'Logo ' + c.name})),
                 node('figcaption', {}, node('b', {textContent: c.name}), node('span', {textContent: c.type + ' · ' + c.idea})),
                 node('a', {href: c.kit, download: '', textContent: 'Descargar kit (SVG y PNG)'}), change));
         });
@@ -87,6 +93,24 @@
         form.querySelector('.vl-logo-use').hidden = !el.image.files.length;
         el.prompt.required = !el.image.files.length;
     });
+
+    // ── disposición y tipografía ──
+    const autoLabel = form.querySelector('.vl-fonts b');
+    function samples() {
+        const name = el.name.value.trim() || 'Tu marca';
+        form.querySelectorAll('.vl-sample').forEach(n => { n.textContent = name; });
+    }
+    function syncPick() {
+        form.querySelector('.vl-fonts').hidden = el.layout.value === 'icon';
+        form.querySelector('.vl-font-other').hidden = el.font.value !== 'other';
+        form.querySelector('.vl-font-upload').hidden = el.font.value !== 'upload';
+        el.font_family.required = el.layout.value !== 'icon' && el.font.value === 'other';
+        el.font_file.required = el.layout.value !== 'icon' && el.font.value === 'upload';
+        samples();
+    }
+    el.name.addEventListener('input', samples);
+    form.querySelectorAll('.vl-pick input[type=radio]').forEach(r => r.addEventListener('change', syncPick));
+    syncPick();
 
     // ── cuenta: se abre encima del formulario para no perder nada ──
     const dialog = document.getElementById('vl-account');

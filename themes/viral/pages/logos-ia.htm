@@ -38,6 +38,22 @@ is_hidden = 0
                 <label><input type="radio" name="image_use" value="redesign"> Es mi logo: modernízalo</label>
                 <label><input type="radio" name="image_use" value="reference"> Solo es una referencia</label>
             </fieldset>
+            <fieldset class="vl-pick vl-layouts">
+                <legend>Disposición</legend>
+                <label><input type="radio" name="layout" value="left" checked><span><svg viewBox="0 0 96 56" aria-hidden="true"><circle class="i" cx="22" cy="28" r="12"/><rect x="40" y="24" width="44" height="8" rx="3"/></svg>Icono a la izquierda</span></label>
+                <label><input type="radio" name="layout" value="top"><span><svg viewBox="0 0 96 56" aria-hidden="true"><circle class="i" cx="48" cy="19" r="12"/><rect x="22" y="38" width="52" height="8" rx="3"/></svg>Icono arriba</span></label>
+                <label><input type="radio" name="layout" value="icon"><span><svg viewBox="0 0 96 56" aria-hidden="true"><circle class="i" cx="48" cy="28" r="18"/></svg>Solo icono</span></label>
+                <label><input type="radio" name="layout" value="text"><span><svg viewBox="0 0 96 56" aria-hidden="true"><rect x="12" y="23" width="72" height="11" rx="3"/></svg>Solo texto</span></label>
+            </fieldset>
+            <fieldset class="vl-pick vl-fonts">
+                <legend>Tipografía del nombre</legend>
+                <label><input type="radio" name="font" value="auto" checked><span><b>Automática</b><small>La decide la IA</small></span></label>
+                {% for family, weight in fonts %}<label><input type="radio" name="font" value="{{ family }}"><span><b class="vl-sample" style="font-family:'{{ family }}';font-weight:{{ weight }}">Tu marca</b><small>{{ family }}</small></span></label>
+                {% endfor %}<label><input type="radio" name="font" value="other"><span><b>Otra</b><small>De Google Fonts</small></span></label>
+                <label><input type="radio" name="font" value="upload"><span><b>La mía</b><small>Subir TTF u OTF</small></span></label>
+                <div class="vl-font-other" hidden><label for="logo-font-family">Nombre en <a href="https://fonts.google.com" target="_blank" rel="noopener">Google Fonts</a></label><input class="vl-logo-input" id="logo-font-family" name="font_family" maxlength="40" placeholder="Ej.: Lobster"></div>
+                <div class="vl-font-upload" hidden><label for="logo-font-file">Tu fuente (TTF u OTF, hasta 5 MB)</label><input id="logo-font-file" name="font_file" type="file" accept=".ttf,.otf"><p class="vl-vid-hint">Sube solo fuentes que tengas permiso de usar en un logo.</p></div>
+            </fieldset>
             <fieldset class="vl-mode">
                 <legend>Modo</legend>
                 <label><input type="radio" name="mode" value="normal" checked><span><b>Normal</b><small>Para la mayoría de los casos</small></span></label>
@@ -72,4 +88,5 @@ is_hidden = 0
     </form>
 </dialog>
 <script>window.viralCsrf = '{{ csrf }}';</script>
-<script src="{{ 'assets/js/logos.js' | theme }}?v=2"></script>
+<script src="{{ 'assets/js/logos.js' | theme }}?v=3"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?{% for family, weight in fonts %}family={{ family|replace({' ': '+'}) }}:wght@{{ weight }}&{% endfor %}display=swap">
