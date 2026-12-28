@@ -8,7 +8,8 @@ return [
         'turbo_model' => env('VIRAL_AI_TURBO_MODEL', 'anthropic/claude-sonnet-5-6'),
     ],
     'logos' => [
-        'free_per_account' => (int) env('VIRAL_LOGOS_FREE', 0),
+        // Modelo de Cloudflare AI Gateway que dibuja los símbolos en vector (US$ 0,08 por propuesta).
+        'image_model' => env('VIRAL_LOGOS_IMAGE_MODEL', 'recraft/recraftv4-1-vector'),
     ],
     'videos' => [
         // Moneda y precio se editan en el panel: Créditos → Acciones → viral.video.

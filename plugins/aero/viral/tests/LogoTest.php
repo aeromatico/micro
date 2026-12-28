@@ -24,24 +24,33 @@ class LogoTest extends PluginTestCase
         SvgSanitizer::clean('<!DOCTYPE svg [<!ENTITY a "b">]><svg viewBox="0 0 1 1">&a;</svg>');
     }
 
-    public function testInvalidConceptsAreDropped(): void
+    public function testPlanIsValidated(): void
     {
-        $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><path d="M0 0h9v9z" fill="#c00"/></svg>';
-        $result = LogoDesigner::parse(json_encode(['concepts' => [['symbol' => 'no', 'lockup' => $svg], ['name' => 'A', 'symbol' => $svg, 'lockup' => $svg]]]), 3);
+        $plan = LogoDesigner::parse(json_encode(['concepts' => ['no', ['ink' => 'red"/>', 'font' => '../x', 'colors' => ['#ff0000', 'url(x)'], 'keep_symbol' => 'si']]]), 3);
 
-        $this->assertCount(1, $result['concepts']);
-        $this->assertStringContainsString('fill="#000000"', SvgSanitizer::mono($svg, '#000000'));
+        $this->assertCount(1, $plan['concepts']);
+        $this->assertSame('#1c1b1a', $plan['concepts'][0]['ink']);
+        $this->assertSame('Montserrat', $plan['concepts'][0]['font']);
+        $this->assertSame(['#ff0000'], $plan['concepts'][0]['colors']);
+        $this->assertFalse($plan['concepts'][0]['keep_symbol']);
     }
 
-    public function testNormalModeWritesTheNameItself(): void
+    public function testWhiteBackgroundIsRemoved(): void
     {
-        $this->assertTrue(\Aero\Viral\Classes\Logo\Lettering::supports('Illimani Café Ñandú 24'));
-        $this->assertFalse(\Aero\Viral\Classes\Logo\Lettering::supports('日本'));
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2048 2048"><path d="M0 0 L2048 0 L2048 2048 L0 2048 Z" fill="rgb(255,255,255)"/><path d="M10 10h9v9z" fill="#c00"/></svg>';
+        $clean = \Aero\Viral\Classes\Logo\Recraft::withoutBackground($svg);
 
-        $symbol = '<svg viewBox="0 0 256 256"><circle cx="128" cy="128" r="90" fill="#c00"/></svg>';
-        $result = LogoDesigner::parse(json_encode(['concepts' => [['symbol' => $symbol, 'ink' => 'red"/>']]]), 3, 'Café');
+        $this->assertStringNotContainsString('255,255,255', $clean);
+        $this->assertStringContainsString('#c00', $clean);
+    }
 
-        $this->assertStringContainsString('stroke="#1c1b1a"', $result['concepts'][0]['lockup']);
-        $this->assertStringContainsString('<circle', SvgSanitizer::clean($result['concepts'][0]['lockup']));
+    public function testEachLayoutUsesOnlyItsPieces(): void
+    {
+        $symbol = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><circle cx="128" cy="128" r="90"/></svg>';
+        $compose = [\Aero\Viral\Classes\Logo\Layout::class, 'compose'];
+
+        $this->assertSame($symbol, $compose('icon', $symbol, null));
+        $this->assertNull($compose('left', $symbol, null));
+        $this->assertStringContainsString('<circle', $compose('top', $symbol, $symbol));
     }
 }

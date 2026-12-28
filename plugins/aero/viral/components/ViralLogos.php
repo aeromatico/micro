@@ -28,6 +28,7 @@ class ViralLogos extends ComponentBase
         $this->page['logos'] = $this->mine()?->latest('id')->limit(10)->get()->map(fn ($l) => LogoFactory::present($l))->all() ?? [];
         $this->page['prices'] = ['normal' => LogoBilling::price('normal'), 'turbo' => LogoBilling::price('turbo')];
         $this->page['balance'] = !$admin && $user ? LogoBilling::balance((int) $user->id) : null;
+        $this->page['fonts'] = \Aero\Viral\Classes\Logo\Fonts::GOOGLE;
         $this->page['csrf'] = csrf_token();
     }
 
@@ -46,7 +47,7 @@ class ViralLogos extends ComponentBase
         $parent = post('parent_id') ? $this->logo((int) post('parent_id')) : null;
 
         return ['logo' => LogoFactory::present(LogoFactory::request(
-            (int) ($admin ?: $user)->id, $admin ? 'admin' : 'user', post(), request()->file('image'), $parent, (bool) $charge
+            (int) ($admin ?: $user)->id, $admin ? 'admin' : 'user', post(), request()->file('image'), $parent, (bool) $charge, request()->file('font_file')
         ))];
     }
 

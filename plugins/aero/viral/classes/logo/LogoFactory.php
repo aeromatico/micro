@@ -20,7 +20,7 @@ class LogoFactory
         return storage_path('app/viral-logos/' . $logo->uuid);
     }
 
-    public static function request(int $userId, string $requester, array $input, $image, ?Logo $parent = null, bool $charge = false): Logo
+    public static function request(int $userId, string $requester, array $input, $image, ?Logo $parent = null, bool $charge = false, $fontFile = null): Logo
     {
         $name = trim(mb_substr((string) ($input['name'] ?? ''), 0, 40));
         $prompt = trim(mb_substr((string) ($input['prompt'] ?? ''), 0, 1200));
@@ -28,6 +28,7 @@ class LogoFactory
         if ($parent) {
             $base = ((array) $parent->concepts)[(int) ($input['concept'] ?? -1)] ?? throw new ApplicationException('Elige el concepto que quieres ajustar.');
             $name = (string) ($parent->config['name'] ?? $name);
+            $input['layout'] = $input['layout'] ?? ($parent->config['layout'] ?? 'left');
         }
         if ($name === '') {
             throw new ApplicationException('Escribe el nombre exacto de la marca.');
@@ -55,9 +56,21 @@ class LogoFactory
         if ($image !== null) {
             self::shrink($image->getRealPath(), $dir . '/ref.jpg');
         }
+        // La fuente se consigue antes de cobrar; si luego no sirve para el nombre, el cobro se devuelve.
+        try {
+            $font = Fonts::fromRequest($input, $fontFile, $dir);
+            if (!$font && $parent && !empty($parent->config['font'])) {
+                $font = $parent->config['font'];
+            }
+        } catch (ApplicationException $e) {
+            File::deleteDirectory($dir);
+            throw $e;
+        }
         $logo->config = [
             'name'      => $name,
             'prompt'    => $prompt,
+            'layout'    => Layout::key($input['layout'] ?? null),
+            'font'      => $font,
             'has_image' => $image !== null,
             'image_use' => in_array($input['image_use'] ?? '', self::USES, true) ? $input['image_use'] : 'sketch',
             'base'      => $base,
@@ -100,6 +113,9 @@ class LogoFactory
         $dir = self::workPath($logo);
         File::ensureDirectoryExists($dir);
         $config = (array) $logo->config;
+        if (!empty($config['font']) && empty($config['font']['d'])) {
+            $config['font'] += Fonts::outline($dir . '/font.bin', $config['name']);
+        }
         $result = LogoDesigner::design($config + ['image' => !empty($config['has_image']) ? $dir . '/ref.jpg' : null], $dir);
 
         foreach ($result['concepts'] as $i => &$concept) {
@@ -124,8 +140,12 @@ class LogoFactory
             throw new RuntimeException('No se pudo crear el kit.');
         }
         $pngs = [];
-        foreach (['symbol' => 'simbolo', 'lockup' => 'completo'] as $key => $label) {
-            $svg = $concept[$key];
+        // El kit trae todas las disposiciones que permiten las piezas, no solo la elegida.
+        foreach (Layout::ALL as $layout => [, $label]) {
+            $svg = Layout::compose($layout, $concept['symbol'] ?? null, $concept['wordmark'] ?? null);
+            if (!$svg) {
+                continue;
+            }
             $zip->addFromString("svg/{$slug}-{$label}.svg", $svg);
             $zip->addFromString("svg/{$slug}-{$label}-negro.svg", SvgSanitizer::mono($svg, '#000000'));
             $zip->addFromString("svg/{$slug}-{$label}-blanco.svg", SvgSanitizer::mono($svg, '#ffffff'));
@@ -133,7 +153,7 @@ class LogoFactory
             preg_match('/viewBox="([^"]+)"/', $svg, $m);
             $box = preg_split('/[\s,]+/', trim($m[1]));
             $ratio = max(0.2, min(10, ((float) $box[2] ?: 1) / ((float) $box[3] ?: 1)));
-            foreach ($key === 'symbol' ? [1024, 512, 180, 32] : [1600, 800] as $width) {
+            foreach ($layout === 'icon' ? [1024, 512, 180, 32] : [1600, 800] as $width) {
                 $height = max(1, (int) round($width / $ratio));
                 $png = "{$dir}/c{$i}-{$label}-{$width}.png";
                 // Chrome no abre ventanas diminutas: los tamaños chicos se dibujan en una mayor y se recortan.
@@ -175,7 +195,6 @@ class LogoFactory
                 'index'  => $i,
                 'name'   => $c['name'], 'type' => $c['type'], 'idea' => $c['idea'],
                 // Como <img> en data URI: el navegador no ejecuta nada de un SVG mostrado así.
-                'symbol' => 'data:image/svg+xml;base64,' . base64_encode($c['symbol']),
                 'lockup' => 'data:image/svg+xml;base64,' . base64_encode($c['lockup']),
                 'kit'    => parse_url($url, PHP_URL_PATH) ?: $url,
             ];
@@ -185,6 +204,8 @@ class LogoFactory
             'id'       => $logo->id,
             'name'     => $logo->config['name'] ?? '',
             'prompt'   => $logo->config['prompt'] ?? '',
+            'layout'   => $logo->config['layout'] ?? 'left',
+            'font'     => $logo->config['font']['family'] ?? null,
             'mode'     => $logo->config['mode'] ?? 'normal',
             'status'   => $logo->status,
             'error'    => $logo->error_message,

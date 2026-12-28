@@ -16,7 +16,7 @@ class SvgSanitizer
     public static function clean(string $svg): string
     {
         $svg = trim(preg_replace('/^\s*<\?xml[^>]*\?>/', '', $svg));
-        if (strlen($svg) > 80000 || stripos($svg, '<!DOCTYPE') !== false || stripos($svg, '<!ENTITY') !== false) {
+        if (strlen($svg) > 300000 || stripos($svg, '<!DOCTYPE') !== false || stripos($svg, '<!ENTITY') !== false) {
             throw new RuntimeException('SVG no admitido.');
         }
         $doc = new DOMDocument();
