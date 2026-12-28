@@ -43,6 +43,7 @@ is_hidden = 0
                 <label><input type="radio" name="mode" value="normal" checked><span><b>Normal</b><small>Para la mayoría de los casos</small></span></label>
                 <label><input type="radio" name="mode" value="turbo"><span><b>Turbo ⚡</b><small>Más calidad de diseño</small></span></label>
             </fieldset>
+            {% if prices.normal and account != 'Administrador' %}<p class="vl-vid-price">Cada pedido cuesta <b>{{ prices.normal.coins }} {{ prices.normal.label }}</b> en modo normal y <b>{{ prices.turbo.coins }}</b> en turbo.{% if balance is not same as(null) %} Tienes {{ balance }}.{% endif %}</p>{% endif %}
             <p class="vl-video-status" role="status" aria-live="polite"></p>
             <button type="button" class="btn vl-char-btn vl-generate">Diseñar logo</button>
             <p class="vl-vid-hint">La IA no puede asegurar que un diseño esté libre como marca: antes de registrarlo, haz una búsqueda profesional.</p>
