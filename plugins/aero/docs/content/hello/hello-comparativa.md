@@ -9,7 +9,7 @@ propio número) y elegir un canal por defecto en `Configuración → WhatsApp`.
 
 | | **WhatsApp Web** | **WhatsApp Cloud API** |
 |---|---|---|
-| **Cómo se conecta** | Tú mismo, al instante: QR o código de 8 dígitos desde *Dispositivos vinculados* de tu WhatsApp. | Alta asistida: agregas `social@market.com.bo` como administrador de tu portafolio comercial de Meta; el equipo completa la conexión. |
+| **Cómo se conecta** | Tú mismo, al instante: QR o código de 8 dígitos desde *Dispositivos vinculados* de tu WhatsApp. | Tú mismo, con la API key de tu propia cuenta de Zernio. Como alternativa, el equipo la gestiona desde tu portafolio comercial de Meta (ver [Conectar cuenta](hello-connect)). |
 | **Tiempo hasta quedar activa** | Minutos. | Depende de la verificación de Meta (horas o días). |
 | **Origen del número** | Un número de WhatsApp normal (personal o de negocio), el mismo que usarías en tu celular. | Un número dado de alta como WhatsApp Business oficial ante Meta. |
 | **Mensaje nuevo a un contacto que nunca te escribió** | Libre, sin restricción. | No permitido: exige una **plantilla aprobada por Meta** (o categoría `utility` si tu cuenta califica). |
@@ -23,8 +23,7 @@ propio número) y elegir un canal por defecto en `Configuración → WhatsApp`.
 | **Llamadas de voz (recepcionista con IA)** | No disponible por este canal. | Sí — es el único canal que las soporta (`Hello → Llamadas`). |
 | **Verificación oficial / insignia verde de Meta** | No aplica: es un número normal, no un perfil de negocio verificado. | Sí, gestionable ante Meta una vez conectado. |
 | **Riesgo de bloqueo del número** | El mismo riesgo que cualquier conexión por QR fuera de la app oficial: existe, aunque bajo con uso normal. | Ninguno por este motivo: es el canal oficial de Meta. |
-| **Costo por mensaje enviado desde el panel (Redactar, Bandeja)** | Sin costo adicional del sistema. | Sin costo adicional del sistema. |
-| **Costo por mensaje enviado por tu propia integración (API)** | 1 crédito naranja por mensaje (igual en ambos canales). | 1 crédito naranja por mensaje (igual en ambos canales). |
+| **Costo por mensaje enviado** (panel, avisos, automatizaciones y API) | La tarifa en créditos por mensaje (igual en ambos canales). | La tarifa en créditos por mensaje (igual en ambos canales). |
 | **Qué pasa si el sitio se reinicia** | Se reconecta sola en unos segundos, sin volver a escanear. | No aplica: no depende de una sesión que se caiga. |
 | **Requiere que mantengas la app de WhatsApp de ese número** | Sí, es la cuenta detrás del vínculo. | No: el número vive en Meta, no en un celular. |
 

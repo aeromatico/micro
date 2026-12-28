@@ -10,6 +10,12 @@ instalado, es la fuente única (se sincronizan solos); si no, entran
 automáticamente con los mensajes entrantes. Aquí editas sus identidades,
 bloqueo y notas.
 
+## Tu agenda es solo tuya
+
+Cada negocio tiene su **propia agenda**: ves y editas únicamente tus contactos.
+Un mismo número puede estar en la agenda de varios negocios, y los cambios de
+uno (nombre, notas, bloqueo) no afectan a los demás.
+
 ## Campos
 
 | Campo | Reglas | Para qué sirve |

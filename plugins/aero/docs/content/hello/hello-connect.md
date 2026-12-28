@@ -2,15 +2,16 @@
 
 **Ruta:** `Hello → Conectar cuenta`
 **Controlador:** `Aero\Hello\Controllers\Connect`
+**Modelo:** `Aero\Hello\Models\Account`
 **Permiso:** `aero.hello.manage_accounts`
 
-Vincula un número de WhatsApp a tu sitio. Hay **dos caminos**, según cómo
-quieras conectar el número.
+Vincula un número de WhatsApp a tu negocio. La pantalla tiene **dos pestañas**,
+una por cada forma de conectar.
 
 > [!TIP]
 > ¿No sabes cuál te conviene? Ver la [comparación completa](hello-comparativa).
 
-## WhatsApp Web (por QR)
+## Pestaña WhatsApp Web (por QR)
 
 Conexión **self-service** e inmediata:
 
@@ -20,26 +21,60 @@ Conexión **self-service** e inmediata:
    vinculados*.
 4. Al conectar, la cuenta queda disponible para redactar, bandeja y bots.
 
+Cada vinculación en curso solo la puede completar o cancelar el negocio que la
+inició. Si la vinculación caducó, cancela y vuelve a empezar. Un número ya
+registrado por otro no se puede vincular.
+
 > [!NOTE]
-> Este camino requiere el plugin **aero/wapi** (WhatsApp Web). Sin él, solo se
-> muestra la opción de Cloud API.
+> WhatsApp Web puede no estar disponible en tu instalación; en ese caso la
+> pantalla te indica que uses la pestaña de Cloud API.
 
-## WhatsApp Cloud API (Hello/Meta)
+## Pestaña WhatsApp Cloud API (tu propia cuenta de Zernio)
 
-Alta **asistida**: agrega al correo del equipo
-(`social@market.com.bo`) como administrador de tu portafolio comercial de Meta
-y el equipo completa la conexión desde la configuración de Hello cuando tenga
-acceso.
+Conectas la API oficial de WhatsApp Business con **tu propia cuenta de Zernio**:
+
+1. En [zernio.com](https://zernio.com), conecta tu número de WhatsApp en un perfil.
+2. En tu cuenta de Zernio, crea una **API key** con permiso de lectura y
+   escritura, incluidos los webhooks.
+3. Pégala en el campo **API key de Zernio** y pulsa **Buscar mis perfiles**.
+4. Elige el **perfil a conectar** y pulsa **Conectar**.
+
+Al conectar se configura en tu cuenta de Zernio una dirección privada para
+recibir los avisos de tus mensajes y se traen tus números. Tu API key se guarda
+cifrada y solo se usa para tus números.
+
+| Acción | Para qué sirve |
+|--------|----------------|
+| **Sincronizar números** | Trae los números nuevos del perfil y actualiza los que ya tenías. |
+| **Volver a registrar el webhook** | Repara la recepción de mensajes si dejaron de llegar. |
+| **Cambiar API key** | Reemplaza la llave guardada, sobre el mismo perfil. |
+| **Desconectar** | Borra la llave. Tus números de Cloud API dejan de enviar y recibir; el historial se conserva. |
 
 > [!IMPORTANT]
-> Cloud API exige **plantilla aprobada por Meta** para escribir fuera de la
+> - Solo puedes tener **un perfil** conectado. Para usar otro, desconecta primero.
+> - No se puede usar un perfil que ya esté registrado en la plataforma.
+
+### ¿Prefieres que lo gestionemos nosotros?
+
+Agrega `social@market.com.bo` como administrador de tu portafolio comercial de
+Meta, con permiso para gestionar tu cuenta de WhatsApp, y escríbenos para
+completar el alta. Esta opción aparece mientras no tengas tu cuenta conectada.
+
+> [!IMPORTANT]
+> Cloud API exige una **plantilla aprobada por Meta** para escribir fuera de la
 > ventana de 24 h. La cuenta de WhatsApp Web envía el texto tal cual.
 
-## Listado de cuentas
+## Listado de números
 
-Muestra tus conexiones con su estado y fecha de conexión. Desde aquí también
-puedes administrarlas.
+En la pestaña WhatsApp Web ves tus números conectados, con canal, estado y fecha
+de conexión. El interruptor **Activa** apaga un número sin borrarlo (deja de
+recibir y enviar) y el botón de papelera elimina la conexión por completo.
+
+La pestaña Cloud API muestra además sus cuentas, con la red y si la gestiona tu
+cuenta o la plataforma.
 
 > [!TIP]
 > Usa un **nombre claro** por número (el negocio o la sucursal): si manejas
 > varias cuentas, te ayudará a elegir la correcta al redactar o responder.
+
+**Versión documentada:** 1.37.0

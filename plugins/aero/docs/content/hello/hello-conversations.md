@@ -8,6 +8,9 @@
 El buzón de chats. Las conversaciones **llegan solas** cuando alguien te
 escribe; aquí las lees y respondes.
 
+Cada número tiene **un solo chat por cuenta**: si la persona vuelve a escribir o
+le envías otro mensaje, se continúa el mismo hilo.
+
 ## Listado
 
 | Columna | Para qué sirve |
@@ -30,7 +33,8 @@ escribe; aquí las lees y respondes.
 
 ## Responder
 
-Escribe el texto y envía. La respuesta sale por la misma cuenta.
+Escribe el texto y envía. La respuesta sale por la misma cuenta y cobra la
+tarifa en créditos por mensaje, como cualquier [envío](hello-compose).
 
 > [!WARNING]
 > En cuentas con **ventana de 24 h** (Cloud API/Hello), si el contacto no

@@ -81,12 +81,13 @@ descripción comercial general.
 ## Hello
 
 **Qué es:** Centro de mensajes y notificaciones multicanal sobre Hello.
-**Versión documentada:** 1.21.0
+**Versión documentada:** 1.37.0
 
 | Funcionalidad | Descripción breve | Cualidades de impacto | Casos de uso |
 |---------------|-------------------|-----------------------|--------------|
 | Conversaciones | Bandeja de chats multicanal | Atención centralizada | WhatsApp con clientes |
-| Cuentas y perfiles | Conectar cuentas y perfiles | Multi-número y multi-marca | Redes de sucursales |
+| Cuentas y perfiles | Conectar WhatsApp Web por QR o tu propia cuenta de WhatsApp Cloud API | Multi-número y multi-marca | Redes de sucursales |
+| Contactos | Agenda separada por negocio | Cada negocio ve y edita solo sus contactos | Cartera de clientes |
 | Redactar | Envío manual o masivo con plantilla opcional, ritmo y programación | Una sola pantalla para todo envío | Promociones y avisos |
 | Llamadas | Historial, grabación, transcripción y costos | Voz y texto en el mismo lugar | Seguimiento comercial |
 | Social posts | Publicaciones en redes | Presencia sin salir del panel | Marketing de contenidos |

@@ -65,6 +65,15 @@ elegida lo admite.
 - Texto: **4096** caracteres. Con adjunto, el texto es el pie y baja a **1024**.
 - Máximo **300 destinatarios** por envío (cada mensaje sale escalonado).
 
+## Costo por mensaje
+
+Cada mensaje enviado cobra a tu negocio la **tarifa en créditos por mensaje**,
+igual que los de la bandeja, los avisos, las automatizaciones y la API. Si el
+mensaje termina fallando, el crédito se reembolsa.
+
+Si el saldo no alcanza a mitad de un envío masivo, se detiene ahí: un aviso te
+dice cuántos mensajes quedaron programados de los que elegiste.
+
 ## Ventana de 24 h de WhatsApp
 
 Con cuentas que usan la ventana de 24 h (Cloud API/Hello), **no** puedes

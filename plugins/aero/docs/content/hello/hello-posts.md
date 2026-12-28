@@ -25,6 +25,8 @@ programado. Una misma publicación puede salir en **varias cuentas a la vez**.
 
 - El botón **Publicar** envía la publicación; si está programada, espera la fecha.
 - Una publicación solo se puede enviar una vez (si ya salió, avisa).
+- Solo puedes elegir cuentas de tu negocio. Al guardar se comprueba, y si alguna
+  no es tuya se rechaza con un aviso.
 
 > [!NOTE]
 > Las cuentas disponibles son las que hayas conectado en Hello. Para redes,
