@@ -1,0 +1,363 @@
+#!/usr/bin/env python3
+"""Motor de Videos IA: spec.json (guion gráfico) -> index.html (HyperFrames) + assets/mezcla.mp3.
+
+Uso: engine.py CARPETA_DEL_TRABAJO
+  spec.json: {words:[{w,s,e}], scenes:[...], brand:{...}, images:{nombre:archivo}, music:ruta|null}
+  assets/voz.mp3 y assets/img/* ya copiados.
+Todo texto del guion se escapa: puede venir de un modelo o de un usuario.
+"""
+import html as H
+import json
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import unicodedata
+
+ENGINE = pathlib.Path(__file__).resolve().parent
+OFF, TAIL = 1.2, 2.8
+
+
+def norm(t):
+    t = unicodedata.normalize("NFKD", str(t)).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]", "", t)
+
+
+def e(v, limit=80):
+    return H.escape(str(v)[:limit], quote=True)
+
+
+class Build:
+    def __init__(self, spec):
+        self.spec = spec
+        self.words = spec["words"]
+        self.total = round(self.words[-1]["e"] + OFF + TAIL, 2)
+        self.brand = spec.get("brand") or {}
+        self.images = spec.get("images") or {}
+        self.js, self.scenes, self.sfx = [], [], []
+
+    # ── tiempos ──
+    def find(self, phrase, after):
+        """Instante en que se dice la frase (desde `after`), o None."""
+        keys = [norm(x) for x in str(phrase or "").split() if norm(x)]
+        if not keys:
+            return None
+        said = [norm(w["w"]) for w in self.words]
+        for i in range(len(said) - len(keys) + 1):
+            t = self.words[i]["s"] + OFF
+            if t >= after - 0.01 and all(said[i + k].startswith(keys[k]) if k == len(keys) - 1 else said[i + k] == keys[k] for k in range(len(keys))):
+                return round(t, 2)
+        return None
+
+    def cue(self, phrase, a, b, i=0, n=1):
+        """Tiempo de un elemento dentro de la escena [a, b]; sin frase válida se reparte."""
+        t = self.find(phrase, a) if phrase else None
+        return t if t is not None and t < b else round(a + 0.15 + (b - a - 0.4) * i / max(1, n), 2)
+
+    # ── utilidades de animación ──
+    def pop(self, sel, t, d=.34, stagger=0, y=60):
+        self.js.append(f"tl.set('{sel}',{{opacity:0}},0);")
+        self.js.append(f"tl.fromTo('{sel}',{{y:{y},opacity:0,scale:.9}},{{y:0,opacity:1,scale:1,duration:{d},ease:'back.out(1.6)',stagger:{stagger},immediateRender:false}},{t:.3f});")
+
+    def img(self, name):
+        f = self.images.get(str(name))
+        return f"assets/img/{f}" if f and not f.endswith(".mp4") else None
+
+    def video(self, name):
+        f = self.images.get(str(name))
+        return f"assets/img/{f}" if f and f.endswith(".mp4") else None
+
+    def shape(self, name):
+        return "tall" if str(name) in self.spec.get("tall", []) else "wide"
+
+    def logo(self, cls):
+        """Logo subido o, si no hay, el nombre de la marca."""
+        f = self.spec.get("logo")
+        if f:
+            return f'<div class="logo {cls} pic"><img src="assets/img/{e(f, 40)}"></div>'
+        return f'<div class="logo {cls}">{e(self.brand.get("name", ""), 14)}</div>'
+
+    def s_photo(self, sid, s, a, b):
+        src = self.img(s.get("image"))
+        if not src:
+            return self.s_brand(sid, {}, a, b)
+        self.js.append(f"tl.fromTo('#{sid} .media img',{{scale:1}},{{scale:1.14,duration:{b - a:.2f},ease:'none',immediateRender:false}},{a:.3f});")
+        return f'<div class="media {self.shape(s.get("image"))} in"><img src="{src}"></div>'
+
+    def s_clip(self, sid, s, a, b):
+        src = self.video(s.get("video"))
+        if not src:
+            return self.s_brand(sid, {}, a, b)
+        length = min(20, round(b - a, 2) - .02)
+        return (f'<div class="media {self.shape(s.get("video"))} in"><video id="{sid}v" src="{src}" data-start="{a:.2f}" data-duration="{length:.2f}" '
+                'data-track-index="2" muted playsinline></video></div>')
+
+    # ── tipos de escena: (sid, escena, a, b) -> html ──
+    def s_brand(self, sid, s, a, b):
+        self.pop(f"#{sid} .logo", a + .1, .5)
+        chips = [e(c, 18) for c in s.get("chips", [])][:3]
+        if chips:
+            self.pop(f"#{sid} .pill", a + (b - a) * .45, stagger=.18)
+        return self.logo("big") + '<div class="pills">' + "".join(f'<div class="pill">{c}</div>' for c in chips) + "</div>"
+
+    def s_desktop(self, sid, s, a, b):
+        src = self.img(s.get("image"))
+        if not src:
+            return self.s_brand(sid, {}, a, b)
+        W, Ht = 1020, 1040
+        keys = [(a, 640, 400, 1.3)]
+        focus = [f for f in s.get("focus", []) if isinstance(f, dict)][:3]
+        for i, f in enumerate(focus):
+            t = self.cue(f.get("at"), a, b, i + 1, len(focus) + 1)
+            keys.append((max(t - .1, keys[-1][0] + .1), min(1280, max(0, float(f.get("x", 640)))), min(800, max(0, float(f.get("y", 400)))), min(2.4, max(1.25, float(f.get("zoom", 1.8))))))
+
+        def cam(x, y, z):
+            tx = min(0, max(W - 1280 * z, W / 2 - x * z))
+            ty = min(0, max(Ht - 44 - 800 * z, (Ht - 44) / 2 - y * z))
+            return f"{{x:{tx:.1f},y:{ty:.1f},scale:{z:.3f}}}"
+
+        self.js.append(f"tl.set('#{sid} .cam',{cam(*keys[0][1:])},{a:.3f});")
+        for prev, k in zip(keys, keys[1:]):
+            self.js.append(f"tl.fromTo('#{sid} .cam',{cam(*prev[1:])},{{...{cam(*k[1:])},duration:.7,ease:'power3.inOut',immediateRender:false}},{k[0]:.3f});")
+        return f'<div class="win in"><div class="bar"><i></i><i></i><i></i></div><div class="view"><img class="cam" src="{src}"></div></div>'
+
+    def s_phone(self, sid, s, a, b):
+        srcs = [x for x in (self.img(n) for n in s.get("images", [])) if x][:2]
+        if not srcs:
+            return self.s_brand(sid, {}, a, b)
+        out = f'<div class="phone in"><img src="{srcs[0]}"></div>'
+        if len(srcs) > 1:
+            self.pop(f"#{sid} .p2", self.cue(s.get("swap_at"), a, b, 1, 2), .45)
+            out += f'<div class="phone p2"><img src="{srcs[1]}"></div>'
+        return out
+
+    def s_records(self, sid, s, a, b):
+        rows = [r for r in s.get("rows", []) if isinstance(r, list) and len(r) == 3][:4]
+        for i, _ in enumerate(rows):
+            self.pop(f"#{sid} .r{i}", self.cue(None, a, b - .8, i, len(rows)))
+        self.pop(f"#{sid} .node.end", self.cue(None, a, b, 3, 4))
+        return (f'<div class="node in">{e(s.get("root", ""), 26)}</div><div class="stem in"></div><div class="table">' +
+                "".join(f'<div class="row r{i}"><b>{e(r[0], 8)}</b><span>{e(r[1], 18)}</span><em>{e(r[2], 24)}</em></div>' for i, r in enumerate(rows)) +
+                f'</div><div class="stem in low"></div><div class="node end">{e(s.get("end", ""), 26)}</div>')
+
+    def s_steps(self, sid, s, a, b):
+        items = [x for x in s.get("items", []) if isinstance(x, dict)][:3]
+        out = []
+        for n, it in enumerate(items):
+            t = self.cue(it.get("at"), a, b, n, len(items))
+            out.append(f'<div class="step in" id="{sid}p{n}"><div class="dot">{n + 1}</div><div><b>{e(it.get("title", ""), 24)}</b><span>{e(it.get("text", ""), 32)}</span></div></div>')
+            self.js.append(f"tl.fromTo('#{sid}p{n}',{{borderColor:'#2a2c30',backgroundColor:'#161719'}},{{borderColor:'var(--accent)',backgroundColor:'var(--soft)',duration:.3,immediateRender:false}},{t:.3f});")
+        return '<div class="flow">' + "".join(out) + "</div>"
+
+    def s_chat(self, sid, s, a, b):
+        self.pop(f"#{sid} .me", a + .15)
+        self.pop(f"#{sid} .bot", a + (b - a) * .35)
+        self.pop(f"#{sid} .site", a + (b - a) * .55, .45)
+        return (f'<div class="chat"><div class="bubble me">{e(s.get("me", ""), 34)}</div><div class="bubble bot">{e(s.get("bot", ""), 34)}</div>'
+                f'<div class="site"><div class="bar"><i></i><i></i><i></i></div><div class="hero">{e(s.get("site", ""), 22)}</div><div class="cols"><u></u><u></u><u></u></div></div></div>')
+
+    def s_stack(self, sid, s, a, b):
+        items = [e(x, 12) for x in s.get("items", [])][:4]
+        self.pop(f"#{sid} .box", a + .2, .4, round(min(.3, (b - a) / 8), 2), -260)
+        colors = ["var(--accent)", "#7dd3fc", "#fcd34d", "#f9a8d4"]
+        return '<div class="stack">' + "".join(f'<div class="box" style="border-color:{colors[i]};color:{colors[i]}">{n}<small>{e(s.get("label", ""), 16)}</small></div>' for i, n in enumerate(items)) + "</div>"
+
+    def s_counter(self, sid, s, a, b):
+        vals = [e(v, 8) for v in s.get("values", [])][:8] or ["1"]
+        step = min(.17, (b - a - .4) / len(vals))
+        for n in range(len(vals)):
+            self.js.append(f"tl.set('#{sid}v{n}',{{opacity:1}},{a + .15 + n * step:.3f});")
+            if n:
+                self.js.append(f"tl.set('#{sid}v{n - 1}',{{opacity:0}},{a + .15 + n * step:.3f});")
+        self.pop(f"#{sid} .disk", a + .2, .3, .17, -90)
+        return ('<div class="counter in">' + "".join(f'<span id="{sid}v{n}">{v}</span>' for n, v in enumerate(vals)) +
+                '</div><div class="disks">' + '<div class="disk"></div>' * 6 + f'</div><div class="note in">{e(s.get("note", ""), 44)}</div>')
+
+    def s_network(self, sid, s, a, b):
+        apps = [x for x in s.get("apps", []) if isinstance(x, str)][:2]
+        people = [e(x, 6) for x in s.get("people", [])][:3]
+        self.pop(f"#{sid} .app", self.cue(s.get("apps_at"), a, b, 0, 3), stagger=.35)
+        self.pop(f"#{sid} .hub", self.cue(s.get("hub_at"), a, b, 1, 3))
+        self.pop(f"#{sid} .person", self.cue(s.get("people_at"), a, b, 2, 3), stagger=.15)
+        colors = ["#25d366", "#2aabee"]
+        pc = ["#f9a8d4", "#7dd3fc", "#fcd34d"]
+        return ('<div class="apps">' + "".join(f'<div class="app" style="background:{colors[i]}">{e(x, 10)}</div>' for i, x in enumerate(apps)) + "</div>"
+                '<svg class="wires in" viewBox="0 0 1080 560"><path d="M300 0 L540 190 L780 0 M540 190 L220 450 M540 190 L540 450 M540 190 L860 450" fill="none" stroke="#3a3d42" stroke-width="7" stroke-dasharray="16 14"/></svg>'
+                f'<div class="hub">{e(s.get("hub", ""), 14)}</div><div class="people">' + "".join(f'<div class="person" style="background:{pc[i]}">{n}</div>' for i, n in enumerate(people)) + "</div>")
+
+    def s_grow(self, sid, s, a, b):
+        when = self.cue(s.get("grow_at"), a, b, 1, 2)
+        self.js.append(f"tl.fromTo('#{sid} .one',{{scale:1,y:0}},{{scale:.55,y:-260,duration:.6,ease:'power3.inOut',immediateRender:false}},{when - .2:.3f});")
+        self.pop(f"#{sid} .part", when + .1, .35, .14)
+        return (f'<div class="one in"><div class="bar"><i></i><i></i><i></i></div><div class="hero">{e(s.get("from", ""), 20)}</div></div><div class="parts">' +
+                "".join(f'<div class="part">{e(t, 16)}</div>' for t in s.get("parts", [])[:6]) + "</div>")
+
+    def s_bars(self, sid, s, a, b):
+        items = [x for x in s.get("items", []) if isinstance(x, dict)][:3]
+        out = []
+        for n, it in enumerate(items):
+            t = self.cue(it.get("at"), a, b, n, len(items))
+            self.js.append(f"tl.fromTo('#{sid}k{n}',{{width:90}},{{width:{520 + 190 * n},duration:.6,ease:'back.out(1.4)',immediateRender:false}},{t:.3f});")
+            out.append(f'<div class="kbar in"><div id="{sid}k{n}" class="fill"></div><b>{e(it.get("label", ""), 18)}</b></div>')
+        return '<div class="bars">' + "".join(out) + "</div>"
+
+    def s_wall(self, sid, s, a, b):
+        srcs = [x for x in (self.img(n) for n in s.get("images", [])) if x][:8]
+        if not srcs:
+            return self.s_brand(sid, {}, a, b)
+        self.pop(f"#{sid} .tile", a, .3, .12)
+        self.js.append(f"tl.fromTo('#{sid} .wall',{{y:0}},{{y:-90,duration:{b - a:.2f},ease:'none',immediateRender:false}},{a:.3f});")
+        return '<div class="wall">' + "".join(f'<div class="tile"><img src="{x}"></div>' for x in srcs) + "</div>"
+
+    def s_end(self, sid, s, a, b):
+        self.pop(f"#{sid} .claim", a + .1, .45)
+        t = self.cue(s.get("cta_at"), a, b, 1, 2)
+        self.pop(f"#{sid} .ask", t, .4)
+        self.pop(f"#{sid} .url", t + .5)
+        mark = str(s.get("highlight", ""))
+        claim = e(s.get("claim", ""), 40)
+        if mark:
+            claim = claim.replace(e(mark, 20), f"<em>{e(mark, 20)}</em>")
+        return (self.logo("end in") + f'<div class="claim">{claim}</div>'
+                f'<div class="ask">{e(s.get("cta", ""), 22)}</div><div class="url">{e(self.brand.get("url", ""), 34)}</div>')
+
+    # ── subtítulos ──
+    def captions(self):
+        say = [norm(x) for x in str(self.brand.get("say", "")).split() if norm(x)]
+        toks, i = [], 0
+        while i < len(self.words):
+            w = self.words[i]
+            chunk = self.words[i:i + len(say)]
+            if say and len(chunk) == len(say) and [norm(x["w"]) for x in chunk] == say:
+                tail = re.sub(r"^[^.,;:?!]*", "", chunk[-1]["w"])
+                name = self.brand.get("name", "")
+                toks.append({"html": f'<span class="brand">{e(name, 14)}</span>{e(tail, 3)}', "text": name + tail, "s": w["s"], "e": chunk[-1]["e"]})
+                i += len(say)
+            else:
+                toks.append({"html": e(w["w"], 30), "text": w["w"], "s": w["s"], "e": w["e"]})
+                i += 1
+        groups, cur = [], []
+        for w in toks:
+            cur.append(w)
+            if w["text"][-1:] in ".,?!" or len(cur) == 3 or sum(len(x["text"]) for x in cur) >= 14:
+                groups.append(cur)
+                cur = []
+        if cur:
+            groups.append(cur)
+        out = []
+        for i, g in enumerate(groups):
+            out.append(f'<div class="cap" id="c{i}">' + "".join(f'<span class="w" id="w{i}_{j}">{w["html"]}</span>' for j, w in enumerate(g)) + "</div>")
+            a = max(0, g[0]["s"] + OFF - .05)
+            b = groups[i + 1][0]["s"] + OFF - .05 if i + 1 < len(groups) else g[-1]["e"] + OFF + .4
+            self.js.append(f"tl.set('#c{i}',{{opacity:1}},{a:.3f});tl.set('#c{i}',{{opacity:0}},{b:.3f});tl.fromTo('#c{i}',{{scale:.9}},{{scale:1,duration:.14,immediateRender:false}},{a:.3f});")
+            for j, w in enumerate(g):
+                self.js.append(f"tl.set('#w{i}_{j}',{{color:'#0b0c0d',backgroundColor:'var(--accent)'}},{w['s'] + OFF:.3f});")
+                if j < len(g) - 1:
+                    self.js.append(f"tl.set('#w{i}_{j}',{{color:'#fff',backgroundColor:'#1d1f22'}},{w['e'] + OFF:.3f});")
+        return out
+
+    def timeline(self):
+        """Inicio de cada escena: su frase si se encuentra en orden; si no, repartido."""
+        scenes = [s for s in self.spec.get("scenes", []) if isinstance(s, dict) and hasattr(self, "s_" + str(s.get("type")))][:30]
+        if not scenes:
+            raise SystemExit("El guion gráfico no tiene escenas válidas.")
+        starts, last = [0.0], 0.0
+        for s in scenes[1:]:
+            t = self.find(s.get("at"), last + .8)
+            if t is not None:
+                t = max(last + .8, round(t - .1, 2))
+                last = t
+            starts.append(t)
+        for i, t in enumerate(starts):
+            if t is None:
+                j = next((k for k in range(i, len(starts)) if starts[k] is not None), None)
+                end = starts[j] if j is not None else self.total
+                starts[i] = round(starts[i - 1] + (end - starts[i - 1]) / ((j if j is not None else len(starts)) - i + 1), 2)
+        return list(zip(scenes, starts, starts[1:] + [self.total + 1]))
+
+    def build(self):
+        tl = self.timeline()
+        for i, (s, a, b) in enumerate(tl):
+            sid = f"s{i}"
+            inner = getattr(self, "s_" + s["type"])(sid, s, a, min(b, self.total))
+            title = f'<div class="title in">{e(s["title"], 34)}</div>' if s.get("title") and s["type"] not in ("brand", "end") else ""
+            self.scenes.append(f'<div class="scene" id="{sid}">{title}{inner}</div>')
+            self.js.append(f"tl.set('#{sid}',{{opacity:1}},{a:.3f});tl.set('#{sid}',{{opacity:0}},{b:.3f});")
+            self.pop(f"#{sid} > .in", a, stagger=.08)
+            if i:
+                self.sfx.append(round(a, 2))
+            if s["type"] not in ("brand", "end"):
+                self.js.append(f"tl.set('.brandtag',{{opacity:1}},{a:.3f});")
+            else:
+                self.js.append(f"tl.set('.brandtag',{{opacity:0}},{a:.3f});")
+        return self.page(self.captions())
+
+    def tag(self):
+        f = self.spec.get("logo")
+        return f'<img src="assets/img/{e(f, 40)}">' if f else e(self.brand.get("name", ""), 14)
+
+    def page(self, caps):
+        accent = self.brand.get("accent", "#6ee7b7")
+        if not re.fullmatch(r"#[0-9a-fA-F]{6}", str(accent)):
+            accent = "#6ee7b7"
+        r, g, b = (int(accent[i:i + 2], 16) for i in (1, 3, 5))
+        soft = "#%02x%02x%02x" % (int(r * .17), int(g * .22), int(b * .2))
+        font = "Scream" if self.brand.get("font") == "scream" else "Urbanist"
+        faces = "".join(f"@font-face{{font-family:'Urbanist';font-weight:{w};font-display:block;src:url('assets/fonts/urbanist-{w}-latin{x}.woff2') format('woff2');unicode-range:{u}}}"
+                        for w in (300, 900) for x, u in (("", "U+0000-00FF,U+2000-206F,U+2191-2193,U+20AC"), ("-ext", "U+0100-02BA,U+1E00-1EFF")))
+        css = (ENGINE / "style.css").read_text()
+        return f'''<!doctype html><html lang="es"><head><meta charset="UTF-8" /><meta name="viewport" content="width=1080, height=1920" />
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script><style>
+{faces}
+:root{{--accent:{accent};--soft:{soft};--brandfont:'{font}'}}
+{css}</style></head><body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="{self.total}" data-width="1080" data-height="1920">
+<div class="brandtag">{self.tag()}</div>
+{"".join(self.scenes)}
+{"".join(caps)}
+<audio id="mezcla" src="assets/mezcla.mp3" data-start="0" data-duration="{self.total - .02:.2f}" data-track-index="1"></audio>
+</div><script>
+window.__timelines = window.__timelines || {{}};
+const tl = gsap.timeline({{paused:true}});
+{chr(10).join(self.js)}
+tl.set({{}},{{}},{self.total});
+window.__timelines['main'] = tl; tl.seek(0);
+</script></body></html>
+'''
+
+
+def mix(job, b):
+    """Voz + música atenuada + efecto en cada cambio de escena."""
+    total, music = b.total, b.spec.get("music")
+    fm = "aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo"
+    cmd = ["nice", "ffmpeg", "-v", "error", "-y", "-i", str(job / "assets/voz.mp3")]
+    for _ in b.sfx:
+        cmd += ["-i", str(ENGINE / "sfx/pop.mp3")]
+    f = f"[0:a]loudnorm=I=-15:TP=-1.5:LRA=11,{fm},adelay={int(OFF * 1000)}:all=1,apad=whole_dur={total}[voice];"
+    f += "".join(f"[{i + 1}:a]{fm},volume=-16dB,adelay={int(t * 1000)}:all=1[p{i}];" for i, t in enumerate(b.sfx))
+    base = "[voice]"
+    if music:
+        cmd += ["-stream_loop", "-1", "-i", music]
+        n = len(b.sfx) + 1
+        f += (f"[{n}:a]atrim=0:{total},{fm},volume=-18dB,afade=t=in:d=0.4,afade=t=out:st={total - 2.5:.2f}:d=2.5[m];"
+              "[voice]asplit=2[v][k];[m][k]sidechaincompress=threshold=0.02:ratio=6:attack=60:release=500[d];")
+        base = "[d][v]"
+    inputs = base + "".join(f"[p{i}]" for i in range(len(b.sfx)))
+    count = (2 if music else 1) + len(b.sfx)
+    f += f"{inputs}amix=inputs={count}:normalize=0:duration=longest,alimiter=limit=0.84:level=false"
+    subprocess.run(cmd + ["-filter_complex", f, "-t", str(total), "-b:a", "192k", str(job / "assets/mezcla.mp3")], check=True, timeout=300)
+
+
+def main():
+    job = pathlib.Path(sys.argv[1])
+    b = Build(json.loads((job / "spec.json").read_text()))
+    shutil.copytree(ENGINE / "fonts", job / "assets/fonts", dirs_exist_ok=True)
+    (job / "index.html").write_text(b.build())
+    mix(job, b)
+    (job / "meta.json").write_text('{"id":"video","name":"video"}')
+    print(json.dumps({"duration": b.total, "scenes": len(b.scenes)}))
+
+
+if __name__ == "__main__":
+    main()

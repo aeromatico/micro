@@ -34,3 +34,10 @@
 1.10.0:
     - "Ahora los personajes IA se eligen de tus avatares: nombre, foto, outfits y voz se traen solos y solo subes el video demo."
     - add_heygen_group.php
+1.11.0:
+    - "Nuevo: Videos IA. Crea videos verticales con voz, subtítulos y animaciones desde una plantilla o desde cero."
+    - create_ai_videos_tables.php
+    - seed_bolivia_host_preset.php
+1.12.0:
+    - "Videos IA queda abierto a todos; la cuenta se pide al generar."
+    - add_requester_type_to_ai_videos.php

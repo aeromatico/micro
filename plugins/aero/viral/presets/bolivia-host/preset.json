@@ -1,0 +1,400 @@
+{
+ "brand": {
+  "name": "HOST",
+  "say": "Bolivia Host",
+  "url": "boliviahost.com",
+  "accent": "#6ee7b7",
+  "font": "scream"
+ },
+ "voice_id": "7B7e1dWP7WCCRYfEDt1t",
+ "voice_name": "Max · locutor comercial",
+ "music": "This Is EDM short version.wav",
+ "instructions": "Video vertical de producto, fondo oscuro y ritmo ágil. Sin personaje. Intercala capturas de escritorio con zoom, una o dos de móvil y gráficos animados que expliquen la idea; cada captura poco tiempo y nunca dos escritorios seguidos. La marca se muestra siempre como HOST. Cierra con la frase de la marca, una pregunta y la dirección.",
+ "script": "Con el Dashboard de Bolivia Host, tienes el control completo de tus dominios y paneles, un editor DNS avanzado y una consola independiente para cada servicio.\n\nConecta tus repositorios Git, automatiza tus despliegues, desarrolla con inteligencia artificial y ejecuta tus propios contenedores.\n\nAlmacena terabytes de información y accede a diferentes modelos de IA.\n\nConsulta nuestra documentación o genera guías personalizadas en cuestión de segundos.\n\nConecta WhatsApp o Telegram, crea equipos de trabajo y colabora en tus proyectos desde una misma plataforma.\n\nDesde una simple página web hasta aplicaciones complejas, tienes la libertad de elegir cómo trabajar, desarrollar y escalar.\n\nY esto es solo una parte de todo lo que puedes hacer.\n\nMucho más que hosting. ¿Qué esperas?",
+ "images": {
+  "pc-inicio": {
+   "file": "pc-inicio.jpg",
+   "desc": "escritorio: panel de inicio"
+  },
+  "inicio": {
+   "file": "inicio.jpg",
+   "desc": "móvil: panel de inicio"
+  },
+  "pc-domains": {
+   "file": "pc-domains.jpg",
+   "desc": "escritorio: lista de dominios"
+  },
+  "domains": {
+   "file": "domains.jpg",
+   "desc": "móvil: lista de dominios"
+  },
+  "pc-dns": {
+   "file": "pc-dns.jpg",
+   "desc": "escritorio: editor DNS"
+  },
+  "dns": {
+   "file": "dns.jpg",
+   "desc": "móvil: editor DNS"
+  },
+  "pc-services": {
+   "file": "pc-services.jpg",
+   "desc": "escritorio: servicios"
+  },
+  "services": {
+   "file": "services.jpg",
+   "desc": "móvil: servicios"
+  },
+  "pc-consola": {
+   "file": "pc-consola.jpg",
+   "desc": "escritorio: consola de un servidor"
+  },
+  "consola": {
+   "file": "consola.jpg",
+   "desc": "móvil: consola de un servidor"
+  },
+  "pc-containers": {
+   "file": "pc-containers.jpg",
+   "desc": "escritorio: contenedores"
+  },
+  "containers": {
+   "file": "containers.jpg",
+   "desc": "móvil: contenedores"
+  },
+  "pc-builder": {
+   "file": "pc-builder.jpg",
+   "desc": "escritorio: constructor de sitios con IA"
+  },
+  "builder": {
+   "file": "builder.jpg",
+   "desc": "móvil: constructor de sitios con IA"
+  },
+  "pc-edge": {
+   "file": "pc-edge.jpg",
+   "desc": "escritorio: funciones edge"
+  },
+  "edge": {
+   "file": "edge.jpg",
+   "desc": "móvil: funciones edge"
+  },
+  "pc-buckets": {
+   "file": "pc-buckets.jpg",
+   "desc": "escritorio: almacenamiento"
+  },
+  "buckets": {
+   "file": "buckets.jpg",
+   "desc": "móvil: almacenamiento"
+  },
+  "pc-data": {
+   "file": "pc-data.jpg",
+   "desc": "escritorio: bases de datos"
+  },
+  "data": {
+   "file": "data.jpg",
+   "desc": "móvil: bases de datos"
+  },
+  "pc-ia": {
+   "file": "pc-ia.jpg",
+   "desc": "escritorio: IA"
+  },
+  "ia": {
+   "file": "ia.jpg",
+   "desc": "móvil: IA"
+  },
+  "pc-modelos": {
+   "file": "pc-modelos.jpg",
+   "desc": "escritorio: modelos de IA y claves de API"
+  },
+  "modelos": {
+   "file": "modelos.jpg",
+   "desc": "móvil: modelos de IA y claves de API"
+  },
+  "pc-guias": {
+   "file": "pc-guias.jpg",
+   "desc": "escritorio: guías"
+  },
+  "guias": {
+   "file": "guias.jpg",
+   "desc": "móvil: guías"
+  },
+  "pc-guiacont": {
+   "file": "pc-guiacont.jpg",
+   "desc": "escritorio: guía de contenedores"
+  },
+  "guiacont": {
+   "file": "guiacont.jpg",
+   "desc": "móvil: guía de contenedores"
+  },
+  "pc-mia": {
+   "file": "pc-mia.jpg",
+   "desc": "escritorio: asistente"
+  },
+  "mia": {
+   "file": "mia.jpg",
+   "desc": "móvil: asistente"
+  },
+  "pc-team": {
+   "file": "pc-team.jpg",
+   "desc": "escritorio: equipo de trabajo"
+  },
+  "team": {
+   "file": "team.jpg",
+   "desc": "móvil: equipo de trabajo"
+  },
+  "pc-hello": {
+   "file": "pc-hello.jpg",
+   "desc": "escritorio: bienvenida"
+  },
+  "hello": {
+   "file": "hello.jpg",
+   "desc": "móvil: bienvenida"
+  }
+ },
+ "storyboard": [
+  {
+   "type": "brand",
+   "chips": [
+    "Dominios",
+    "Servidores",
+    "Proyectos"
+   ]
+  },
+  {
+   "type": "desktop",
+   "at": "tienes el",
+   "title": "Control completo",
+   "image": "pc-inicio",
+   "focus": [
+    {
+     "at": "dominios",
+     "x": 470,
+     "y": 230,
+     "zoom": 2.1
+    },
+    {
+     "at": "paneles",
+     "x": 900,
+     "y": 230,
+     "zoom": 2.1
+    }
+   ]
+  },
+  {
+   "type": "records",
+   "at": "un editor",
+   "title": "Editor DNS avanzado",
+   "root": "tuempresa.com",
+   "end": "Tu servidor",
+   "rows": [
+    [
+     "A",
+     "tuempresa.com",
+     "203.0.113.10"
+    ],
+    [
+     "CNAME",
+     "www",
+     "tuempresa.com"
+    ],
+    [
+     "MX",
+     "correo",
+     "mail.tuempresa.com"
+    ],
+    [
+     "TXT",
+     "spf",
+     "v=spf1 …"
+    ]
+   ]
+  },
+  {
+   "type": "desktop",
+   "at": "consola",
+   "title": "Una consola por servicio",
+   "image": "pc-consola",
+   "focus": [
+    {
+     "at": "independiente",
+     "x": 1080,
+     "y": 400,
+     "zoom": 2.1
+    }
+   ]
+  },
+  {
+   "type": "steps",
+   "at": "Conecta tus",
+   "title": "Git → publicado",
+   "items": [
+    {
+     "at": "repositorios",
+     "title": "Tu repositorio",
+     "text": "git push"
+    },
+    {
+     "at": "automatiza",
+     "title": "Build automático",
+     "text": "se construye solo"
+    },
+    {
+     "at": "despliegues",
+     "title": "Publicado",
+     "text": "https://tu-app"
+    }
+   ]
+  },
+  {
+   "type": "chat",
+   "at": "desarrolla",
+   "title": "Desarrolla con IA",
+   "me": "Crea el sitio de mi cafetería ☕",
+   "bot": "Listo. Publico tu sitio…",
+   "site": "Cafetería Demo"
+  },
+  {
+   "type": "stack",
+   "at": "ejecuta",
+   "title": "Tus propios contenedores",
+   "label": "contenedor",
+   "items": [
+    "API",
+    "Bot",
+    "Web",
+    "Worker"
+   ]
+  },
+  {
+   "type": "counter",
+   "at": "Almacena",
+   "title": "Almacena a lo grande",
+   "values": [
+    "1 GB",
+    "50 GB",
+    "200 GB",
+    "800 GB",
+    "1 TB",
+    "3 TB",
+    "8 TB"
+   ],
+   "note": "Almacenamiento compatible con S3"
+  },
+  {
+   "type": "desktop",
+   "at": "accede",
+   "title": "Modelos de IA",
+   "image": "pc-modelos",
+   "focus": [
+    {
+     "at": "diferentes",
+     "x": 500,
+     "y": 250,
+     "zoom": 1.8
+    },
+    {
+     "at": "IA",
+     "x": 640,
+     "y": 560,
+     "zoom": 1.55
+    }
+   ]
+  },
+  {
+   "type": "phone",
+   "at": "Consulta",
+   "title": "Guías en segundos",
+   "images": [
+    "guiacont",
+    "guias"
+   ],
+   "swap_at": "genera"
+  },
+  {
+   "type": "network",
+   "at": "Conecta WhatsApp",
+   "title": "Trabaja en equipo",
+   "apps": [
+    "WhatsApp",
+    "Telegram"
+   ],
+   "apps_at": "WhatsApp",
+   "hub": "Tu equipo",
+   "hub_at": "crea",
+   "people": [
+    "Ana",
+    "Luis",
+    "Sofi"
+   ],
+   "people_at": "equipos"
+  },
+  {
+   "type": "desktop",
+   "at": "colabora",
+   "title": "Una sola plataforma",
+   "image": "pc-team",
+   "focus": [
+    {
+     "x": 560,
+     "y": 470,
+     "zoom": 1.8
+    }
+   ]
+  },
+  {
+   "type": "grow",
+   "at": "Desde una",
+   "title": "De lo simple a lo complejo",
+   "grow_at": "aplicaciones",
+   "parts": [
+    "API",
+    "Base de datos",
+    "Contenedores",
+    "Almacenamiento",
+    "IA",
+    "Dominios"
+   ],
+   "from": "Tu página web"
+  },
+  {
+   "type": "bars",
+   "at": "tienes la",
+   "title": "Tú eliges cómo",
+   "items": [
+    {
+     "at": "trabajar",
+     "label": "Trabajar"
+    },
+    {
+     "at": "desarrollar",
+     "label": "Desarrollar"
+    },
+    {
+     "at": "escalar",
+     "label": "Escalar"
+    }
+   ]
+  },
+  {
+   "type": "wall",
+   "at": "Y esto",
+   "title": "Y mucho más",
+   "images": [
+    "pc-inicio",
+    "pc-dns",
+    "pc-consola",
+    "pc-guias",
+    "pc-modelos",
+    "pc-team",
+    "pc-buckets",
+    "pc-containers"
+   ]
+  },
+  {
+   "type": "end",
+   "at": "Mucho más",
+   "claim": "Mucho más que hosting",
+   "highlight": "hosting",
+   "cta": "¿Qué esperas?",
+   "cta_at": "Qué"
+  }
+ ]
+}

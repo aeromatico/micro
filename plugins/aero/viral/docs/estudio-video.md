@@ -102,3 +102,17 @@ cola propia, borrar temporales y guardar finales en S3 (`ViralStorage`).
 4. Viral: llaves, proveedores, catálogo, pedidos, cola, créditos, pantalla.
 5. Conectar DeepSeek V4 Flash y probar el mismo contrato.
 6. Retirar Aero.Producer.
+
+## Implementado (2026-12-28): Videos IA
+
+- Página `/videos-ia` del tema viral (solo permiso `aero.viral.superadmin`, sin créditos todavía).
+  `/videos` no sirve: es una carpeta del proyecto.
+- Flujo: pedido → `aero_viral_ai_videos` → `viral:render-videos` (cron cada minuto, de uno en uno)
+  → voz ElevenLabs con tiempos → guion gráfico JSON (DeepSeek V4 Flash) → `engine/engine.py` → HyperFrames.
+- Plantillas en `aero_viral_video_presets`; las de fábrica en `presets/{slug}/`. Una plantilla guarda
+  marca, voz, música, indicaciones, guion y el guion gráfico aprobado (se reutiliza si no cambia el texto).
+- Pendiente: créditos y cuentas, acceso de usuarios, API, administrar/borrar plantillas,
+  sacar la llave de ElevenLabs de Aero.Producer antes de eliminarlo.
+- Decidido 2026-12-28: sin videos gratis (solo créditos) y panel propio simplificado.
+- Recursos: imágenes y videos (escenas `photo` y `clip`), logo y audio propio. Límite 45 MB por envío
+  (PHP y nginx admiten 50). Música por API: Jamendo solo es gratis para uso no comercial.

@@ -1,0 +1,62 @@
+<?php namespace Aero\Viral\Tests;
+
+use Aero\Viral\Classes\Video\Storyboard;
+use Aero\Viral\Classes\Video\VideoFactory;
+use Aero\Viral\Classes\Video\VideoPresets;
+use Illuminate\Support\Facades\File;
+use October\Rain\Exception\ApplicationException;
+use PluginTestCase;
+
+class AiVideoTest extends PluginTestCase
+{
+    protected array $made = [];
+
+    public function tearDown(): void
+    {
+        foreach ($this->made as $video) {
+            File::deleteDirectory(VideoFactory::workPath($video));
+        }
+        parent::tearDown();
+    }
+
+    protected function input(array $extra = []): array
+    {
+        $preset = \Aero\Viral\Models\VideoPreset::firstOrFail();
+        $c = $preset->config;
+
+        return $extra + [
+            'preset' => $preset->id, 'script' => $c['script'], 'brand_name' => 'HOST', 'brand_say' => 'Bolivia Host',
+            'voice' => $c['voice_id'], 'music' => '../../.env', 'instructions' => $c['instructions'],
+        ];
+    }
+
+    public function testApprovedStoryboardIsReusedOnlyWithTheSameScript(): void
+    {
+        $this->made[] = $same = VideoFactory::request(1, $this->input());
+        $this->made[] = $other = VideoFactory::request(1, $this->input(['script' => 'Un guion completamente distinto al de la plantilla.']));
+
+        $this->assertNotEmpty($same->config['storyboard']);
+        $this->assertSame('scream', $same->config['brand']['font']);
+        $this->assertNull($same->config['music'], 'Solo pistas de la lista.');
+        $this->assertNull($other->config['storyboard']);
+    }
+
+    public function testRejectsBadInput(): void
+    {
+        $this->expectException(ApplicationException::class);
+        VideoFactory::request(1, $this->input(['voice' => '../x']));
+    }
+
+    public function testWordsAndStoryboardParsing(): void
+    {
+        $words = VideoFactory::words([
+            'characters' => ['H', 'i', ' ', 'y', 'o'],
+            'character_start_times_seconds' => [0, .1, .2, .3, .4],
+            'character_end_times_seconds' => [.1, .2, .3, .4, .5],
+        ]);
+        $this->assertSame(['Hi', 'yo'], array_column($words, 'w'));
+
+        $scenes = Storyboard::parse('```json {"scenes":[{"type":"brand"},{"type":"inventada"},{"type":"end"}]} ```');
+        $this->assertSame(['brand', 'end'], array_column($scenes, 'type'));
+    }
+}
