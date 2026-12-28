@@ -22,7 +22,7 @@ class Office extends Controller
         BackendMenu::setContext('Aero.Workspaces', 'workspaces', 'office');
         $this->pageTitle = 'Oficina de agentes';
         $this->addCss('/plugins/aero/workspaces/assets/css/office.css?v=8');
-        $this->addJs('/plugins/aero/workspaces/assets/js/office.js?v=12');
+        $this->addJs('/plugins/aero/workspaces/assets/js/office.js?v=14');
     }
 
     public function index(): void

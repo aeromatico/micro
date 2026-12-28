@@ -37,7 +37,7 @@ window.WsMarketInit = function () {
     return (cache[key] = c.toDataURL());
   }
   function avatar(idx, size, lead) {
-    if (lead) return '<span class="avimg" style="display:grid;place-items:center;width:' + size + 'px;height:' + size + 'px;border-radius:50%;background:linear-gradient(135deg,#ec4899,#8b5cf6);color:#fff;font:600 ' + Math.round(size * .47) + 'px/1 system-ui,sans-serif">M</span>';
+    if (lead) return '<span class="avimg" style="display:grid;place-items:center;width:' + size + 'px;height:' + size + 'px;border-radius:50%;background:linear-gradient(135deg,#ec4899,#8b5cf6);color:#fff"><svg style="width:' + Math.round(size * .62) + 'px;height:' + Math.round(size * .62) + 'px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg></span>';
     return '<span class="avimg" style="display:block;width:' + size + 'px;height:' + size + 'px;image-rendering:pixelated;background:url(' + WS.avatars + ') no-repeat;background-size:' + (12 * size) + 'px ' + size + 'px;background-position:' + (-idx * size) + 'px 0"></span>';
   }
   function radar(caps) {
