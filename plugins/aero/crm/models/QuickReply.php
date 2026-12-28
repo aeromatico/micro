@@ -33,6 +33,7 @@ class QuickReply extends Model
 
     public $customMessages = [
         'shortcut.regex' => 'El atajo solo admite minúsculas, números, guion y guion bajo (sin "/" ni espacios).',
+        'shortcut.unique' => 'Ya tienes otra respuesta con ese atajo (puede estar en otra línea). Usa uno distinto.',
     ];
 
     public $attributes = ['is_active' => true, 'area' => 'general', 'kind' => 'text', 'sort_order' => 10, 'uses_count' => 0];
