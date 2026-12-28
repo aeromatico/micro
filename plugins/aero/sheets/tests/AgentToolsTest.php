@@ -363,4 +363,25 @@ class AgentToolsTest extends PluginTestCase
         $announced = array_merge(...array_filter((array) \Event::fire('aero.workspaces.registerAgentTools'), 'is_array'));
         $this->assertArrayHasKey('sheets_context', $announced);
     }
+
+    /** Un esquema vacío viaja como `[]` y el proveedor de IA rechaza el turno entero (HTTP 400). */
+    public function testLosEsquemasDeLasHerramientasSonValidos(): void
+    {
+        $walk = function (array $schema, string $path) use (&$walk) {
+            $this->assertNotSame([], $schema, "{$path}: esquema vacío");
+
+            if (($schema['type'] ?? '') === 'array') {
+                $this->assertArrayHasKey('items', $schema, "{$path}: lista sin items");
+                $walk($schema['items'], "{$path}.items");
+            }
+
+            foreach ((array) ($schema['properties'] ?? []) as $name => $property) {
+                $walk($property, "{$path}.{$name}");
+            }
+        };
+
+        foreach (AgentTools::tools() as $name => $tool) {
+            $walk($tool['parameters'], $name);
+        }
+    }
 }

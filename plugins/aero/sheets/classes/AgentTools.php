@@ -72,14 +72,14 @@ class AgentTools
             'sheets_write' => $tool(
                 'Escribe/corrige celdas de una hoja. `edits` = lista de {at: celda inicial («B7»), values: matriz 2D o un valor suelto}. Sin confirm:true devuelve el antes→después de cada celda y NO escribe. Guarda el «antes» y se puede deshacer con sheets_undo. Valores en texto plano; las fórmulas solo con allow_formulas:true.',
                 $sheet + [
-                    'edits' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['at' => ['type' => 'string'], 'values' => []], 'required' => ['at', 'values']], 'description' => 'Hasta ' . static::MAX_EDITS . ' ediciones, ' . static::MAX_WRITE_CELLS . ' celdas en total.'],
+                    'edits' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['at' => ['type' => 'string'], 'values' => ['description' => 'Un valor suelto o una matriz 2D: [[a, b], [c, d]].']], 'required' => ['at', 'values']], 'description' => 'Hasta ' . static::MAX_EDITS . ' ediciones, ' . static::MAX_WRITE_CELLS . ' celdas en total.'],
                     'allow_formulas' => ['type' => 'boolean', 'description' => 'true solo si la persona pidió fórmulas. Se bloquean IMPORT*, IMAGE y HYPERLINK.'],
                 ] + $plan + $confirm,
                 ['spreadsheet', 'tab', 'edits', 'agreed_plan'], 'write'
             ),
             'sheets_append' => $tool(
                 'Agrega filas al final de los datos de una pestaña. Sin confirm:true muestra lo que agregaría. Se puede deshacer con sheets_undo.',
-                $sheet + ['rows' => ['type' => 'array', 'items' => ['type' => 'array'], 'description' => 'Filas nuevas: [[valor, valor…], …].']] + $plan + $confirm,
+                $sheet + ['rows' => ['type' => 'array', 'items' => ['type' => 'array', 'items' => ['description' => 'Texto o número de la celda.']], 'description' => 'Filas nuevas: [[valor, valor…], …].']] + $plan + $confirm,
                 ['spreadsheet', 'tab', 'rows', 'agreed_plan'], 'append'
             ),
             'sheets_create' => $tool(
