@@ -1,0 +1,1 @@
+<button type="button" class="btn btn-default oc-icon-picture-o" onclick="var field = document.querySelector('.field-fileupload input[name$=\'[photo]\']'); var upload = field && field.closest('.field-fileupload').querySelector('.toolbar-upload-button'); if (upload) upload.click();">Elegir o cambiar foto de perfil</button>

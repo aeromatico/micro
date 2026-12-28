@@ -7,8 +7,7 @@ use ValidationException;
 
 /**
  * Personaje IA (no es una persona: sin usuario, KYC ni tarifa). Solo plataforma.
- * Es un avatar de HeyGen elegido para mostrarse: aquí solo se guarda cuál, su
- * video demo y si está activo. `name` es una copia para listar y buscar.
+ * Es un avatar de HeyGen con datos de presentación editables en el panel.
  */
 class Character extends Model
 {
@@ -16,15 +15,17 @@ class Character extends Model
 
     public $table = 'aero_viral_characters';
 
-    public $fillable = ['heygen_group_id', 'is_active'];
+    public $fillable = ['heygen_group_id', 'is_active', 'name', 'description'];
 
     public $rules = [
         'heygen_group_id' => 'required|unique:aero_viral_characters',
+        'name' => 'nullable|max:120',
     ];
 
     public $attributeNames = ['heygen_group_id' => 'avatar'];
 
     public $attachOne = [
+        'photo' => [\System\Models\File::class, 'delete' => true],
         'demo_video' => [\System\Models\File::class, 'delete' => true],
     ];
 
@@ -68,7 +69,9 @@ class Character extends Model
         if (!$avatar) {
             throw new ValidationException(['heygen_group_id' => 'No se pudo leer ese avatar en HeyGen. Inténtalo de nuevo.']);
         }
-        $this->name = mb_substr((string) ($avatar['name'] ?? $this->heygen_group_id), 0, 120);
+        if (!$this->name) {
+            $this->name = mb_substr((string) ($avatar['name'] ?? $this->heygen_group_id), 0, 120);
+        }
     }
 
     public function getPreviewImageAttribute(): ?string

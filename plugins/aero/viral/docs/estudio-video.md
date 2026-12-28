@@ -1,4 +1,4 @@
-# Estudio de video en Aero.Viral — diseño (2026-12-28, propuesta sin implementar)
+# Estudio de video en Aero.Viral — diseño (2026-12-28, sin implementar)
 
 ## Objetivo
 Elegir un estilo, escribir un prompt y recibir un video vertical con la calidad del video de
@@ -73,10 +73,23 @@ La voz siempre sale de ElevenLabs, también cuando HeyGen anima al presentador.
 
 Saldo API de HeyGen hoy: **US$3,86** (1 o 2 videos de presentador completos).
 
-## Créditos
-Reutilizar `Aero\Credits` (reserva al pedir, reembolso si falla). Aero.Credits cobra **por tenant** y
-Viral hoy no tiene tenants (usuarios RainLab): hay que decidir quién es el cliente.
-Precio por estilo y por duración, en el catálogo.
+## Cuentas, créditos e interfaz (decidido el 2026-12-28)
+Un plugin, una API, una interfaz y una billetera; solo cambia cómo se identifica la persona.
+
+    Panel (usuario backend) ─┐
+                             ├─► cuenta = tenant ─► API Viral ─► créditos y videos
+    viral.com.bo (RainLab) ──┘
+
+- El cliente del panel usa su tenant. El usuario web recibe en su primer uso un tenant ligero
+  (sin sitio, dominio ni plan), marcado como "viral", enlazado en una tabla propia `aero_viral_accounts`.
+- NO usar `aero_sites_tenant_users`: `addUser`, `isAccessibleBy` y `accessibleFor` guardan ahí ids de
+  usuario backend, y la relación `Tenant::users` y la pestaña de RainLab guardan ids de usuario web
+  (riesgo de cruce de accesos; corregir aparte).
+- Los tenants ligeros deben excluirse de listas, renovaciones y avisos de sitios. Revisar antes de crearlos.
+- La interfaz vive en el plugin: el tema viral la monta en viral.com.bo y el panel la muestra en un
+  iframe servido desde su mismo dominio (usa la sesión ya abierta).
+- La API resuelve el tenant desde la sesión; el cliente nunca envía `tenant_id`.
+- Cobro con `Aero\Credits` (reserva al pedir, reembolso si falla). Precio por estilo y duración.
 
 ## Servidor
 6 núcleos, 11 GB RAM, ~11 GB de disco libres (90 % usado), es producción: un render a la vez, `nice`,

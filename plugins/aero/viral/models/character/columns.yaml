@@ -8,3 +8,8 @@ columns:
     name: {label: Nombre, searchable: true}
     is_active: {label: En el sitio, type: switch}
     created_at: {label: Creado, type: datetime}
+    edit_action:
+        label: Acciones
+        type: partial
+        path: ~/plugins/aero/viral/models/character/_col_edit.php
+        sortable: false

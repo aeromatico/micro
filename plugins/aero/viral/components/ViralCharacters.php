@@ -80,7 +80,7 @@ class ViralCharacters extends ComponentBase
     {
         $looks = VideoStudio::looks();
 
-        return Character::active()->whereNotNull('heygen_group_id')->with('demo_video')->inRandomOrder()->get()
+        return Character::active()->whereNotNull('heygen_group_id')->with(['demo_video', 'photo'])->inRandomOrder()->get()
             ->map(function (Character $c) use ($looks) {
                 $avatar = VideoStudio::avatar($c->heygen_group_id);
                 $own = array_map(static fn ($look) => [
@@ -92,8 +92,9 @@ class ViralCharacters extends ComponentBase
 
                 return !$avatar || !$own ? null : [
                     'id' => $c->id,
-                    'name' => $avatar['name'] ?? $c->name,
-                    'photo' => self::remoteImage($avatar['preview_image_url'] ?? null) ?: $own[0]['image'],
+                    'name' => $c->name ?: ($avatar['name'] ?? ''),
+                    'description' => (string) $c->description,
+                    'photo' => self::local($c->photo?->getThumb(640, 800, ['mode' => 'crop'])) ?: (self::remoteImage($avatar['preview_image_url'] ?? null) ?: $own[0]['image']),
                     'looks' => $own,
                     'video' => self::local($c->demo_video?->getPath()),
                 ];

@@ -3,18 +3,37 @@ fields:
         label: Avatar de HeyGen
         type: dropdown
         emptyOption: — Elige un avatar —
-        comment: Su nombre, foto, outfits y voz salen de HeyGen. Requiere la llave en Productor → Llaves de proveedores.
+        comment: Cambia aquí el avatar para usar otro conjunto de looks. Para modificar los looks individuales, hazlo en HeyGen. Requiere la llave en Productor → Llaves de proveedores.
         span: left
     is_active:
         label: Mostrar en el sitio
         type: switch
         default: true
         span: right
-    _preview:
+    photo:
+        label: Foto de perfil
+        type: fileupload
+        mode: image
+        fileTypes: jpg,jpeg,png,webp
+        imageWidth: 220
+        imageHeight: 275
+        useCaption: false
+        comment: Elige una imagen de tu dispositivo y luego pulsa Guardar. Si no eliges una, se usa la foto de HeyGen.
+        span: full
+    _choose_photo:
         type: partial
-        path: ~/plugins/aero/viral/models/character/_field_preview.php
-        dependsOn: heygen_group_id
-        span: left
+        path: ~/plugins/aero/viral/models/character/_choose_photo.php
+        span: full
+    name:
+        label: Nombre
+        type: text
+        comment: Si se deja vacío al crear, se usa el nombre de HeyGen.
+        span: right
+    description:
+        label: Descripción
+        type: textarea
+        size: small
+        span: full
     demo_video:
         label: Video demo
         type: fileupload
