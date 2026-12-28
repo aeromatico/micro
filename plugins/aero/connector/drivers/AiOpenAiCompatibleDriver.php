@@ -67,6 +67,12 @@ class AiOpenAiCompatibleDriver implements ConnectorDriver
             'max_tokens' => $payload['max_tokens'] ?? $config['max_tokens'] ?? 4096,
         ];
 
+        // Los modelos recientes de OpenAI (GPT-5.x) rechazan «max_tokens»: quien los pida usa este.
+        if (!empty($payload['max_completion_tokens'])) {
+            unset($body['max_tokens']);
+            $body['max_completion_tokens'] = (int) $payload['max_completion_tokens'];
+        }
+
         if (!empty($payload['tools'])) {
             $body['tools'] = $payload['tools'];
             $body['tool_choice'] = $payload['tool_choice'] ?? 'auto';
