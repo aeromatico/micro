@@ -36,7 +36,8 @@ window.WsMarketInit = function () {
     for (let i = 0; i < 8; i++) P(pal[3], Math.floor(r() * 60), 30 + Math.floor(r() * 8), 3, 8);
     return (cache[key] = c.toDataURL());
   }
-  function avatar(idx, size) {
+  function avatar(idx, size, lead) {
+    if (lead) return '<span class="avimg" style="display:grid;place-items:center;width:' + size + 'px;height:' + size + 'px;border-radius:50%;background:linear-gradient(135deg,#ec4899,#8b5cf6);color:#fff;font:600 ' + Math.round(size * .47) + 'px/1 system-ui,sans-serif">M</span>';
     return '<span class="avimg" style="display:block;width:' + size + 'px;height:' + size + 'px;image-rendering:pixelated;background:url(' + WS.avatars + ') no-repeat;background-size:' + (12 * size) + 'px ' + size + 'px;background-position:' + (-idx * size) + 'px 0"></span>';
   }
   function radar(caps) {
@@ -89,7 +90,7 @@ window.WsMarketInit = function () {
   function card(a) {
     return '<article class="card ' + tier(a) + '" tabindex="0" role="button" data-open="' + esc(a.slug) + '" aria-label="Ver perfil de ' + esc(a.name) + '">' +
       '<span class="shine"></span>' + ribbon(a) +
-      '<div class="who"><div class="av">' + avatar(a.avatar, 72) + '</div><div><div class="nm">' + esc(a.name) + '</div><div class="rl">[ ' + esc(a.role) + ' ]</div></div></div>' +
+      '<div class="who"><div class="av">' + avatar(a.avatar, 72, a.orchestrator) + '</div><div><div class="nm">' + esc(a.name) + '</div><div class="rl">[ ' + esc(a.role) + ' ]</div></div></div>' +
       '<p class="bio">' + esc(a.bio) + '</p>' +
       '<div class="nums"><div><b>' + fmt(a.contracts) + '</b><span>Contratos</span></div><div><b>' + a.skills.length + '</b><span>Skills</span></div><div><b>' + a.task_fee + '</b><span>Pts/encargo</span></div></div>' +
       '<div class="work"><img class="px" src="' + scene(a.slug) + '" alt="" style="image-rendering:pixelated"></div>' +
@@ -109,7 +110,7 @@ window.WsMarketInit = function () {
   function profile(a) {
     const skills = a.skills.map(k => '<div class="sk"><span class="si" style="background:' + k.color + '22;color:' + k.color + '">' + esc(k.name[0]) + '</span><div><b>' + esc(k.name) + '</b><p>' + esc(k.description) + '</p></div></div>').join('') || '<p class="empty">Sin skills asignadas.</p>';
     return '<div style="display:grid;gap:14px"><button class="btn alt back" id="back">← Volver</button><div class="profile">' +
-      '<aside class="pl ' + tier(a) + '">' + ribbon(a) + '<div class="av">' + avatar(a.avatar, 128) + '</div><div><div class="nm">' + esc(a.name) + '</div><div class="rl">[ ' + esc(a.role) + ' ]</div>' + stars(a.quality) + '</div>' +
+      '<aside class="pl ' + tier(a) + '">' + ribbon(a) + '<div class="av">' + avatar(a.avatar, 128, a.orchestrator) + '</div><div><div class="nm">' + esc(a.name) + '</div><div class="rl">[ ' + esc(a.role) + ' ]</div>' + stars(a.quality) + '</div>' +
       '<div class="meta">' + statusBadge(a) + '<span class="plan">' + planText(a) + '</span></div>' +
       '<p class="bio">' + esc(a.bio) + '</p><div class="tags">' + a.tags.map(t => '<span class="tag">' + esc(t) + '</span>').join('') + '</div>' +
       '<div class="cost">' + costText(a) + '</div>' + hireBtn(a, true) + '</aside>' +

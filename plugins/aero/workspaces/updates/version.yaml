@@ -126,3 +126,11 @@
 1.28.0:
     - "Ahora puedes abrir conversaciones nuevas con tus agentes y volver a las anteriores."
     - create_sessions_table.php
+
+1.29.0:
+    - "Ahora Iván puede crear la portada de tu sitio con IA desde el chat: te dice el costo y espera tu aprobación."
+    - teach_landing_generation.php
+
+1.30.0:
+    - "Ahora Mia responde cómo usar Market con la documentación y las guías oficiales, y puede avisar al equipo si algo falla."
+    - teach_mia_help.php

@@ -8,7 +8,7 @@
 class LandingTools
 {
     public const CATEGORY = 'web_builder';
-    public const NAMES = ['site_landing_status', 'site_landing_search', 'site_landing_read', 'site_landing_update', 'site_landing_publish'];
+    public const NAMES = ['site_landing_status', 'site_landing_search', 'site_landing_read', 'site_landing_update', 'site_landing_publish', 'site_landing_generate'];
     protected const TEXT = ['html', 'htm', 'css', 'js', 'svg', 'json', 'txt'];
     protected const CHUNK = 11000;
     protected const DRAFT = 'Edición del agente';
@@ -39,7 +39,87 @@ class LandingTools
             'site_landing_publish' => $tool('Publica una versión como portada. Sin confirm:true solo muestra qué pasaría; envía true únicamente tras el «sí» explícito.', [
                 'version_id' => ['type' => 'integer'], 'confirm' => ['type' => 'boolean'],
             ], ['version_id'], 'publish'),
+            'site_landing_generate' => $tool('Crea una portada NUEVA con IA (tarda minutos, en segundo plano; queda como borrador). Sin confirm:true solo devuelve costo y disponibilidad de cada modo; envía true únicamente tras el «sí» explícito a ese modo y costo.', [
+                'about'   => ['type' => 'string', 'description' => 'Qué hace el negocio y qué lo distingue (20 a 1500 caracteres), con lo que dijo la persona.'],
+                'facts'   => ['type' => 'string', 'description' => 'Precios, horario, dirección y contacto reales. Sin él se usan los datos de contacto del sitio.'],
+                'style'   => ['type' => 'string', 'description' => 'Estilo que le gusta (opcional).'],
+                'goal'    => ['type' => 'string', 'enum' => array_keys(\Aero\Sites\Classes\Releases\LandingArea::GOALS), 'description' => 'Qué debe hacer el visitante.'],
+                'mode'    => ['type' => 'string', 'enum' => array_keys(\Aero\Sites\Classes\Releases\LandingArea::MODES)],
+                'confirm' => ['type' => 'boolean'],
+            ], ['about', 'goal', 'mode'], 'generate'),
         ];
+    }
+
+    public static function generate(array $args, int $tenantId, array $context = []): array
+    {
+        $area = \Aero\Sites\Classes\Releases\LandingArea::class;
+        $tenant = class_exists($area) ? \Aero\Sites\Models\Tenant::find($tenantId) : null;
+        if (!$tenant) {
+            return ['error' => 'No se pudo determinar el cliente.'];
+        }
+
+        $brief = [];
+        foreach (['about' => 1500, 'facts' => 2500, 'style' => 300] as $key => $max) {
+            $brief[$key] = trim((string) ($args[$key] ?? ''));
+            if (mb_strlen($brief[$key]) > $max) {
+                return ['error' => "`{$key}` admite hasta {$max} caracteres."];
+            }
+        }
+        if (mb_strlen($brief['about']) < 20) {
+            return ['error' => 'Falta contar qué hace el negocio (al menos una o dos frases).'];
+        }
+        $goal = (string) ($args['goal'] ?? '');
+        $mode = (string) ($args['mode'] ?? '');
+        if (!isset($area::GOALS[$goal], $area::MODES[$mode])) {
+            return ['error' => 'Objetivo o modo no válido.'];
+        }
+        if (!Runs::available($area::MODES[$mode]['model'])) {
+            $others = array_keys(array_filter($area::MODES, fn ($m) => Runs::available($m['model'])));
+
+            return ['error' => $others ? 'Ese modo no está disponible ahora. Disponible: ' . implode(', ', $others) . '.' : 'La creación con IA no está disponible en este momento.'];
+        }
+
+        $free = $area::MODES[$mode]['free'] ? Runs::freeLeft($tenantId, $area::KEY) : 0;
+        if (($args['confirm'] ?? false) !== true) {
+            return [
+                'started' => false,
+                'mode'    => $area::MODES[$mode]['label'],
+                'cost'    => $free > 0 ? "gratis (le quedan {$free})" : ($area::cost($mode) ?? 'se cobra en créditos'),
+                'note'    => 'Di el modo y el costo, y espera el «sí» antes de llamar con confirm:true. Las fotos y el logo solo se pueden subir desde el panel (Mi sitio → Diseño de portada).',
+            ];
+        }
+
+        try {
+            Runs::enqueue($tenantId, $area::KEY, [
+                'name'   => $tenant->name,
+                'facts'  => $brief['facts'] !== '' ? $brief['facts'] : $area::facts($tenantId),
+                'goal'   => $goal,
+                'mode'   => $mode,
+                'photos' => null,
+            ] + $brief, $context['user_id'] ?? null);
+        }
+        catch (\October\Rain\Exception\ApplicationException $e) {
+            return ['error' => $e->getMessage()];
+        }
+
+        return ['started' => true, 'note' => ($mode === 'turbo' ? 'Tarda unos 5 minutos.' : 'Tarda unos 20 minutos.')
+            . ' No esperes: avisa que puede preguntarte luego y que aparecerá en Mi sitio → Diseño de portada.'];
+    }
+
+    /** Estado del último pedido de portada con IA del cliente. */
+    protected static function lastRun(int $tenantId): ?array
+    {
+        if (!class_exists(\Aero\Sites\Classes\Releases\LandingArea::class) || !\Schema::hasTable('aero_workspaces_runs')) {
+            return null;
+        }
+
+        $run = \Aero\Workspaces\Models\Run::where('tenant_id', $tenantId)->where('area', \Aero\Sites\Classes\Releases\LandingArea::KEY)->orderByDesc('id')->first();
+
+        return $run ? array_filter([
+            'status'     => $run->status,
+            'error'      => $run->error,
+            'version_id' => $run->result['release_id'] ?? null,
+        ]) : null;
     }
 
     protected static function release(array $args, int $tenantId): ?\Aero\Sites\Models\Release
@@ -90,10 +170,10 @@ class LandingTools
     {
         $release = static::release($args, $tenantId);
         if (!$release) {
-            return ['versions' => [], 'note' => 'El sitio aún no tiene portada propia. Se crea en el panel: Mi sitio → Diseño de portada.'];
+            return array_filter(['versions' => [], 'last_generation' => static::lastRun($tenantId)]) + ['versions' => [], 'note' => 'El sitio aún no tiene portada propia. Puedes crearla con site_landing_generate.'];
         }
 
-        return [
+        return array_filter(['last_generation' => static::lastRun($tenantId)]) + [
             'versions' => \Aero\Sites\Models\Release::where('tenant_id', $tenantId)->orderByDesc('id')->limit(10)->get()
                 ->map(fn ($r) => ['version_id' => $r->id, 'published' => $r->status === 'published', 'label' => $r->label])->all(),
             'working_on' => ['version_id' => $release->id, 'files' => static::files($release), 'preview' => $release->previewUrl()],

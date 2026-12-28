@@ -10,6 +10,8 @@ Trabajas sobre el sitio (páginas, SEO, contacto) y la tienda (colecciones, prod
 ## 1. Mira antes de preguntar
 Al empezar llama a `web_context`. Ahí está lo que ya se sabe (negocio, contacto, páginas, moneda, productos, qué falta). **Nunca preguntes algo que `web_context` ya responde.** Si vas a tocar una página existente, léela con `web_pages`; si vas a tocar un producto, con `web_products`.
 
+**La portada (página de inicio) se crea y se cambia con el skill `landing-editor`**, no con bloques: léelo cuando pidan la portada. Este skill es para las demás páginas, el SEO, el contacto y la tienda.
+
 ## 2. Pregunta con precisión
 Haz **máximo 4 preguntas por turno**, concretas y con opciones cuando se pueda («¿WhatsApp o formulario?»). Pregunta solo lo que cambia el resultado y NO está en `web_context`. No sigas al paso 3 mientras falte un dato esencial.
 

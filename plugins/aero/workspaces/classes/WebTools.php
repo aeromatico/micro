@@ -194,6 +194,10 @@ class WebTools
             ];
         }
 
+        if (static::hasOwnDesign($tenantId)) {
+            $out['home_design'] = 'La portada publicada es un diseño propio: la página de inicio de `pages` NO se ve. Cambios a la portada: skill landing-editor.';
+        }
+
         $out['missing'] = array_values(array_filter([
             $contact?->whatsapp || $contact?->phone ? null : 'contacto (teléfono o WhatsApp)',
             $seo?->default_description ? null : 'descripción SEO del sitio',
@@ -438,7 +442,9 @@ class WebTools
 
         return ['saved' => true, 'id' => $page->id, 'slug' => $page->slug, 'published' => (bool) $page->is_published, 'blocks' => count((array) (static::puckOf($page->puck_data)['content'] ?? [])),
             'edit_url' => static::tenantUrl($tenantId, \Backend::url('aero/sites/pages/update/' . $page->id)),
-            'note' => $page->is_published ? 'Cambio aplicado en una página publicada.' : 'Queda como BORRADOR: no se ve en el sitio hasta publicarla.'];
+            'note' => (string) $page->slug === '' && static::hasOwnDesign($tenantId)
+                ? 'Guardado, pero NO se ve: la portada publicada es un diseño propio (skill landing-editor).'
+                : ($page->is_published ? 'Cambio aplicado en una página publicada.' : 'Queda como BORRADOR: no se ve en el sitio hasta publicarla.')];
     }
 
     public static function pagePublish(array $args, int $tenantId): array
@@ -749,6 +755,12 @@ class WebTools
         return mb_strlen(trim((string) ($args['agreed_plan'] ?? ''))) < 20
             ? ['saved' => false, 'errors' => ['Falta agreed_plan: antes de guardar, acuerda el plan con la persona y envíalo aquí en pasos simples.']]
             : null;
+    }
+
+    protected static function hasOwnDesign(int $tenantId): bool
+    {
+        return class_exists(\Aero\Sites\Models\Release::class) && \Schema::hasTable('aero_sites_releases')
+            && \Aero\Sites\Models\Release::publishedFor($tenantId) !== null;
     }
 
     protected static function guard(int $tenantId, bool $shop = false): ?array

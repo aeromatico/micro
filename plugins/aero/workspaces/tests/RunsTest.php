@@ -85,6 +85,23 @@ class RunsTest extends PluginTestCase
         $base->delete();
     }
 
+    public function testElAgenteNoLanzaUnaPortadaSinEjecutor(): void
+    {
+        \Schema::create('aero_sites_tenants', function ($t) {
+            $t->id();
+            $t->string('name')->nullable();
+            $t->unsignedBigInteger('root_domain_id')->nullable();
+            $t->timestamp('deleted_at')->nullable();
+        });
+        \DB::table('aero_sites_tenants')->insert(['id' => 7, 'name' => 'Demo']);
+        \Cache::forget('aero.workspaces.runner_seen');
+
+        $result = LandingTools::generate(['about' => 'Parrilla familiar en el centro', 'goal' => 'reservar', 'mode' => 'normal', 'confirm' => true], 7);
+
+        $this->assertArrayHasKey('error', $result);
+        $this->assertSame(0, Run::count());
+    }
+
     public function testElEjecutorSoloTomaLoQuePuedeAtender(): void
     {
         Run::create(['tenant_id' => 7, 'area' => 'demo', 'status' => 'pending', 'model' => 'deepseek-flash']);

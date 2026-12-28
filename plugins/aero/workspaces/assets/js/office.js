@@ -373,6 +373,7 @@ window.WsOfficeInit = function () {
     li.innerHTML = '<button class="row" type="button" aria-pressed="false"><span class="av"></span><span class="who"><b></b><small></small></span><span class="pill"></span><span class="task"></span><span class="bar"><i></i></span></button>';
     const b = li.firstChild;
     const av = b.querySelector('.av'); av.style.backgroundImage = 'url(' + WS.avatars + ')'; av.style.backgroundSize = (12 * 28) + 'px 28px'; av.style.backgroundPosition = (-m.avatar * 28) + 'px 0'; av.style.imageRendering = 'pixelated';
+    if (m.orchestrator) { av.textContent = 'M'; av.style.cssText += ';background:linear-gradient(135deg,#ec4899,#8b5cf6);border-radius:50%;width:28px;height:28px;display:grid;place-items:center;color:#fff;font:600 14px/1 system-ui,sans-serif'; }
     b.querySelector('b').textContent = m.name.split(' ')[0]; b.querySelector('small').textContent = m.role + (m.orchestrator ? ' · orquestador' : '');
     if (a) { b.addEventListener('click', () => select(a)); a.row = b; }
     team.appendChild(li);
