@@ -30,9 +30,14 @@ is_hidden = 0
                 <legend>1 · Estilo</legend>
                 <label class="vl-vid-preset"><input type="radio" name="preset" value="" {% if not presets %}checked{% endif %}><span><b>Desde cero</b><small>Tu marca, tus recursos y tus indicaciones</small></span></label>
                 {% for p in presets %}
-                <label class="vl-vid-preset"><input type="radio" name="preset" value="{{ p.id }}" data-preset="{{ p.data|json_encode }}" data-images="{{ p.images }}" {% if loop.first %}checked{% endif %}><span><b>{{ p.name }}</b><small>{% if p.images %}{{ p.images }} recursos · {% endif %}voz {{ p.data.voice_name ?: 'elegida' }}</small></span></label>
+                <label class="vl-vid-preset"><input type="radio" name="preset" value="{{ p.id }}" data-preset="{{ p.data|json_encode }}" data-images="{{ p.images }}" data-example="{{ p.data.example }}" {% if loop.first %}checked{% endif %}><span><b>{{ p.name }}</b><small>{% if p.images %}{{ p.images }} recursos · {% endif %}voz {{ p.data.voice_name ?: 'elegida' }}</small></span></label>
                 {% endfor %}
             </fieldset>
+
+            <figure class="vl-vid-example" hidden>
+                <video controls playsinline preload="none"></video>
+                <figcaption>Ejemplo real hecho con este estilo. Actívale el sonido.</figcaption>
+            </figure>
 
             <label for="vid-script">2 · Guion (lo que dirá la voz)</label>
             <textarea id="vid-script" name="script" rows="10" maxlength="{{ maxScript }}" required placeholder="Escribe aquí el guion. Cada idea en su párrafo."></textarea>
@@ -82,4 +87,4 @@ is_hidden = 0
 {% partial 'account-dialog' %}
 <script>window.viralCsrf = '{{ csrf }}'; window.viralAdmin = {{ isAdmin ? 'true' : 'false' }};</script>
 <script src="{{ 'assets/js/account.js' | theme }}?v=1"></script>
-<script src="{{ 'assets/js/videos.js' | theme }}?v=4"></script>
+<script src="{{ 'assets/js/videos.js' | theme }}?v=5"></script>

@@ -54,6 +54,12 @@ is_hidden = 0
                 <div class="vl-font-other" hidden><label for="logo-font-family">Nombre en <a href="https://fonts.google.com" target="_blank" rel="noopener">Google Fonts</a></label><input class="vl-logo-input" id="logo-font-family" name="font_family" maxlength="40" placeholder="Ej.: Lobster"></div>
                 <div class="vl-font-upload" hidden><label for="logo-font-file">Tu fuente (TTF u OTF, hasta 5 MB)</label><input id="logo-font-file" name="font_file" type="file" accept=".ttf,.otf"><p class="vl-vid-hint">Sube solo fuentes que tengas permiso de usar en un logo.</p></div>
             </fieldset>
+            <fieldset class="vl-pick vl-palettes">
+                <legend>Colores</legend>
+                <label><input type="radio" name="palette" value="auto" checked><span><i class="vl-swatch vl-swatch-auto"></i><em>Automáticos</em></span></label>
+                {% for key, p in palettes %}<label><input type="radio" name="palette" value="{{ key }}"><span><i class="vl-swatch"><u style="background:{{ p[1] }}"></u><u style="background:{{ p[2] }}"></u><u style="background:{{ p[3] }}"></u></i>{{ p[0] }}</span></label>
+                {% endfor %}
+            </fieldset>
             <fieldset class="vl-mode">
                 <legend>Modo</legend>
                 <label><input type="radio" name="mode" value="normal" checked><span><b>Normal</b><small>Para la mayoría de los casos</small></span></label>
@@ -88,5 +94,5 @@ is_hidden = 0
     </form>
 </dialog>
 <script>window.viralCsrf = '{{ csrf }}';</script>
-<script src="{{ 'assets/js/logos.js' | theme }}?v=3"></script>
+<script src="{{ 'assets/js/logos.js' | theme }}?v=4"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?{% for family, weight in fonts %}family={{ family|replace({' ': '+'}) }}:wght@{{ weight }}&{% endfor %}display=swap">

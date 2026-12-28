@@ -487,3 +487,10 @@ body{background:transparent;position:relative;isolation:isolate;min-height:100vh
 .vl-fonts b{font-size:20px;line-height:1.2;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.vl-fonts small{font-weight:400}
 .vl-font-other,.vl-font-upload{grid-column:1/-1}.vl-font-other[hidden],.vl-font-upload[hidden]{display:none}
 .vl-logo-art{background:#fff;justify-content:center;min-height:170px}.vl-logo-art img{height:150px}
+
+.vl-vid-example{margin:20px auto 4px;max-width:300px;text-align:center}
+.vl-vid-example[hidden]{display:none}
+.vl-vid-example video{display:block;width:100%;aspect-ratio:9/16;background:#000;border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink)}
+.vl-vid-example figcaption{margin-top:10px;font-size:14px}
+.vl-palettes>label>span{min-height:66px}.vl-palettes em{font-style:normal}.vl-swatch{display:flex;width:100%;max-width:96px;height:22px;border:1px solid var(--ink)}.vl-swatch u{flex:1;text-decoration:none}
+.vl-swatch-auto{background:linear-gradient(90deg,#e8590c,#f59f00,#37b24d,#1c7ed6,#7048e8)}

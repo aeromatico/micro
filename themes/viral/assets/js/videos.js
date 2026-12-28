@@ -78,7 +78,22 @@
     };
     el.script.addEventListener('input', updateCount);
 
+    const example = form.querySelector('.vl-vid-example');
+    function showExample(url) {
+        const player = example.querySelector('video');
+        example.hidden = !url;
+        if (player.getAttribute('src') === (url || null)) return;
+        player.pause();
+        if (url) {
+            player.poster = url.replace(/\.mp4$/, '.jpg');
+            player.src = url;
+        } else {
+            player.removeAttribute('src');
+        }
+    }
+
     function apply(radio) {
+        showExample(radio.dataset.example);
         const preset = JSON.parse(radio.dataset.preset || '{}');
         const brand = preset.brand || {};
         el.script.value = preset.script || '';
