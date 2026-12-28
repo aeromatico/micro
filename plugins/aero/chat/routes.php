@@ -54,6 +54,9 @@ Route::prefix('api/v1/chat')->middleware(['api', ForceJson::class])->group(funct
 
         Route::get('quick-replies', [QuickReplyController::class, 'index']);
         Route::post('quick-replies/{id}/use', [QuickReplyController::class, 'use']);
+        Route::get('quick-replies/manage', [QuickReplyController::class, 'manage']);
+        Route::post('quick-replies/save/{id?}', [QuickReplyController::class, 'save'])->whereNumber('id')->middleware('throttle:60,1');
+        Route::post('quick-replies/{id}/delete', [QuickReplyController::class, 'delete'])->whereNumber('id')->middleware('throttle:60,1');
 
         Route::get('shop/products', [ShopController::class, 'products']);
         Route::get('conversations/{id}/shop', [ShopController::class, 'show']);

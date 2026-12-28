@@ -56,7 +56,7 @@ class AuthController extends Controller
 
         return response()->json(['data' => [
             'token'  => $token,
-            'user'   => $this->user($user),
+            'user'   => $this->profile($user),
             'tenant' => $this->tenantPayload($tenant),
         ]]);
     }
@@ -67,7 +67,7 @@ class AuthController extends Controller
         $tenant = $request->attributes->get('tenant');
 
         return response()->json(['data' => [
-            'user'   => $this->user($request->attributes->get('chat_user')),
+            'user'   => $this->profile($request->attributes->get('chat_user')),
             'tenant' => $this->tenantPayload($tenant),
         ]]);
     }
@@ -97,6 +97,12 @@ class AuthController extends Controller
             'name'    => $tenant->name,
             'credits' => \Aero\Hello\Classes\ApiCredits::costHintFor($tenant->id),
         ];
+    }
+
+    /** La persona conectada, con lo que la app necesita saber de sus permisos. */
+    protected function profile(User $user): array
+    {
+        return static::user($user) + ['quick_manage' => $user->hasAccess('aero.crm.manage_quick_replies')];
     }
 
     public static function user(User $user): array

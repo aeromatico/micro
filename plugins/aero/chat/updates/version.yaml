@@ -7,3 +7,6 @@
 1.2.0:
     - "Ventas por WhatsApp: pedidos reales de la tienda (Aero.Shop) creados desde el chat, con envío del QR o instrucciones de pago al cliente."
     - create_chat_orders_table.php
+
+1.3.0:
+    - "Ahora puedes crear, editar y borrar las respuestas rápidas de cada línea sin salir de la conversación."
