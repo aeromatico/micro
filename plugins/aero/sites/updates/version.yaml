@@ -605,3 +605,9 @@
 
 1.113.2:
     - "Te avisamos si tu portada tiene notas internas que verían tus visitantes."
+
+1.114.0:
+    - "Ahora el panel tiene un diseño más limpio, con modo oscuro más profundo, iconos nuevos y títulos personalizables."
+
+1.115.0:
+    - "Ahora el menú del panel se puede ordenar en grupos plegables."

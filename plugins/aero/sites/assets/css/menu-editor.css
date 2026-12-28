@@ -1,0 +1,18 @@
+.mg { max-width: 720px; padding: 8px 0 40px; }
+.mg-help { color: var(--am-muted); }
+.mg-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; position: sticky; top: 0; z-index: 3; padding: 8px 0; background: var(--am-bg); }
+.mg-check { margin: 0 0 0 auto; display: flex; gap: 6px; align-items: center; }
+.mg ul { list-style: none; margin: 0; padding: 0; }
+.mg-item, .mg-group { border: 1px solid var(--am-line); border-radius: 10px; background: var(--am-surface); margin-bottom: 6px; }
+.mg-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; cursor: grab; }
+.mg-item .nav-icon, .mg-head .nav-icon { font-size: 17px; line-height: 1; display: flex; }
+.mg-owner { margin-left: auto; color: var(--am-muted); }
+.mg-grip { color: var(--am-muted); cursor: grab; user-select: none; letter-spacing: -2px; }
+.mg-group { border-color: var(--am-line-strong); }
+.mg-head { display: flex; align-items: center; gap: 10px; padding: 8px 12px; cursor: grab; }
+.mg-head .mg-name { flex: 1; font-weight: 600; }
+.mg-head .mg-icon { width: 160px; }
+.mg .mg-list { padding: 4px 8px 4px 32px; min-height: 44px; border-top: 1px dashed var(--am-line); }
+.mg-list:empty::after { content: "Arrastra entradas aquí"; display: block; padding: 8px; color: var(--am-muted); font-size: 12px; text-align: center; }
+.mg-list .mg-item { background: var(--am-raised); }
+.mg-ghost { opacity: .35; }

@@ -1,0 +1,449 @@
+/* ============================================================================
+   Panel Market — tema moderno y minimalista
+   ----------------------------------------------------------------------------
+   Se carga después de backend-compact.css (densidad) y solo cambia el aspecto.
+   Para volver al look anterior: quitar este archivo de bootBackendCompactUi().
+   El color primario sigue saliendo de Ajustes → Personalizar back-end.
+   ========================================================================== */
+
+/* == 1. Tokens ============================================================== */
+
+html[data-bs-theme="light"], html:not([data-bs-theme="dark"]) {
+    --am-bg: #fafafa;
+    --am-surface: #ffffff;
+    --am-raised: #ffffff;
+    --am-hover: #f4f4f5;
+    --am-active: #ececef;
+    --am-line: #e9e9ec;
+    --am-line-strong: #d9d9de;
+    --am-text: #18181b;
+    --am-muted: #6f6f78;
+    --am-shadow: 0 8px 30px rgba(24, 24, 27, .10);
+}
+
+html[data-bs-theme="dark"] {
+    --am-bg: #08080a;
+    --am-surface: #0e0e11;
+    --am-raised: #131317;
+    --am-hover: #17171c;
+    --am-active: #1d1d23;
+    --am-line: #1e1e24;
+    --am-line-strong: #2b2b33;
+    --am-text: #e8e8ec;
+    --am-muted: #8d8d98;
+    --am-shadow: 0 16px 48px rgba(0, 0, 0, .65);
+}
+
+html[data-bs-theme] {
+    --am-radius: 10px;
+    --am-radius-lg: 14px;
+
+    --bs-body-bg: var(--am-bg);
+    --bs-body-color: var(--am-text);
+    --bs-emphasis-color: var(--am-text);
+    --bs-heading-color: var(--am-text);
+    --bs-secondary-color: var(--am-muted);
+    --bs-tertiary-color: var(--am-muted);
+    --bs-secondary-bg: var(--am-raised);
+    --bs-tertiary-bg: var(--am-surface);
+    --bs-border-color: var(--am-line);
+    --bs-border-color-translucent: var(--am-line);
+
+    --oc-document-ruler-tick: var(--am-line);
+    --oc-toolbar-border: var(--am-line);
+    --oc-toolbar-bg: transparent;
+    --oc-editor-section-bg: var(--am-surface);
+
+    --oc-mainnav-bg: var(--am-bg);
+    --oc-mainnav-color: var(--am-muted);
+    --oc-mainnav-icon-color: var(--am-muted);
+    --oc-sidebar-bg: var(--am-bg);
+    --oc-sidebar-color: var(--am-muted);
+    --oc-sidebar-hover-bg: var(--am-hover);
+    --oc-sidebar-active-bg: var(--am-active);
+    --oc-sidebar-active-color: var(--am-text);
+    --oc-settings-bg: var(--am-bg);
+    --oc-settings-item: var(--am-surface);
+    --oc-settings-color: var(--am-muted);
+    --oc-settings-hover-bg: var(--am-hover);
+    --oc-settings-active-bg: var(--am-active);
+    --oc-settings-active-color: var(--am-text);
+    --oc-sidebar-active-border: transparent;
+    --aero-icon: var(--am-muted);
+}
+
+/* == 2. Lienzo y tipografía ================================================= */
+
+html[data-bs-theme] body,
+html[data-bs-theme] #layout-canvas,
+html[data-bs-theme] #layout-body,
+html[data-bs-theme] .layout-container,
+html[data-bs-theme] .fancy-layout,
+html[data-bs-theme] .layout.control-scrollbar {
+    background-color: var(--am-bg);
+}
+
+body {
+    font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    letter-spacing: -.006em;
+}
+
+#layout-body h1, #layout-body h2, #layout-body h3, #layout-body h4, .modal-title {
+    letter-spacing: -.022em;
+    color: var(--am-text);
+}
+
+* { scrollbar-width: thin; scrollbar-color: var(--am-line-strong) transparent; }
+
+/* == 3. Menú principal (riel izquierdo y barra superior) ==================== */
+
+body.main-menu-left .left-side-menu-container,
+body.main-menu-left .left-side-menu-container .layout-mainmenu,
+html[data-bs-theme] .layout-mainmenu,
+html[data-bs-theme] #layout-mainmenu,
+html[data-bs-theme] .layout-mainmenu .main-menu-container,
+html[data-bs-theme] .layout-mainmenu .navbar {
+    background-color: var(--am-bg) !important;
+}
+
+body.main-menu-left .left-side-menu-container .layout-mainmenu {
+    box-shadow: none;
+    border-right: 1px solid var(--am-line);
+}
+
+body.main-menu-left.reveal-left-side-menu .left-side-menu-container .layout-mainmenu { box-shadow: var(--am-shadow); }
+
+/* Cada entrada: un bloque redondeado, sin barras ni bloques de color */
+body.main-menu-left .layout-mainmenu ul.mainmenu-items > li.mainmenu-item > a {
+    position: relative;
+    z-index: 0;
+    color: var(--am-muted);
+    background: transparent !important;
+    opacity: 1;
+}
+
+body.main-menu-left .layout-mainmenu ul.mainmenu-items > li.mainmenu-item > a::before {
+    content: "";
+    position: absolute;
+    inset: 0 5px;
+    border-radius: var(--am-radius);
+    background: transparent;
+    z-index: -1;
+    transition: background-color .12s ease;
+}
+
+body.main-menu-left .layout-mainmenu ul.mainmenu-items > li.mainmenu-item > a:hover { color: var(--am-text); }
+body.main-menu-left .layout-mainmenu ul.mainmenu-items > li.mainmenu-item > a:hover::before { background: var(--am-hover); }
+body.main-menu-left .layout-mainmenu ul.mainmenu-items > li.mainmenu-item.active > a { color: var(--am-text); }
+body.main-menu-left .layout-mainmenu ul.mainmenu-items > li.mainmenu-item.active > a::before { background: var(--am-active); }
+body.main-menu-left .layout-mainmenu ul.mainmenu-items > li.mainmenu-item.active::before,
+body.main-menu-left .layout-mainmenu ul.mainmenu-items > li.mainmenu-item.active::after { display: none; }
+
+body.main-menu-left .layout-mainmenu ul.mainmenu-items > li.mainmenu-item > a .nav-icon,
+body.main-menu-left .layout-mainmenu ul.mainmenu-items > li.mainmenu-item > a .nav-label { color: inherit !important; opacity: 1 !important; }
+
+body.main-menu-left .layout-mainmenu ul.mainmenu-items > li.mainmenu-item > a .nav-icon i { font-size: 18px !important; }
+body.main-menu-left .layout-mainmenu ul.mainmenu-items > li.mainmenu-item > a .nav-icon .svg-icon:not([src*="/storage/"]) { width: 18px !important; height: 18px !important; }
+body.main-menu-left .layout-mainmenu ul.mainmenu-items > li.mainmenu-item.active > a .nav-icon { --aero-icon: var(--bs-primary); color: var(--bs-primary) !important; }
+
+body.main-menu-left .layout-mainmenu ul.mainmenu-items > li.mainmenu-item > a > span.counter {
+    background: var(--bs-primary);
+    color: #fff;
+    font-weight: 600;
+    box-shadow: 0 0 0 2px var(--am-bg);
+}
+
+body.main-menu-left .layout-mainmenu .mainmenu-extras { border-top: 1px solid var(--am-line); }
+
+/* == 4. Menú de sección (sidenav) =========================================== */
+
+html[data-bs-theme] #layout-sidenav,
+html[data-bs-theme] nav.layout-sidenav,
+html[data-bs-theme] .layout-sidenav-container > .layout-sidenav-spacer {
+    background-color: var(--am-bg);
+}
+
+html[data-bs-theme] #layout-sidenav { border-right: 1px solid var(--am-line); box-shadow: none; }
+
+html[data-bs-theme] nav.layout-sidenav ul { padding: 12px 8px; }
+html[data-bs-theme] nav.layout-sidenav ul > li.mainmenu-item > a {
+    border-radius: var(--am-radius) !important;
+    background: transparent;
+    color: var(--am-muted);
+    transition: background-color .12s ease, color .12s ease;
+}
+html[data-bs-theme] nav.layout-sidenav ul > li.mainmenu-item > a:hover { background: var(--am-hover); color: var(--am-text); }
+html[data-bs-theme] nav.layout-sidenav ul > li.mainmenu-item.active > a { background: var(--am-active); color: var(--am-text); font-weight: 500; padding-left: 44px !important; border-left: 0 !important; }
+html[data-bs-theme] nav.layout-sidenav ul > li.mainmenu-item > a .nav-icon { left: 15px; color: inherit; opacity: 1; }
+html[data-bs-theme] nav.layout-sidenav ul > li.mainmenu-item > a .nav-label { color: inherit; font-weight: inherit; opacity: 1; }
+html[data-bs-theme] nav.layout-sidenav ul > li.mainmenu-item > a .nav-icon i { font-size: 16px; }
+html[data-bs-theme] nav.layout-sidenav ul > li.mainmenu-item.active > a .nav-icon { color: var(--bs-primary); }
+html[data-bs-theme] nav.layout-sidenav ul > li.mainmenu-item.active::before,
+html[data-bs-theme] nav.layout-sidenav ul > li.mainmenu-item.active::after,
+html[data-bs-theme] nav.layout-sidenav ul > li.mainmenu-item.active > a::before,
+html[data-bs-theme] nav.layout-sidenav ul > li.mainmenu-item.active > a::after { display: none; }
+html[data-bs-theme] nav.layout-sidenav ul > li.mainmenu-item.section-title,
+html[data-bs-theme] nav.layout-sidenav ul > li.mainmenu-item.section-title .nav-label {
+    color: var(--am-muted);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    font-size: 10.5px;
+    font-weight: 600;
+}
+html[data-bs-theme] nav.layout-sidenav ul > li.mainmenu-item.divider { border-color: var(--am-line); background: var(--am-line); }
+
+/* == 5. Menús desplegables ================================================== */
+
+html[data-bs-theme] ul.mainmenu-items.mainmenu-submenu-dropdown,
+html[data-bs-theme] .dropdown-menu:not(.backend-dropdownmenu),
+html[data-bs-theme] .popover,
+html[data-bs-theme] .select2-dropdown {
+    background-color: var(--am-raised) !important;
+    border: 1px solid var(--am-line-strong) !important;
+    border-radius: var(--am-radius-lg) !important;
+    box-shadow: var(--am-shadow) !important;
+    color: var(--am-text);
+}
+
+html[data-bs-theme] ul.mainmenu-items.mainmenu-submenu-dropdown,
+html[data-bs-theme] .dropdown-menu:not(.backend-dropdownmenu) { padding: 6px; }
+html[data-bs-theme] .dropdown-menu::before,
+html[data-bs-theme] .dropdown-menu::after,
+html[data-bs-theme] .popover .arrow { display: none; }
+
+html[data-bs-theme] ul.mainmenu-items.mainmenu-submenu-dropdown > li.mainmenu-item > a,
+html[data-bs-theme] .dropdown-menu > li > a {
+    border-radius: 8px;
+    background: transparent;
+    color: var(--am-text);
+}
+
+html[data-bs-theme] ul.mainmenu-items.mainmenu-submenu-dropdown > li.mainmenu-item > a:hover,
+html[data-bs-theme] ul.mainmenu-items.mainmenu-submenu-dropdown > li.mainmenu-item.active > a,
+html[data-bs-theme] .dropdown-menu > li > a:hover,
+html[data-bs-theme] .select2-results__option--highlighted {
+    background: var(--am-active) !important;
+    color: var(--am-text) !important;
+}
+
+html[data-bs-theme] ul.mainmenu-items.mainmenu-submenu-dropdown .nav-icon { color: var(--am-muted); }
+
+/* == 6. Botones ============================================================= */
+
+#layout-body .btn, .modal .btn {
+    border-radius: var(--am-radius);
+    font-weight: 500;
+    box-shadow: none;
+    transition: background-color .12s ease, border-color .12s ease, color .12s ease;
+}
+
+html[data-bs-theme] .btn-default,
+html[data-bs-theme] .btn-secondary,
+html[data-bs-theme] .btn-outline-secondary {
+    --bs-btn-bg: transparent;
+    --bs-btn-color: var(--am-text);
+    --bs-btn-border-color: var(--am-line-strong);
+    --bs-btn-hover-bg: var(--am-hover);
+    --bs-btn-hover-color: var(--am-text);
+    --bs-btn-hover-border-color: var(--am-line-strong);
+    --bs-btn-active-bg: var(--am-active);
+    --bs-btn-active-color: var(--am-text);
+    --bs-btn-disabled-bg: transparent;
+    --bs-btn-disabled-color: var(--am-muted);
+    --bs-btn-disabled-border-color: var(--am-line);
+    background-color: var(--bs-btn-bg);
+    border: 1px solid var(--bs-btn-border-color);
+    color: var(--bs-btn-color);
+}
+
+/* Eliminar: discreto hasta que se usa */
+html[data-bs-theme] #layout-body .control-toolbar .btn-danger {
+    background: transparent;
+    border: 1px solid var(--am-line-strong);
+    color: #f87171;
+}
+html[data-bs-theme] #layout-body .control-toolbar .btn-danger:hover:not(:disabled) { background: rgba(248, 113, 113, .12); border-color: rgba(248, 113, 113, .4); }
+html[data-bs-theme] #layout-body .control-toolbar .btn-danger:disabled { color: var(--am-muted); opacity: .55; }
+
+/* == 7. Formularios ========================================================= */
+
+html[data-bs-theme] .form-control,
+html[data-bs-theme] .custom-select,
+html[data-bs-theme] .form-select,
+html[data-bs-theme] .select2-container .select2-selection,
+html[data-bs-theme] .input-group-text {
+    background-color: var(--am-surface);
+    border: 1px solid var(--am-line-strong);
+    border-radius: var(--am-radius);
+    color: var(--am-text);
+    box-shadow: none;
+}
+
+html[data-bs-theme] .form-control:focus,
+html[data-bs-theme] .form-select:focus,
+html[data-bs-theme] .select2-container--open .select2-selection {
+    border-color: var(--bs-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--bs-primary) 22%, transparent);
+}
+
+html[data-bs-theme] .form-control::placeholder { color: var(--am-muted); opacity: .75; }
+html[data-bs-theme] .form-control:disabled,
+html[data-bs-theme] .form-control[readonly] { background-color: var(--am-bg); color: var(--am-muted); }
+
+.input-group > .form-control { border-radius: var(--am-radius); }
+.input-group > :not(:first-child).form-control, .input-group > :not(:first-child).input-group-text { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.input-group > :not(:last-child).form-control, .input-group > :not(:last-child).input-group-text { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+
+.form-label, .form-group > label { font-weight: 500; }
+.help-block, .form-text { color: var(--am-muted); }
+html[data-bs-theme] .field-section, html[data-bs-theme] .form-group.section-field { border-color: var(--am-line); }
+.section-field > h4 { font-size: 15px; font-weight: 600; }
+
+/* == 8. Pestañas ============================================================ */
+
+html[data-bs-theme] .control-tabs > div > ul.nav-tabs,
+html[data-bs-theme] .control-tabs > ul.nav-tabs,
+html[data-bs-theme] .control-tabs .nav-tabs,
+html[data-bs-theme] .control-tabs.primary-tabs > div.tab-content,
+html[data-bs-theme] .control-tabs .tab-content {
+    background: transparent;
+}
+
+html[data-bs-theme] #layout-body .control-tabs .nav-tabs { border-bottom: 1px solid var(--am-line); }
+html[data-bs-theme] #layout-body .control-tabs .nav-tabs > li > a { color: var(--am-muted); background: transparent; border: 0; border-bottom: 2px solid transparent; border-radius: 0; box-shadow: none; }
+html[data-bs-theme] #layout-body .control-tabs .nav-tabs > li > a:hover { color: var(--am-text); }
+html[data-bs-theme] #layout-body .control-tabs .nav-tabs > li.active > a,
+html[data-bs-theme] #layout-body .control-tabs .nav-tabs > li > a.active { color: var(--am-text); border-bottom-color: var(--bs-primary); }
+html[data-bs-theme] #layout-body .control-tabs .nav-tabs > li::before,
+html[data-bs-theme] #layout-body .control-tabs .nav-tabs > li::after,
+html[data-bs-theme] #layout-body .control-tabs .nav-tabs > li > a::before,
+html[data-bs-theme] #layout-body .control-tabs .nav-tabs > li > a::after,
+html[data-bs-theme] #layout-body .control-tabs .nav-tabs::before,
+html[data-bs-theme] #layout-body .control-tabs .nav-tabs::after { display: none; }
+
+/* == 9. Listas ============================================================== */
+
+html[data-bs-theme] #layout-body .control-list { background: var(--am-surface); border-radius: var(--am-radius-lg); }
+html[data-bs-theme] #layout-body .list-widget-container,
+html[data-bs-theme] #layout-body .control-filter,
+html[data-bs-theme] #layout-body .list-header,
+html[data-bs-theme] #layout-body .list-footer { background-color: transparent; border-color: var(--am-line); }
+
+html[data-bs-theme] #layout-body table.data,
+html[data-bs-theme] #layout-body table.data thead,
+html[data-bs-theme] #layout-body table.data tbody tr,
+html[data-bs-theme] #layout-body table.data tfoot tr { background-color: transparent; }
+
+html[data-bs-theme] #layout-body table.data thead th,
+html[data-bs-theme] #layout-body table.data thead td {
+    background-color: var(--am-surface);
+    border-color: var(--am-line);
+    color: var(--am-muted);
+}
+
+html[data-bs-theme] #layout-body table.data thead th,
+html[data-bs-theme] #layout-body table.data thead th a,
+html[data-bs-theme] #layout-body table.data thead th span {
+    color: var(--am-muted);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+html[data-bs-theme] #layout-body table.data tbody td,
+html[data-bs-theme] #layout-body table.data tbody th {
+    background-color: transparent;
+    border-color: var(--am-line);
+    border-left: 0;
+    border-right: 0;
+}
+
+html[data-bs-theme] #layout-body table.data tbody tr:nth-child(even) td { background-color: transparent; }
+html[data-bs-theme] #layout-body table.data tbody tr:hover td,
+html[data-bs-theme] #layout-body table.data tbody tr:nth-child(even):hover td { background-color: var(--am-hover); color: var(--am-text); }
+html[data-bs-theme] #layout-body table.data tbody tr.active td { background-color: var(--am-active); }
+
+/* == 10. Tarjetas, paneles, tablero y modales =============================== */
+
+html[data-bs-theme] .oc-dashboard .widget-inner-container,
+html[data-bs-theme] .report-widget,
+html[data-bs-theme] .panel,
+html[data-bs-theme] .card,
+html[data-bs-theme] .control-panel {
+    background-color: var(--am-surface);
+    border: 1px solid var(--am-line);
+    border-radius: var(--am-radius-lg);
+    box-shadow: none;
+}
+
+html[data-bs-theme] .oc-dashboard { background: var(--am-bg); }
+html[data-bs-theme] .report-widget > h3 { color: var(--am-muted); text-transform: uppercase; letter-spacing: .07em; font-size: 11px; font-weight: 600; }
+
+html[data-bs-theme] .callout .header, html[data-bs-theme] .callout .content { border-radius: var(--am-radius); }
+
+html[data-bs-theme] .modal-content {
+    background-color: var(--am-raised);
+    border: 1px solid var(--am-line-strong);
+    border-radius: 16px;
+    box-shadow: var(--am-shadow);
+}
+html[data-bs-theme] .modal-header, html[data-bs-theme] .modal-footer { background: transparent; border-color: var(--am-line); }
+html[data-bs-theme="dark"] .modal-backdrop.show { opacity: .7; }
+
+html[data-bs-theme] #layout-body .breadcrumb a, html[data-bs-theme] .control-breadcrumb a { color: var(--am-muted); }
+html[data-bs-theme] #layout-footer { background: var(--am-bg); border-top: 1px solid var(--am-line); }
+
+/* == 11. Ajustes ============================================================ */
+
+html[data-bs-theme] .settings-list,
+html[data-bs-theme] #layout-side-panel,
+html[data-bs-theme] #layout-side-panel .sidepanel { background-color: var(--am-bg); border-color: var(--am-line); }
+
+/* == 12. Ajustes finos ====================================================== */
+
+/* Iconos centrados en su casilla */
+.layout-mainmenu .nav-icon > i[class] { vertical-align: middle !important; }
+html[data-bs-theme] nav.layout-sidenav ul > li.mainmenu-item > a .nav-icon { display: flex; align-items: center; justify-content: center; top: 0; bottom: 0; width: 18px; height: auto; }
+
+/* Pestañas sin la forma de trapecio */
+html[data-bs-theme] #layout-body .control-tabs .nav-tabs > li span.title,
+html[data-bs-theme] #layout-body .control-tabs .nav-tabs > li span.title span { background: transparent !important; border: 0 !important; }
+html[data-bs-theme] #layout-body .control-tabs .nav-tabs > li span.title::before,
+html[data-bs-theme] #layout-body .control-tabs .nav-tabs > li span.title::after { display: none !important; }
+html[data-bs-theme] #layout-body .control-tabs .nav-tabs > li { margin-left: 0; padding: 0; }
+html[data-bs-theme] #layout-body .control-tabs .nav-tabs > li > a { padding: 6px 4px 8px; margin-right: 20px; }
+html[data-bs-theme] #layout-body .control-tabs .nav-tabs > li > a span.title { padding: 4px 0; }
+
+/* Mis módulos: usa los mismos tonos que el resto del panel */
+html[data-bs-theme] .mm-page {
+    --mm-fg: var(--am-text);
+    --mm-muted: var(--am-muted);
+    --mm-soft: var(--am-muted);
+    --mm-card: var(--am-surface);
+    --mm-card-locked: var(--am-bg);
+    --mm-border: var(--am-line);
+    --mm-chip: transparent;
+    --mm-chip-border: var(--am-line-strong);
+    --mm-icon-bg: var(--am-hover);
+    --mm-accent: var(--bs-primary);
+    --mm-accent-soft: color-mix(in srgb, var(--bs-primary) 14%, transparent);
+    --mm-track: var(--am-line-strong);
+    --mm-footer: color-mix(in srgb, var(--am-bg) 94%, transparent);
+}
+html[data-bs-theme] .mm-card:hover { border-color: var(--am-line-strong); box-shadow: none; }
+html[data-bs-theme] .mm-card.is-on { border-color: color-mix(in srgb, var(--bs-primary) 35%, var(--am-line)); box-shadow: none; }
+
+/* Buscador de Ajustes */
+html[data-bs-theme] .layout-sidenav-container input[type="search"],
+html[data-bs-theme] #layout-side-panel input[type="text"],
+html[data-bs-theme] .settings-search, html[data-bs-theme] .sidepanel-content-header,
+html[data-bs-theme] .layout-row .control-toolbar.toolbar-padded { background-color: var(--am-bg); border-color: var(--am-line); }
+
+/* Tablero: indicadores sin bloques de color, solo el icono teñido */
+html[data-bs-theme] .oc-dashboard .dashboard-report-widget-indicator .indicator-icon { border-radius: var(--am-radius); }
+html[data-bs-theme] .oc-dashboard .dashboard-report-widget-indicator .indicator-icon.status-success { background: rgba(34, 197, 94, .12) !important; color: #22c55e !important; }
+html[data-bs-theme] .oc-dashboard .dashboard-report-widget-indicator .indicator-icon.status-success > * { color: #22c55e !important; }
+html[data-bs-theme] .oc-dashboard .dashboard-report-widget-indicator .indicator-link-container { background: transparent; border-top: 1px solid var(--am-line); }

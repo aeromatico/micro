@@ -1,0 +1,118 @@
+# Apariencia del panel. Un campo vacío deja el original.
+
+tabs:
+    fields:
+
+        _intro:
+            type: section
+            label: Títulos
+            comment: Se aplica a los títulos de página, secciones y ventanas. Lo que dejes vacío queda como el original.
+            tab: Estilo de títulos
+
+        heading_font:
+            label: Fuente
+            type: dropdown
+            span: left
+            tab: Estilo de títulos
+
+        heading_font_custom:
+            label: Otra fuente de Google Fonts
+            comment: 'Nombre exacto, p. ej. «Bricolage Grotesque». Tiene prioridad sobre la lista.'
+            span: right
+            tab: Estilo de títulos
+
+        heading_weight:
+            label: Grosor
+            type: dropdown
+            span: left
+            tab: Estilo de títulos
+
+        heading_transform:
+            label: Mayúsculas y minúsculas
+            type: dropdown
+            span: right
+            tab: Estilo de títulos
+
+        heading_spacing:
+            label: Espaciado entre letras (em)
+            comment: 'De -0.1 a 0.4'
+            span: left
+            tab: Estilo de títulos
+
+        _sizes:
+            type: section
+            label: Tamaños (px, de 10 a 64)
+            tab: Estilo de títulos
+
+        h1_size:
+            label: H1
+            span: left
+            tab: Estilo de títulos
+
+        h2_size:
+            label: H2
+            span: right
+            tab: Estilo de títulos
+
+        h3_size:
+            label: H3
+            span: left
+            tab: Estilo de títulos
+
+        h4_size:
+            label: H4
+            span: right
+            tab: Estilo de títulos
+
+        _colors:
+            type: section
+            label: Color de los títulos
+            comment: 'En hexadecimal, p. ej. #6a6cf7'
+            tab: Estilo de títulos
+
+        heading_color_light:
+            label: Modo claro
+            span: left
+            tab: Estilo de títulos
+
+        heading_color_dark:
+            label: Modo oscuro
+            span: right
+            tab: Estilo de títulos
+
+        _labels:
+            type: section
+            label: Rótulos pequeños
+            comment: Cabeceras de tabla, secciones del menú lateral y de tableros.
+            tab: Estilo de títulos
+
+        label_transform:
+            label: Mayúsculas y minúsculas
+            type: dropdown
+            span: left
+            tab: Estilo de títulos
+
+        label_size:
+            label: Tamaño (px, de 9 a 20)
+            span: right
+            tab: Estilo de títulos
+
+        label_color:
+            label: 'Color (#hex)'
+            span: left
+            tab: Estilo de títulos
+
+        texts:
+            label: Otros títulos
+            comment: Para cualquier título que no esté en el menú. Escribe el original exactamente como se ve.
+            type: repeater
+            prompt: Agregar reemplazo
+            tab: Otros textos
+            form:
+                fields:
+                    from:
+                        label: Texto original
+                        span: left
+                    to:
+                        label: Texto nuevo
+                        span: right

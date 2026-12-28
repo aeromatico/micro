@@ -1,0 +1,33 @@
+/* Grupos del menú principal (riel izquierdo). */
+html.aero-grouping ul.mainmenu-general { visibility: hidden; }
+body.main-menu-left ul.mainmenu-general > li.mainmenu-item.aero-hidden { display: none !important; }
+
+body.main-menu-left ul.mainmenu-general > li.aero-group > a { cursor: pointer; }
+body.main-menu-left ul.mainmenu-general > li.aero-group .aero-caret { display: none; }
+body.main-menu-left ul.mainmenu-general > li.aero-group.is-open > a { color: var(--am-text, #fff); }
+
+/* Miembros: fondo continuo para que se lean como un bloque */
+body.main-menu-left ul.mainmenu-general > li.aero-member,
+body.main-menu-left ul.mainmenu-general > li.aero-group.is-open { background: var(--am-surface, rgba(127, 127, 127, .08)); }
+body.main-menu-left ul.mainmenu-general > li.aero-group.is-open { border-radius: 10px 10px 0 0; }
+body.main-menu-left ul.mainmenu-general > li.aero-member.aero-last { border-radius: 0 0 10px 10px; }
+
+/* Punto de aviso si algo dentro tiene contador y el grupo está cerrado */
+body.main-menu-left ul.mainmenu-general > li.aero-group.has-counter:not(.is-open)::after {
+    content: ""; display: block !important; position: absolute; top: 6px; right: 10px;
+    width: 7px; height: 7px; border-radius: 50%; background: var(--bs-primary);
+}
+body.main-menu-left ul.mainmenu-general > li.aero-group { position: relative; }
+
+/* Riel desplegado (con nombres): flecha y sangría */
+body.main-menu-left.reveal-left-side-menu ul.mainmenu-general > li.aero-group > a .nav-label { font-weight: 600; }
+body.main-menu-left.reveal-left-side-menu ul.mainmenu-general > li.aero-group .aero-caret {
+    display: block; position: absolute; right: 16px; top: 50%; width: 6px; height: 6px; margin-top: -5px;
+    border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); opacity: .6; transition: transform .12s ease;
+}
+body.main-menu-left.reveal-left-side-menu ul.mainmenu-general > li.aero-group.is-open .aero-caret { transform: rotate(45deg); }
+body.main-menu-left.reveal-left-side-menu ul.mainmenu-general > li.aero-member > a { margin-left: 12px; }
+
+/* Sin huecos dentro del bloque de un grupo abierto */
+body.main-menu-left ul.mainmenu-general[data-aero-grouped] > li.mainmenu-item.aero-group.is-open,
+body.main-menu-left ul.mainmenu-general[data-aero-grouped] > li.mainmenu-item.aero-member:not(.aero-last) { margin-bottom: 0 !important; }

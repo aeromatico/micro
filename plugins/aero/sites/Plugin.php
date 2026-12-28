@@ -76,6 +76,8 @@ class Plugin extends PluginBase
         $this->bootChatbotsIntegration();
         $this->bootWorkflowsIntegration();
         $this->bootBackendCompactUi();
+        $this->bootPanelAppearance();
+        \Aero\Sites\Classes\MenuGrouping::boot();
         $this->bootPaySignupBridge();
         $this->bootPayRenewalBridge();
         $this->bootPlanExpiryBanner();
@@ -390,6 +392,21 @@ class Plugin extends PluginBase
     }
 
     /**
+     * Ajustes → Apariencia del panel: estilo y texto de los títulos.
+     * Los campos de "Textos del menú" salen del menú real.
+     */
+    protected function bootPanelAppearance(): void
+    {
+        \Aero\Sites\Classes\PanelAppearance::boot();
+
+        Event::listen('backend.form.extendFields', function ($widget) {
+            if ($widget->model instanceof \Aero\Sites\Models\Appearance && !$widget->isNested) {
+                $widget->addTabFields($widget->model->menuTextFields());
+            }
+        });
+    }
+
+    /**
      * Densifica el backend cuando esta activo el modo de menu izquierdo
      * (Settings > Backend Preferences > menu_mode = left): el rail de
      * iconos, el sidenav de seccion, tablas, formularios y el dashboard
@@ -412,6 +429,16 @@ class Plugin extends PluginBase
             $assetUrl = \Url::asset('/plugins/aero/sites/assets/css/' . $file) . '?v=' . filemtime($cssPath);
 
             $tags = '<link rel="stylesheet" href="' . $assetUrl . '">';
+
+            // Tema visual + iconos Lucide, encima del compacto.
+            if ($context === 'default') {
+                foreach (['backend-theme.css', 'backend-icons.css'] as $extra) {
+                    $extraPath = plugins_path('aero/sites/assets/css/' . $extra);
+                    if (file_exists($extraPath)) {
+                        $tags .= '<link rel="stylesheet" href="' . \Url::asset('/plugins/aero/sites/assets/css/' . $extra) . '?v=' . filemtime($extraPath) . '">';
+                    }
+                }
+            }
 
             // Video de fondo del login (YouTube vía IFrame API): mudo, en bucle, sin
             // interfaz de YouTube; se muestra solo cuando ya reproduce.
@@ -1170,6 +1197,12 @@ class Plugin extends PluginBase
                         'url'         => Backend::url('system/settings/update/aero/sites/settings'),
                         'permissions' => ['aero.sites.superadmin'],
                     ],
+                    'menugroups' => [
+                        'label'       => 'Grupos del menú',
+                        'icon'        => 'icon-list-ul',
+                        'url'         => Backend::url('aero/sites/menugroups'),
+                        'permissions' => ['aero.sites.superadmin'],
+                    ],
                     'componentgallery' => [
                         'label'       => 'aero.sites::lang.menu.component_gallery',
                         'icon'        => 'icon-th-large',
@@ -1193,6 +1226,26 @@ class Plugin extends PluginBase
                 'order'       => 510,
                 'permissions' => ['aero.sites.superadmin'],
                 'keywords'    => 'imagenes fotos unsplash ia generador',
+            ],
+            'menugroups' => [
+                'label'       => 'Grupos del menú',
+                'description' => 'Agrupa el menú de los negocios arrastrando y soltando.',
+                'category'    => 'Sistema',
+                'icon'        => 'icon-list-ul',
+                'url'         => Backend::url('aero/sites/menugroups'),
+                'order'       => 512,
+                'permissions' => ['aero.sites.superadmin'],
+                'keywords'    => 'menu grupos agrupar ordenar navegacion',
+            ],
+            'appearance' => [
+                'label'       => 'Apariencia del panel',
+                'description' => 'Estilo y texto de los títulos del panel. Vacío = original.',
+                'category'    => 'Sistema',
+                'icon'        => 'icon-paint-brush',
+                'class'       => \Aero\Sites\Models\Appearance::class,
+                'order'       => 511,
+                'permissions' => ['aero.sites.superadmin'],
+                'keywords'    => 'apariencia titulos headings fuente menu tema',
             ],
         ];
     }
