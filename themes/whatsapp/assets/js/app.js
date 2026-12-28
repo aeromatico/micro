@@ -191,7 +191,7 @@
                 document.addEventListener('touchstart', function () { primeSounds(self.accounts); }, { passive: true });
                 this.stopTimers();
                 this._timers.push(setInterval(function () { if (!document.hidden) { self.refresh(); self.loadMia(); } }, 8000));
-                this._timers.push(setInterval(function () { if (!document.hidden && self.miaOpen && self.mia && self.mia.pending) self.loadMia(); }, 3000));
+                this._timers.push(setInterval(function () { if (!document.hidden && self.miaOpen && self.mia && self.mia.pending) self.pulseMia(); }, 450));
                 this._timers.push(setInterval(function () { if (!document.hidden && self.current) self.loadMsgs(false); }, 4000));
             },
             // Enlace directo /{espacio}/{codigo}: abre esa conversación al entrar.
@@ -290,6 +290,25 @@
                     if (e.status === 422 && (this.miaAgent || this.miaSession)) { this.miaAgent = ''; this.miaSession = null; this.notify(e.message, 6000); return this.loadMia(); }
                     if (e.status === 404 || e.status === 422) this.mia = null;   // sin permiso o sin orquestadora: no se muestra
                 }
+            },
+            // Mientras piensa solo se pregunta si ya terminó; la conversación completa se pide al final.
+            async pulseMia() {
+                if (this._miaPulse || (!this.mia.typing && Date.now() - (this._miaPulsed || 0) < 850)) return;
+                this._miaPulse = true; this._miaPulsed = Date.now();
+                var seq = this._miaSeq, q = new URLSearchParams({ pulse: 1 });
+                if (this.miaAgent) q.set('agent', this.miaAgent);
+                if (this.mia.session) q.set('session', this.mia.session);
+                try {
+                    var p = await this.api('/mia?' + q.toString());
+                    if (seq !== this._miaSeq) return;
+                    if (!p.pending) await this.loadMia();
+                    else {
+                        var first = p.text && !this.mia.typing;
+                        this.mia.step = p.step; this.mia.working = p.working; this.mia.typing = p.text;
+                        if (first) this.scrollDown(true);
+                    }
+                } catch (e) { /* lo reintenta el siguiente pulso */ }
+                finally { this._miaPulse = false; }
             },
             openMia: function () {
                 if (this.recording) this.stopRec(false);

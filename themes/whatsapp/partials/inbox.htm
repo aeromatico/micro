@@ -109,7 +109,7 @@ description = "Bandeja: cuentas, lista de chats, conversación y hojas"
                         <div class="msg" :class="m.role === 'user' ? 'is-out' : 'is-in'">
                             <div class="bubble" :class="{ 'is-pending': m.status === 'pending' }">
                                 <div class="body" x-show="m.content" x-html="miaText(m.content)"></div>
-                                <div class="body" x-show="m.status === 'pending'" x-text="miaStatus"></div>
+                                <div class="body" x-show="m.status === 'pending'" aria-busy="true" x-html="mia.typing ? miaText(mia.typing) : miaText(miaStatus)"></div>
                                 <div class="fail" x-show="m.status === 'error'" x-text="m.error || 'No pudo responder.'"></div>
                                 <template x-for="w in m.workflows" :key="w.id + w.action">
                                     <a class="media" x-show="w.url" :href="w.url" target="_blank" rel="noopener" x-text="'Ver flujo: ' + w.name"></a>
