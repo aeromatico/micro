@@ -97,6 +97,7 @@ is_hidden = 0
                     <span class="vl-char-num" aria-hidden="true">{{ '%02d'|format(loop.index) }}</span>
                 </div>
                 <h2>{{ c.name }}</h2>
+                {% if c.description %}<div class="vl-char-desc">{{ c.description }}</div>{% endif %}
                 <div class="vl-char-actions">
                     <button type="button" class="btn vl-char-btn" data-profile="personaje-{{ c.id }}">{% if c.looks|length > 1 %}Ver {{ c.looks|length }} outfits{% else %}Ver perfil{% endif %} <span aria-hidden="true">→</span></button>
                 </div>
