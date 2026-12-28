@@ -77,8 +77,7 @@ class HelpTest extends PluginTestCase
     {
         $tokens = Search::tokens('¿Cómo puedo conectar una cuenta bancaria?');
 
-        $this->assertContains('conectar', $tokens);
-        $this->assertContains('cuenta', $tokens);
+        $this->assertSame(Search::tokens('conecto cuentas bancarias'), $tokens, 'Se busca por la raíz: da igual el plural o la conjugación');
         $this->assertNotContains('como', $tokens);
         $this->assertNotContains('una', $tokens);
     }
@@ -213,5 +212,34 @@ class HelpTest extends PluginTestCase
             'login' => $login, 'email' => "{$login}@example.test", 'first_name' => ucfirst($login), 'last_name' => 'Test',
             'password' => 'Secreta-1234', 'password_confirmation' => 'Secreta-1234',
         ]);
+    }
+
+    /** El repetidor de «Pantallas» guarda [{pattern: …}]: antes nunca coincidía. */
+    public function testTopicIsSuggestedOnItsScreen(): void
+    {
+        Topic::create(['title' => 'Conectar banco', 'slug' => 'banco', 'screens' => [['pattern' => 'pay/*']], 'is_published' => true]);
+
+        $this->assertContains('Conectar banco', array_column(ScreenContext::suggestions(ScreenContext::parse('/backend/aero/pay/qrcodes')), 'title'));
+        $this->assertSame([], ScreenContext::suggestions(ScreenContext::parse('/backend/aero/shop/products')));
+    }
+
+    public function testRareWordsWeighMoreThanCommonOnes(): void
+    {
+        foreach (['Crear un producto', 'Crear una página', 'Crear un cliente'] as $i => $title) {
+            Topic::create(['title' => $title, 'slug' => "t{$i}", 'is_published' => true]);
+        }
+        Topic::create(['title' => 'Chatbots', 'slug' => 'chatbots', 'summary' => 'Un robot que responde.', 'is_published' => true]);
+
+        $this->assertSame('Chatbots', Search::run('como creo un chatbot')[0]['title']);
+        $this->assertSame([], Search::run('zzz'));
+    }
+
+    public function testFormsReadsRealFieldsAndHidesWhatTheUserCannotSee(): void
+    {
+        $form = \Aero\Help\Classes\Forms::describe(\Aero\Help\Controllers\Topics::class);
+
+        $this->assertNotEmpty($form['fields']);
+        $this->assertNotContains('', array_column($form['fields'], 'label'));
+        $this->assertFalse(\Aero\Help\Classes\Forms::canOpen(\Aero\Help\Controllers\Topics::class, null));
     }
 }

@@ -12,10 +12,10 @@
     if (!script || window.AeroHelp) { return; }
     var endpoint = script.getAttribute('data-endpoint');
 
-    var el = {}, session = null, busy = false, started = false;
+    var el = {}, session = null, busy = false, started = false, mia = null;
+    var backend = String(endpoint || '').replace(/\/aero\/help\/panel.*$/, '');
 
     var ICON = {
-        help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>',
         close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
         plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
         bug: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>',
@@ -43,24 +43,46 @@
         return (/^https?:\/\//i.test(u) || /^\/(?!\/)/.test(u)) ? u : '#';
     }
 
-    /** Markdown mínimo y seguro: **negrita**, *cursiva*, `código`, [texto](url), listas con "- " y saltos de línea. */
-    function md(text) {
-        var lines = esc(text).split('\n'), out = [], list = false;
-        lines.forEach(function (line) {
-            var li = /^\s*-\s+(.*)$/.exec(line);
-            if (li && !list) { out.push('<ul>'); list = true; }
-            if (!li && list) { out.push('</ul>'); list = false; }
-            out.push(li ? '<li>' + li[1] + '</li>' : (line.trim() === '' ? '' : '<p>' + line + '</p>'));
-        });
-        if (list) { out.push('</ul>'); }
-        return out.join('')
-            .replace(/`([^`]+)`/g, '<code>$1</code>')
+    /** Formato dentro de una línea (ya escapada): código, negrita, cursiva y enlaces. */
+    function inline(t) {
+        var keep = [];
+        var hold = function (html) { keep.push(html); return '\u0000' + (keep.length - 1) + '\u0000'; };
+        var link = function (url, label) { url = safeUrl(url.replace(/&amp;/g, '&')); return url === '#' ? label : hold('<a href="' + esc(url) + '" target="_blank" rel="noopener">') + label + hold('</a>'); };
+        return t.replace(/`([^`]+)`/g, function (_, c) { return hold('<code>' + c + '</code>'); })
+            .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (_, label, u) { return link(u, label); })
+            .replace(/(^|[\s(])(https?:\/\/[^\s<\u0000]*[^\s<\u0000.,;:)])/g, function (_, pre, u) { return pre + link(u, u.replace(/^https?:\/\//, '')); })
             .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
             .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>')
-            .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (m, t, u) {
-                var url = safeUrl(u.replace(/&amp;/g, '&'));
-                return url === '#' ? t : '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + t + '</a>';
-            });
+            .replace(/\u0000(\d+)\u0000/g, function (_, i) { return keep[+i]; });
+    }
+
+    /** Markdown mínimo y seguro: títulos, listas (numeradas, con viñetas y anidadas), bloques de código y lo de `inline`. */
+    function md(text) {
+        var out = [], open = [], code = null;
+        var shut = function (n) { while (open.length > n) { out.push('</' + open.pop() + '>'); } };
+        esc(text).split('\n').forEach(function (line) {
+            if (/^\s*```/.test(line)) {
+                if (code) { out.push('<pre>' + code.join('\n') + '</pre>'); code = null; } else { shut(0); code = []; }
+                return;
+            }
+            if (code) { code.push(line); return; }
+            if (!line.trim() || /^\s*(-{3,}|_{3,})\s*$/.test(line)) { return; }
+            var li = /^(\s*)(?:[-*•]|(\d+)[.)])\s+(.*)$/.exec(line);
+            if (li) {
+                var tag = li[2] ? 'ol' : 'ul', depth = li[1].length > 1 && open.length ? 2 : 1;
+                shut(depth);
+                if (open[depth - 1] !== tag) { shut(depth - 1); out.push('<' + tag + '>'); open.push(tag); }
+                out.push('<li' + (li[2] ? ' value="' + li[2] + '"' : '') + '>' + inline(li[3]));
+                return;
+            }
+            if (open.length && /^\s{2,}/.test(line)) { out.push('<p>' + inline(line.trim()) + '</p>'); return; }
+            shut(0);
+            var title = /^#{1,5}\s+(.*)$/.exec(line);
+            out.push(title ? '<p class="t">' + inline(title[1]) + '</p>' : '<p>' + inline(line) + '</p>');
+        });
+        if (code) { out.push('<pre>' + code.join('\n') + '</pre>'); }
+        shut(0);
+        return out.join('');
     }
 
     function csrf() {
@@ -322,12 +344,35 @@
         }).then(function () { setBusy(false); });
     }
 
+    /** Con Aero.Workspaces responde Mia (IA, la misma de la app); si no, la ayuda guiada de siempre. */
+    function launch(area) {
+        var chat = window.AeroMiaChat ? window.AeroMiaChat({ h: h, md: md, call: call, safeUrl: safeUrl, el: el, isOpen: isOpen }) : null;
+        if (!chat) { begin(area); return; }
+        setBusy(true);
+        dots(true);
+        chat.start().then(function (res) {
+            dots(false);
+            setBusy(false);
+            if (!res) { begin(area); return; }
+            mia = chat;
+            setChannels(res.channels);
+            chat.settle();   // la barra de reportes le quitó alto a la conversación
+        }).catch(function (e) {
+            dots(false);
+            setBusy(false);
+            started = false;   // al volver a abrir se intenta de nuevo
+            error(e.message);
+        });
+    }
+
+    function isOpen() { return !!el.panel && el.panel.classList.contains('on'); }
+
     function submit() {
         var text = el.input.value.trim();
-        if (!text || busy) { return; }
+        if (!text || busy || (mia && !mia.send(text))) { return; }
         el.input.value = '';
         grow();
-        send('text', text);
+        if (!mia) { send('text', text); }
     }
 
     function grow() {
@@ -343,8 +388,10 @@
 
         var fresh = h('button', { type: 'button', 'class': 'ahp-icon', 'aria-label': 'Nueva conversación', title: 'Nueva conversación', html: ICON.plus });
         var x = h('button', { type: 'button', 'class': 'ahp-icon', 'aria-label': 'Cerrar', title: 'Cerrar', html: ICON.close });
-        var head = h('div', { 'class': 'ahp-head' }, [h('span', { 'class': 'ahp-av', 'aria-hidden': 'true', text: 'M' }), h('strong', { html: 'Mia<small>Tu asistente de ayuda · guías, documentación y soporte</small>' }), fresh, x]);
-        el.qReport = h('button', { type: 'button', 'class': 'ahp-q', html: ICON.bug + '<span>Reportar incidencia</span>' });
+        el.headInfo = h('div', { 'class': 'ahp-info' }, [h('span', { 'class': 'ahp-av', 'aria-hidden': 'true', text: 'M' }), h('div', { 'class': 'ahp-who' }, [h('strong', { text: 'Mia' }), h('small', { text: 'Guías, documentación y soporte' })])]);
+        fresh.classList.add('ahp-fresh');
+        var head = h('div', { 'class': 'ahp-head' }, [el.headInfo, fresh, x]);
+        el.qReport = h('button', { type: 'button', 'class': 'ahp-q', title: 'Reportar un problema al equipo de Market', html: ICON.bug + '<span>Reportar incidencia</span>' });
         el.qTicket = h('button', { type: 'button', 'class': 'ahp-q', html: ICON.ticket + '<span>Abrir ticket</span>' });
         el.quick = h('div', { 'class': 'ahp-quick', style: 'display:none' }, [el.qReport, el.qTicket]);
         el.qReport.addEventListener('click', function () { if (!el.feed.querySelector('.ahp-qf')) { quickForm('report'); } });
@@ -365,6 +412,15 @@
         });
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && el.panel.classList.contains('on')) { close(); } });
 
+        // Un enlace a otra pantalla del panel se abre aquí mismo y el chat continúa allí.
+        el.panel.addEventListener('click', function (e) {
+            var a = e.target.closest && e.target.closest('a[href]');
+            if (!a || !mia || e.ctrlKey || e.metaKey || e.shiftKey || a.origin !== location.origin || a.href.indexOf(backend + '/') !== 0) { return; }
+            e.preventDefault();
+            mia.remember(true);
+            location.assign(a.href);
+        });
+
         document.body.appendChild(el.scrim);
         document.body.appendChild(el.panel);
     }
@@ -373,8 +429,8 @@
         opts = opts || {};
         if (!el.panel) { build(); }
         // Dos cuadros seguidos: primero se inserta, luego se activa para que la transición corra.
-        requestAnimationFrame(function () { el.panel.classList.add('on'); el.scrim.classList.add('on'); });
-        if (!started) { started = true; begin(opts.area); }
+        requestAnimationFrame(function () { el.panel.classList.add('on'); el.scrim.classList.add('on'); document.documentElement.classList.add('ahp-dock'); });
+        if (!started) { started = true; launch(opts.area); } else if (mia) { mia.remember(true); mia.refresh(); }
         setTimeout(function () { el.input.focus(); }, 230);
     }
 
@@ -382,14 +438,17 @@
         if (!el.panel) { return; }
         el.panel.classList.remove('on');
         el.scrim.classList.remove('on');
+        document.documentElement.classList.remove('ahp-dock');
+        if (mia) { mia.remember(false); }
     }
 
     window.AeroHelp = { open: open, close: close };
 
     // Sin el botón de Soporte rápido de Community, la ayuda trae el suyo.
     window.addEventListener('load', function () {
+        try { if (sessionStorage.getItem('ahp.mia')) { open(); } } catch (e) { /* sin almacenamiento */ }
         if (document.querySelector('.aco-fab')) { return; }
-        var fab = h('button', { type: 'button', 'class': 'ahp-fab', 'aria-label': 'Ayuda', title: 'Ayuda', html: ICON.help + '<span>Ayuda</span>' });
+        var fab = h('button', { type: 'button', 'class': 'ahp-fab', 'aria-label': 'Mia, tu asistente', title: 'Mia, tu asistente', text: 'M' });
         fab.addEventListener('click', function () { open(); });
         document.body.appendChild(fab);
     });

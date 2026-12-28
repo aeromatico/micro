@@ -52,6 +52,7 @@ class ScreenContext
 
         foreach (Topic::published()->orderBy('sort_order')->orderBy('title')->get() as $topic) {
             foreach ((array) $topic->screens as $pattern) {
+                $pattern = is_array($pattern) ? ($pattern['pattern'] ?? null) : $pattern;   // el repetidor guarda [{pattern: …}]
                 if (is_string($pattern) && fnmatch(strtolower(trim($pattern)), $screen['key'])) {
                     $out['topic:' . $topic->id] = ['kind' => 'topic', 'id' => $topic->id, 'title' => $topic->title, 'summary' => $topic->summary];
                     break;

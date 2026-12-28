@@ -15,7 +15,7 @@ use System\Classes\PluginBase;
  */
 class Plugin extends PluginBase
 {
-    public const ASSET_VERSION = '1.4.0';
+    public const ASSET_VERSION = '2.0.2';
 
     public function pluginDetails(): array
     {
@@ -40,6 +40,7 @@ class Plugin extends PluginBase
             }
 
             $controller->addCss('/plugins/aero/help/assets/css/help.css?cb=' . self::ASSET_VERSION);
+            $controller->addJs('/plugins/aero/help/assets/js/mia.js?cb=' . self::ASSET_VERSION);
             $controller->addJs('/plugins/aero/help/assets/js/help.js?cb=' . self::ASSET_VERSION, [
                 'data-endpoint' => Backend::url('aero/help/panel'),
             ]);

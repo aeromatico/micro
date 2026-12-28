@@ -2,6 +2,7 @@
 
 use Aero\Help\Classes\Engine;
 use Aero\Help\Classes\Escalation;
+use Aero\Workspaces\Classes\MiaDesk;
 use Backend\Classes\Controller;
 use Illuminate\Support\Facades\RateLimiter;
 
@@ -67,6 +68,72 @@ class Panel extends Controller
             ], $session);
 
             return ['ok' => true] + $result;
+        });
+    }
+
+    /**
+     * El chat con Mia y su equipo (Aero.Workspaces, dependencia blanda): la misma conversación
+     * que en la app. `available: false` = esta persona sigue con la ayuda guiada sin IA.
+     */
+    public function onMia(): array
+    {
+        return $this->desk('onMia', function ($boss, $tenantId) {
+            if (post('first')) {
+                \Aero\Workspaces\Classes\PanelMap::capture($tenantId, (int) $this->user->id);
+            }
+
+            $extra = post('first') ? ['channels' => array_column(Escalation::available(), 'via')] : [];
+
+            return $extra + MiaDesk::open($tenantId, $this->user, $boss, (string) post('agent'), MiaDesk::sessionArg(post('session')), MiaDesk::screen((string) post('url')));
+        });
+    }
+
+    public function onMiaSend(): array
+    {
+        return $this->desk('onMiaSend', fn ($boss, $tenantId) => MiaDesk::send(
+            $tenantId, $this->user, $boss, (string) post('agent'), (string) post('message'), MiaDesk::sessionArg(post('session')), MiaDesk::screen((string) post('url'))
+        ));
+    }
+
+    public function onMiaTeam(): array
+    {
+        return $this->desk('onMiaTeam', fn ($boss, $tenantId) => MiaDesk::market($tenantId, $boss));
+    }
+
+    public function onMiaHire(): array
+    {
+        return $this->desk('onMiaHire', function ($boss, $tenantId) {
+            \Aero\Workspaces\Classes\Hiring::hire($tenantId, (string) post('agent'), (int) $this->user->id);
+
+            return MiaDesk::market($tenantId, $boss);
+        });
+    }
+
+    public function onMiaDismiss(): array
+    {
+        return $this->desk('onMiaDismiss', function ($boss, $tenantId) {
+            \Aero\Workspaces\Classes\Hiring::dismiss($tenantId, (string) post('agent'));
+
+            return MiaDesk::market($tenantId, $boss);
+        });
+    }
+
+    /** El negocio sale del panel (nunca de lo que mande el navegador). */
+    protected function desk(string $handler, callable $action): array
+    {
+        return $this->guard($handler, function () use ($action) {
+            $boss = class_exists(MiaDesk::class) ? MiaDesk::boss($this->user) : null;
+            $tenantId = $boss ? \Aero\Workspaces\Classes\CurrentTenant::id() : null;
+
+            if (!$tenantId) {
+                return ['available' => false];
+            }
+
+            try {
+                return ['available' => true] + $action($boss, $tenantId);
+            } catch (\DomainException $e) {
+                throw new \ApplicationException($e->getMessage());
+            }
         });
     }
 

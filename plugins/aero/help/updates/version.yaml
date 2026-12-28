@@ -2,3 +2,6 @@
     - "Ayuda guiada: temas por pantalla, flujos paso a paso, búsqueda en docs y guías, sesiones y registro de búsquedas sin respuesta."
     - create_help_tables.php
     - seed_help_pay_bank_account_flow.php
+
+1.1.0:
+    - "Ahora el botón de ayuda abre a Mia: la misma conversación de tu app, con tu equipo de agentes, su costo y tus planes."
