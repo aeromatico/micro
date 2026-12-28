@@ -10,6 +10,7 @@ use Aero\Workspaces\Models\Staff;
 use PluginTestCase;
 
 require_once __DIR__ . '/FakeLlm.php';
+require_once __DIR__ . '/BillingTest.php'; // FakeLedger
 
 /**
  * La orquestadora trabaja de verdad: reparte pasos a los agentes reales de SU
@@ -55,6 +56,67 @@ class DelegationTest extends PluginTestCase
     {
         AgentRunner::$driverFactory = null;
         parent::tearDown();
+    }
+
+    public function testTalkingToTheOrchestratorIsFreeAndAgentChargesShowOnItsReply(): void
+    {
+        [$boss, $ana] = $this->world();
+        $ledger = \Aero\Workspaces\Classes\Billing::$ledger = new FakeLedger();
+        $ledger->fund(1, 10);
+        \Aero\Workspaces\Models\Settings::set('charge_enabled', true);
+        $boss->forceFill(['fee_mode' => 'free'])->save();
+        $ana->forceFill(['fee_mode' => 'credits'])->save();
+        \Aero\Workspaces\Models\TaskRate::create(['staff_id' => $ana->id, 'task_type' => 'chat_turn', 'fee' => 3]);
+
+        $this->drivers([
+            'ana'  => new FakeLlm([['text' => 'Hecho.']]),
+            'jefa' => new FakeLlm([
+                ['calls' => [['id' => 'd1', 'name' => 'team_delegate', 'arguments' => ['slug' => 'ana', 'brief' => 'Haz el menú', 'agreed_plan' => '1. Un flujo con dos botones que responde al tocar.']]]],
+                ['text' => 'Listo.'],
+            ]),
+        ]);
+
+        try {
+            $reply = $this->turn($boss->fresh('skills'), 'Quiero un menú');
+            AgentRunner::run($reply);
+
+            $history = AgentChat::history(1, 'jefa');
+            $last = end($history['messages']);
+
+            $this->assertSame(7, $ledger->balance(1), 'solo se cobra el trabajo de Ana');
+            $this->assertSame(0, (int) $reply->fresh()->charged_points);
+            $this->assertSame([['Ana', 3]], array_map(fn ($c) => [$c['agent'], $c['points']], $last['charges']));
+            $this->assertSame(7, $history['balance']['points']);
+        }
+        finally {
+            \Aero\Workspaces\Classes\Billing::$ledger = null;
+            \Aero\Workspaces\Models\Settings::set('charge_enabled', false);
+        }
+    }
+
+    public function testSessionsKeepSeparateMemoryAndCannotBeBorrowed(): void
+    {
+        [$boss] = $this->world();
+        $llm = new FakeLlm([['text' => 'uno'], ['text' => 'dos']]);
+        $this->drivers(['jefa' => $llm]);
+
+        $answer = function () use ($boss) {
+            AgentRunner::run(Message::thread(1, $boss->id)->where('status', 'pending')->first());
+        };
+
+        $first = AgentChat::send(1, null, 'jefa', 'SECRETO-A', false);
+        $answer();
+        $second = AgentChat::send(1, null, 'jefa', 'tema B', false, AgentChat::NEW_SESSION);
+        $answer();
+
+        $this->assertNotSame($first['session'], $second['session']);
+        $this->assertStringNotContainsString('SECRETO-A', json_encode($llm->seen[1]['messages']));
+        $this->assertSame(['SECRETO-A', 'uno'], array_column(AgentChat::history(1, 'jefa', 40, $first['session'])['messages'], 'content'));
+        $this->assertCount(2, AgentChat::history(1, 'jefa')['sessions']);
+        $this->assertSame([], AgentChat::history(1, 'jefa', 40, AgentChat::NEW_SESSION)['messages']);
+
+        $this->expectException(\DomainException::class);
+        AgentChat::history(2, 'jefa', 40, $first['session']);
     }
 
     public function testOnlyTheOrchestratorGetsTheDelegateTool(): void

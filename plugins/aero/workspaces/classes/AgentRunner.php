@@ -139,6 +139,7 @@ class AgentRunner
     public static function run(Message $reply, ?LlmDriver $llm = null, ?string $extraSystem = null, int $maxIterations = self::MAX_ITERATIONS): void
     {
         $previousUser = static::$actingUserId;
+        $charges = []; // créditos consumidos en este turno: se guardan aunque el turno falle después
 
         try {
             $staff = Staff::with('skills')->findOrFail($reply->staff_id);
@@ -178,7 +179,7 @@ class AgentRunner
                         throw new \RuntimeException('El agente no devolvió una respuesta.');
                     }
 
-                    $reply->update(['content' => $text, 'status' => 'done', 'meta' => ['tools' => $trace, 'workflows' => $workflows, 'working' => []] + ($llm instanceof FallbackLlm && $llm->usedFallback() ? ['fallback' => true] : [])]);
+                    $reply->update(['content' => $text, 'status' => 'done', 'meta' => ['tools' => $trace, 'workflows' => $workflows, 'charges' => $charges, 'working' => []] + ($llm instanceof FallbackLlm && $llm->usedFallback() ? ['fallback' => true] : [])]);
                     Billing::chargeTurn($reply, $staff);
 
                     return;
@@ -192,6 +193,13 @@ class AgentRunner
 
                     if (!array_key_exists($key, $cache)) {
                         $cache[$key] = static::execute($staff, $tools, (string) $call['name'], (array) $call['arguments'], $tenantId, $reply);
+
+                        // Solo al ejecutar de verdad (una copia de caché no vuelve a cobrar).
+                        $charges = array_merge($charges, (array) ($cache[$key]['charges'] ?? []));
+
+                        if (!empty($cache[$key]['generated']) && !empty($cache[$key]['charged'])) {
+                            $charges[] = ['agent' => $staff->name, 'points' => (int) $cache[$key]['charged'], 'type' => Billing::creditType($staff)];
+                        }
                     }
 
                     $result = $cache[$key];
@@ -227,7 +235,7 @@ class AgentRunner
         catch (\Throwable $e) {
             \Log::warning('aero.workspaces: el agente falló', ['message_id' => $reply->id, 'error' => $e->getMessage()]);
 
-            $reply->update(['status' => 'error', 'content' => null, 'error' => mb_substr($e->getMessage(), 0, 480), 'meta' => ['working' => []]]);
+            $reply->update(['status' => 'error', 'content' => null, 'error' => mb_substr($e->getMessage(), 0, 480), 'meta' => ['charges' => $charges, 'working' => []]]);
         }
         finally {
             static::$actingUserId = $previousUser;
@@ -281,9 +289,9 @@ class AgentRunner
             $tenantName = ''; // el nombre solo es contexto: sin él el agente igual trabaja
         }
 
-        $messages = [['role' => 'system', 'content' => static::systemPrompt($staff, $tenantName) . static::workingContext((int) $reply->tenant_id)]];
+        $messages = [['role' => 'system', 'content' => static::systemPrompt($staff, $tenantName) . static::costContext($staff) . static::workingContext((int) $reply->tenant_id)]];
 
-        $history = Message::thread((int) $reply->tenant_id, (int) $reply->staff_id)
+        $history = Message::thread((int) $reply->tenant_id, (int) $reply->staff_id)->where('session_id', $reply->session_id)
             ->where('status', 'done')->where('id', '<', $reply->id)->orderByDesc('id')->limit(static::HISTORY)->get()->reverse();
 
         foreach ($history as $m) {
@@ -299,6 +307,17 @@ class AgentRunner
         }
 
         return $messages;
+    }
+
+    /** Con el cobro encendido, la orquestadora avisa el precio antes de que la persona apruebe el plan. */
+    protected static function costContext(Staff $staff): string
+    {
+        if (!$staff->is_orchestrator || !Billing::active()) {
+            return '';
+        }
+
+        return "\n\n# Créditos\nConversar contigo es gratis; los agentes a los que encargas trabajo cobran sus créditos (tarifa en workspaces_team). "
+            . 'Al proponer el plan di cuánto costará cada paso, y delega solo cuando la persona apruebe el plan con ese costo.';
     }
 
     /**

@@ -118,3 +118,11 @@
 1.26.0:
     - "La orquestadora de la Oficina ahora se llama Mia."
     - rename_orchestrator_mia.php
+
+1.27.0:
+    - "Conversar con la orquestadora ahora es gratis; en cada respuesta se ve cuántos créditos consumieron los agentes a los que encargó trabajo."
+    - make_orchestrator_free.php
+
+1.28.0:
+    - "Ahora puedes abrir conversaciones nuevas con tus agentes y volver a las anteriores."
+    - create_sessions_table.php

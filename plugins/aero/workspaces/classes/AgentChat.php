@@ -1,6 +1,7 @@
 <?php namespace Aero\Workspaces\Classes;
 
 use Aero\Workspaces\Jobs\RunAgentTurnJob;
+use Aero\Workspaces\Models\ChatSession;
 use Aero\Workspaces\Models\Message;
 use Aero\Workspaces\Models\Settings;
 use Aero\Workspaces\Models\Staff;
@@ -14,10 +15,13 @@ class AgentChat
 {
     public const MAX_MESSAGE = 4000;
 
+    /** `$session`: id de una conversación, 'new' para abrir otra, null para seguir en la última. */
+    public const NEW_SESSION = 'new';
+
     /**
      * @throws \DomainException
      */
-    public static function send(int $tenantId, ?int $userId, string $slug, string $text, bool $dispatch = true): array
+    public static function send(int $tenantId, ?int $userId, string $slug, string $text, bool $dispatch = true, int|string|null $session = null): array
     {
         $staff = static::liveAgent($tenantId, $slug);
         $text = trim($text);
@@ -44,26 +48,35 @@ class AgentChat
             throw new \DomainException('Llegaste al límite de mensajes por hora con los agentes. Inténtalo más tarde.');
         }
 
-        Message::create(['tenant_id' => $tenantId, 'staff_id' => $staff->id, 'user_id' => $userId, 'role' => 'user', 'content' => $text, 'status' => 'done']);
-        $reply = Message::create(['tenant_id' => $tenantId, 'staff_id' => $staff->id, 'role' => 'assistant', 'status' => 'pending']);
+        $chat = static::session($tenantId, $staff->id, $session) ?: ChatSession::start($tenantId, $staff->id, $userId, $text);
+        $chat->touch();
+
+        Message::create(['tenant_id' => $tenantId, 'staff_id' => $staff->id, 'session_id' => $chat->id, 'user_id' => $userId, 'role' => 'user', 'content' => $text, 'status' => 'done']);
+        $reply = Message::create(['tenant_id' => $tenantId, 'staff_id' => $staff->id, 'session_id' => $chat->id, 'role' => 'assistant', 'status' => 'pending']);
 
         if ($dispatch) {
             RunAgentTurnJob::dispatch($reply->id);
         }
 
-        return static::history($tenantId, $slug);
+        return static::history($tenantId, $slug, session: $chat->id);
     }
 
     /** Mensajes recientes (más viejos primero) y si hay una respuesta en camino. */
-    public static function history(int $tenantId, string $slug, int $limit = 40): array
+    public static function history(int $tenantId, string $slug, int $limit = 40, int|string|null $session = null): array
     {
         $staff = static::liveAgent($tenantId, $slug);
         static::expireStale($tenantId, $staff->id);
 
-        $rows = Message::thread($tenantId, $staff->id)->orderByDesc('id')->limit(max(1, min(100, $limit)))->get()->reverse()->values();
+        $chat = static::session($tenantId, $staff->id, $session);
+        $rows = $session === static::NEW_SESSION ? collect()
+            : Message::thread($tenantId, $staff->id)->where('session_id', $chat?->id)->orderByDesc('id')->limit(max(1, min(100, $limit)))->get()->reverse()->values();
 
         return [
             'agent'    => ['slug' => $staff->slug, 'name' => $staff->name],
+            'balance'  => static::balance($tenantId),
+            'session'  => $chat?->id,
+            'sessions' => ChatSession::thread($tenantId, $staff->id)->orderByDesc('updated_at')->orderByDesc('id')->limit(30)->get()
+                ->map(fn (ChatSession $s) => ['id' => (int) $s->id, 'title' => (string) $s->title ?: 'Conversación', 'at' => $s->updated_at?->toIso8601String()])->all(),
             'pending'  => $rows->contains(fn ($m) => in_array($m->status, ['pending', 'running'], true)),
             // Agentes que están trabajando por encargo de este (p. ej. Link mientras Katy le delega).
             'working'  => array_values(array_unique(array_filter((array) ($rows->first(fn ($m) => in_array($m->status, ['pending', 'running'], true))?->meta['working'] ?? [])))),
@@ -73,10 +86,66 @@ class AgentChat
                 'status'    => $m->status === 'running' ? 'pending' : $m->status,
                 'content'   => static::local($tenantId, (string) $m->content),
                 'error'     => $m->error,
+                'charges'   => static::charges($staff, $m),
                 'workflows' => array_map(fn ($w) => ['url' => isset($w['url']) ? static::local($tenantId, (string) $w['url']) : null] + $w, (array) ($m->meta['workflows'] ?? [])),
                 'tools'     => array_values(array_unique(array_column((array) ($m->meta['tools'] ?? []), 'name'))),
             ])->all(),
         ];
+    }
+
+    /** La conversación pedida (null con 'new' o si no hay ninguna). Nunca la de otro tenant o agente. */
+    protected static function session(int $tenantId, int $staffId, int|string|null $session): ?ChatSession
+    {
+        if ($session === static::NEW_SESSION) {
+            return null;
+        }
+
+        if ($session === null) {
+            return ChatSession::latestFor($tenantId, $staffId);
+        }
+
+        $chat = ChatSession::thread($tenantId, $staffId)->find((int) $session);
+
+        if (!$chat) {
+            throw new \DomainException('Esa conversación no existe.');
+        }
+
+        return $chat;
+    }
+
+    /** Créditos que consumió una respuesta: la del propio agente más la de quienes trabajaron por su encargo. */
+    protected static function charges(Staff $staff, Message $m): array
+    {
+        $charges = (array) ($m->meta['charges'] ?? []);
+
+        if ($m->charged_points > 0) {
+            array_unshift($charges, ['agent' => $staff->name, 'points' => (int) $m->charged_points, 'type' => Billing::creditType($staff)]);
+        }
+
+        return array_map(fn ($c) => [
+            'agent'  => (string) ($c['agent'] ?? ''),
+            'points' => (int) ($c['points'] ?? 0),
+            'label'  => Workspace::creditTypes()[$c['type'] ?? '']['label'] ?? 'créditos',
+            'color'  => Workspace::creditTypes()[$c['type'] ?? '']['color'] ?? '',
+        ], $charges);
+    }
+
+    /** Saldo del tipo de crédito por defecto; null con el cobro apagado. */
+    protected static function balance(int $tenantId): ?array
+    {
+        if (!Billing::active()) {
+            return null;
+        }
+
+        try {
+            $code = Settings::creditTypeCode();
+            $type = Workspace::creditTypes()[$code] ?? [];
+
+            return ['points' => Billing::ledger()->balance($tenantId, $code), 'label' => $type['label'] ?? 'créditos', 'color' => $type['color'] ?? ''];
+        }
+        catch (\Throwable) {
+            return null;
+        }
     }
 
     /** Los enlaces al backend siempre apuntan al panel del propio tenant (master.…), aun en mensajes viejos. */

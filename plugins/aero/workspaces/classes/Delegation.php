@@ -1,5 +1,6 @@
 <?php namespace Aero\Workspaces\Classes;
 
+use Aero\Workspaces\Models\ChatSession;
 use Aero\Workspaces\Models\Message;
 use Aero\Workspaces\Models\Staff;
 
@@ -66,16 +67,26 @@ TXT;
         static::working($parent, [$target->slug]);
 
         $text = "📋 Encargo de {$orchestrator->name} (orquestadora):\n{$brief}\n\nPlan acordado con la persona:\n{$plan}";
-        Message::create(['tenant_id' => $tenantId, 'staff_id' => $target->id, 'role' => 'user', 'content' => $text, 'status' => 'done', 'meta' => ['from' => 'orchestrator']]);
-        $reply = Message::create(['tenant_id' => $tenantId, 'staff_id' => $target->id, 'role' => 'assistant', 'status' => 'running']);
+        $chat = ChatSession::latestFor($tenantId, $target->id) ?: ChatSession::start($tenantId, $target->id, null, "Encargo de {$orchestrator->name}");
+        $chat->touch();
+
+        Message::create(['tenant_id' => $tenantId, 'staff_id' => $target->id, 'session_id' => $chat->id, 'role' => 'user', 'content' => $text, 'status' => 'done', 'meta' => ['from' => 'orchestrator']]);
+        $reply = Message::create(['tenant_id' => $tenantId, 'staff_id' => $target->id, 'session_id' => $chat->id, 'role' => 'assistant', 'status' => 'running']);
 
         AgentRunner::run($reply, null, static::DELEGATED, static::MAX_ITERATIONS);
         $reply->refresh();
 
         static::working($parent, []);
 
+        // Lo que consumió este encargo (su mensaje y lo que haya pagado dentro, p. ej. imágenes).
+        $charges = (array) ($reply->meta['charges'] ?? []);
+
+        if ($reply->charged_points > 0) {
+            $charges[] = ['agent' => $target->name, 'points' => (int) $reply->charged_points, 'type' => Billing::creditType($target)];
+        }
+
         if ($reply->status !== 'done') {
-            return ['agent' => $target->name, 'status' => 'error', 'error' => (string) $reply->error ?: 'No pudo completar el encargo.'];
+            return ['agent' => $target->name, 'status' => 'error', 'error' => (string) $reply->error ?: 'No pudo completar el encargo.', 'charges' => $charges];
         }
 
         return [
@@ -83,6 +94,7 @@ TXT;
             'status'    => 'done',
             'result'    => (string) $reply->content,
             'workflows' => (array) ($reply->meta['workflows'] ?? []),
+            'charges'   => $charges,
             'note'      => 'Resume esto fielmente a la persona y entrégale los enlaces tal cual.',
         ];
     }
