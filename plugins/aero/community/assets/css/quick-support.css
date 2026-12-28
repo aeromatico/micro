@@ -1,6 +1,7 @@
 .aco-fab{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:1200;display:flex;align-items:center;justify-content:center;width:34px;height:52px;padding:0;border:0;border-radius:12px 0 0 12px;background:#1f2937;color:#fff;box-shadow:-3px 4px 14px rgba(0,0,0,.28);cursor:pointer;opacity:.92;transition:width .15s,opacity .15s,background .15s}
 .aco-fab:hover,.aco-fab:focus-visible{opacity:1;width:42px;background:#111827}
 .aco-fab svg{width:20px;height:20px}
+.aco-fab.mia,.aco-fab.mia:hover{background:linear-gradient(135deg,#ec4899,#8b5cf6);font:600 18px/1 system-ui,sans-serif}
 .aco-fab span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .aco-overlay{position:fixed;inset:0;z-index:1300;background:rgba(15,23,42,.45);display:flex;align-items:flex-end;justify-content:flex-end;padding:18px}
 .aco-modal{width:min(420px,100%);max-height:calc(100vh - 36px);overflow:auto;background:#fff;color:#111827;border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.3);font:14px/1.45 system-ui,sans-serif}

@@ -360,6 +360,13 @@
     function mountFab() {
         el.fab = h('button', { type: 'button', 'class': 'aco-fab', 'aria-label': 'Ayuda', title: 'Ayuda' }, []);
         el.fab.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg><span>Ayuda</span>';
+        // Con Aero.Help detrás del botón está Mia: lleva su «M».
+        if (window.AeroHelp) {
+            el.fab.classList.add('mia');
+            el.fab.textContent = 'M';
+            el.fab.title = 'Mia, tu asistente';
+            el.fab.setAttribute('aria-label', el.fab.title);
+        }
         el.fab.addEventListener('click', function () {
             // Con Aero.Help el botón abre la ayuda guiada; este popup queda como su escalado a soporte.
             if (window.AeroHelp) { window.AeroHelp.open({ area: guessArea() }); } else { open(); }
