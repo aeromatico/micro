@@ -2,7 +2,6 @@
 
 use Aero\Sites\Classes\Releases\LandingArea;
 use Aero\Sites\Classes\Releases\ReleaseStore;
-use Aero\Sites\Models\ContactConfig;
 use Aero\Sites\Models\Release;
 use Aero\Sites\Models\Tenant;
 use Aero\Sites\Traits\ResolvesCurrentTenant;
@@ -50,25 +49,17 @@ class Releases extends Controller
 
         $modes = [];
         foreach (LandingArea::MODES as $key => $mode) {
-            $cost = class_exists(\Aero\Credits\Classes\Credits::class) ? \Aero\Credits\Classes\Credits::cost($mode['action']) : null;
             $modes[$key] = $mode + [
                 'available' => \Aero\Workspaces\Classes\Runs::available($mode['model']),
-                'cost'      => $cost ? number_format($cost['amount']) . ' ' . mb_strtolower($cost['type']->label) : null,
+                'cost'      => LandingArea::cost($key),
             ];
         }
-        $contact = ContactConfig::where('tenant_id', $tenant->id)->first();
-        $facts = array_filter([
-            $contact?->address ? 'Dirección: ' . $contact->address : null,
-            $contact?->city_region_label ? 'Ciudad: ' . $contact->city_region_label : null,
-            $contact?->whatsapp ? 'WhatsApp: ' . $contact->whatsapp : null,
-            $contact && $contact->hours_lines ? 'Horario: ' . collect($contact->hours_lines)->map(fn ($l) => $l['label'] . ' ' . $l['value'])->implode('; ') : null,
-        ]);
 
         return [
             'available' => \Aero\Workspaces\Classes\Runs::available(),
             'free'      => \Aero\Workspaces\Classes\Runs::freeLeft($tenant->id, LandingArea::KEY),
             'modes'     => $modes,
-            'facts'     => implode("\n", $facts),
+            'facts'     => LandingArea::facts($tenant->id),
             'run'       => \Aero\Workspaces\Models\Run::where('tenant_id', $tenant->id)->where('area', LandingArea::KEY)->orderByDesc('id')->first(),
         ];
     }

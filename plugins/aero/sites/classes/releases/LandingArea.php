@@ -34,6 +34,27 @@ class LandingArea
         ];
     }
 
+    /** Datos de contacto ya cargados en el sitio, como punto de partida del pedido. */
+    public static function facts(int $tenantId): string
+    {
+        $contact = \Aero\Sites\Models\ContactConfig::where('tenant_id', $tenantId)->first();
+
+        return implode("\n", array_filter([
+            $contact?->address ? 'Dirección: ' . $contact->address : null,
+            $contact?->city_region_label ? 'Ciudad: ' . $contact->city_region_label : null,
+            $contact?->whatsapp ? 'WhatsApp: ' . $contact->whatsapp : null,
+            $contact && $contact->hours_lines ? 'Horario: ' . collect($contact->hours_lines)->map(fn ($l) => $l['label'] . ' ' . $l['value'])->implode('; ') : null,
+        ]));
+    }
+
+    /** Precio en créditos de un modo («150 bronce»), o null si no está definido. */
+    public static function cost(string $mode): ?string
+    {
+        $cost = class_exists(\Aero\Credits\Classes\Credits::class) ? \Aero\Credits\Classes\Credits::cost(self::MODES[$mode]['action']) : null;
+
+        return $cost ? number_format($cost['amount']) . ' ' . mb_strtolower($cost['type']->label) : null;
+    }
+
     public static function photoDir(string $folder): string
     {
         return storage_path('app/sites_releases/_fotos/' . basename($folder));
