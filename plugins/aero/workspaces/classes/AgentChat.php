@@ -160,6 +160,28 @@ class AgentChat
         }
     }
 
+    /** Solo cómo va la respuesta en camino: es lo que la pantalla pregunta cada segundo mientras espera. */
+    public static function pulse(int $tenantId, string $slug, int|string|null $session = null): array
+    {
+        $staffId = (int) Staff::active()->where('slug', $slug)->value('id');
+        $rows = Message::thread($tenantId, $staffId)->whereIn('status', ['pending', 'running']);
+
+        if (is_int($session)) {
+            $rows->where('session_id', $session);
+        }
+
+        $running = $rows->orderByDesc('id')->first();
+        $working = array_values(array_filter((array) ($running?->meta['working'] ?? [])));
+
+        return [
+            // Uno vencido cuenta como terminado: la consulta completa lo marca como error.
+            'pending' => $running && $running->created_at->gte(now()->subMinutes(AgentRunner::STALE_MINUTES)),
+            'step'    => (string) ($running?->meta['step'] ?? ''),
+            'text'    => $running ? (string) \Cache::get(AgentRunner::liveKey((int) $running->id), '') : '',
+            'working' => $working ? Staff::whereIn('slug', $working)->pluck('name')->all() : [],
+        ];
+    }
+
     /** Fichas (al día: precio, si ya está contratado…) de los agentes que se sugirieron en estos mensajes. */
     protected static function suggested(int $tenantId, $rows): array
     {

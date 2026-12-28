@@ -154,4 +154,82 @@ class MiaDeskTest extends PluginTestCase
             \Aero\Workspaces\Models\Settings::set('charge_enabled', false);
         }
     }
+
+    public function testPulseOnlySeesItsOwnTenantAndSession(): void
+    {
+        $boss = $this->boss();
+        AgentChat::send(1, 1, 'jefa', 'Hola', false, AgentChat::NEW_SESSION);
+        $reply = Message::where('role', 'assistant')->orderByDesc('id')->first();
+        $reply->update(['meta' => ['step' => 'Pensando']]);
+
+        $this->assertSame(['pending' => true, 'step' => 'Pensando', 'text' => '', 'working' => []], AgentChat::pulse(1, 'jefa', (int) $reply->session_id));
+        $this->assertFalse(AgentChat::pulse(2, 'jefa', (int) $reply->session_id)['pending']);
+        $this->assertFalse(AgentChat::pulse(1, 'jefa', $reply->session_id + 1)['pending']);
+
+        AgentRunner::run($reply, new FakeLlm([['text' => 'ok']]));
+        $this->assertFalse(AgentChat::pulse(1, 'jefa')['pending']);
+    }
+
+    /** Lo que se ve mientras escribe nunca muestra sintaxis a medias. */
+    public function testPartialTextIsPresentable(): void
+    {
+        $p = fn ($t) => \Aero\Workspaces\Classes\Reply::partial($t);
+
+        $this->assertSame('Listo.', $p("Listo.\n\n>> opciones: Uno | D"));
+        $this->assertSame('Listo.', $p("Listo.\n\n>"));
+        $this->assertSame('Entra a', $p('Entra a [Bots](panel:chatb'));
+        $this->assertSame('Entra a', $p('Entra a [Bo'));
+        $this->assertSame('Pulsa **Nue**', $p('Pulsa **Nue'));
+        $this->assertSame('Pulsa **Nuevo**', $p('Pulsa **Nuevo**'));
+        $this->assertSame('', $p(''));
+    }
+
+    public function testTheTextBeingWrittenIsShownAndThenCleared(): void
+    {
+        $this->boss();
+        AgentChat::send(1, 1, 'jefa', 'Hola', false, AgentChat::NEW_SESSION);
+        $reply = Message::where('role', 'assistant')->orderByDesc('id')->first();
+        $seen = [];
+
+        $llm = new class($reply, $seen) implements \Aero\Workspaces\Classes\Llm\LlmDriver {
+            protected $say;
+            public function __construct(protected $reply, protected &$seen) {}
+            public function onText(\Closure $f): void { $this->say = $f; }
+            public function chat(array $m, array $t): array
+            {
+                ($this->say)("Hola, **mun");
+                $this->seen = [AgentChat::pulse(1, 'jefa')['text'], AgentChat::pulse(2, 'jefa')['text']];
+
+                return ['text' => 'Hola, **mundo**', 'calls' => [], 'assistant' => []];
+            }
+            public function toolMessages(array $r): array { return []; }
+        };
+        AgentRunner::run($reply, $llm);
+
+        $this->assertSame(['Hola, **mun**', ''], $seen);
+        $this->assertNull(\Cache::get(AgentRunner::liveKey($reply->id)));
+        $this->assertSame('Hola, **mundo**', $reply->fresh()->content);
+    }
+
+    public function testPreambleAboutItsOwnContextIsRemoved(): void
+    {
+        $p = fn ($t) => \Aero\Workspaces\Classes\Reply::parse($t)['text'];
+
+        $this->assertSame('Para crear un bot: entra a Bots.', $p("Ya tengo la ruta en el contexto, así que te respondo directo.\n\nPara crear un bot: entra a Bots."));
+        $this->assertSame('Ya tengo la respuesta.', $p('Ya tengo la respuesta.'));
+        $this->assertSame('Tu tienda ya está activa. Sigue con los productos.', $p('Tu tienda ya está activa. Sigue con los productos.'));
+    }
+
+    /** Lo que no se cobra ni aplica no llega al modelo, por ninguna herramienta. */
+    public function testToolsOnlyShowPricesThatAreReallyCharged(): void
+    {
+        $ana = $this->agent('ana', ['workspaces_tasks']);
+        \Aero\Workspaces\Classes\Hiring::hire(1, 'ana');
+        $a = \Aero\Workspaces\Classes\Tools::agent(['slug' => 'ana'], 1)['agent'];
+
+        $this->assertTrue($a['live'] && $a['hired']);
+        foreach (['task_fee', 'plan_ok', 'hire_fee'] as $key) {
+            $this->assertArrayNotHasKey($key, $a);
+        }
+    }
 }

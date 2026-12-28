@@ -143,3 +143,11 @@
 1.32.0:
     - "Ahora Mia responde con más precisión y te dice el costo exacto de cada agente."
     - set_mia_model.php
+
+1.33.0:
+    - "Ahora Mia responde más rápido cuando le preguntas cómo hacer algo."
+    - teach_mia_preread.php
+
+1.33.1:
+    - "Ahora Mia empieza a contestar casi al instante y ves la respuesta mientras la escribe."
+    - teach_mia_preread.php

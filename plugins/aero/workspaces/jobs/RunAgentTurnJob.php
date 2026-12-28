@@ -18,6 +18,10 @@ class RunAgentTurnJob implements ShouldQueue
 
     public function __construct(public int $messageId)
     {
+        // Cola propia (config/queue.php → agents) para no hacer esperar a los pagos.
+        if (config('queue.agents_worker')) {
+            $this->onConnection('agents');
+        }
     }
 
     public function handle(): void

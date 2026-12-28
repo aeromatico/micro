@@ -91,7 +91,7 @@ class Tools
         $sort = $args['sort'] ?? null;
         usort($list, match ($sort) {
             'hires' => fn ($a, $b) => $b['contracts'] <=> $a['contracts'],
-            'cost'  => fn ($a, $b) => $a['task_fee'] <=> $b['task_fee'],
+            'cost'  => fn ($a, $b) => $a[$a['live'] ? 'chat_fee' : 'task_fee'] <=> $b[$b['live'] ? 'chat_fee' : 'task_fee'],
             default => fn ($a, $b) => strcmp($a['name'], $b['name']),
         });
 
@@ -102,13 +102,13 @@ class Tools
     {
         foreach (Workspace::market($tenantId) as $agent) {
             if ($agent['slug'] === (string) ($args['slug'] ?? '')) {
-                return ['agent' => $agent];
+                return ['agent' => static::honest($agent)];
             }
         }
 
         foreach (Workspace::team($tenantId) as $agent) {
             if ($agent['slug'] === (string) ($args['slug'] ?? '')) {
-                return ['agent' => $agent];
+                return ['agent' => static::honest($agent)];
             }
         }
 
@@ -202,13 +202,23 @@ class Tools
     }
 
     /** Resumen sin biografía larga ni guía (para listas). */
-    protected static function brief(array $a): array
+    /** Solo lo que se cobra y aplica de verdad: el modelo repite lo que lee aquí. */
+    protected static function honest(array $a): array
     {
         if ($a['live']) {
             unset($a['task_fee']);   // quien trabaja de verdad cobra por respuesta (chat_fee), no por encargo
         }
 
-        return array_intersect_key($a, array_flip(['slug', 'name', 'role', 'category', 'quality', 'status', 'plans', 'fee', 'orchestrator', 'hired', 'live', 'hire_fee', 'task_fee', 'chat_fee', 'contracts']))
+        if ($a['hired']) {
+            unset($a['hire_fee'], $a['plan_ok'], $a['plans']);   // solo cuentan al contratar
+        }
+
+        return $a;
+    }
+
+    protected static function brief(array $a): array
+    {
+        return array_intersect_key(static::honest($a), array_flip(['slug', 'name', 'role', 'category', 'quality', 'status', 'plans', 'fee', 'orchestrator', 'hired', 'live', 'hire_fee', 'task_fee', 'chat_fee', 'contracts']))
             + ['skills' => array_column($a['skills'], 'name')];
     }
 }

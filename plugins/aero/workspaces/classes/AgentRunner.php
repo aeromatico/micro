@@ -182,7 +182,17 @@ class AgentRunner
             $cache = [];
             $nudged = false;
 
+            // Solo en el chat directo: lo que va escribiendo se ve en pantalla (AgentChat::pulse).
+            if ($extraSystem === null && method_exists($llm, 'onText')) {
+                $llm->onText(static::live((int) $reply->id));
+            }
+
             for ($i = 1; $i <= $maxIterations; $i++) {
+                if (method_exists($llm, 'direct')) {
+                    // Con la documentación ya leída contesta de inmediato; si aun así pide herramientas, vuelve a razonar.
+                    $llm->direct($i === 1 && str_contains((string) $messages[0]['content'], Preread::TITLE));
+                }
+
                 $turn = $llm->chat($messages, $tools);
 
                 if (!$turn['calls']) {
@@ -210,6 +220,7 @@ class AgentRunner
                     return;
                 }
 
+                \Cache::forget(static::liveKey((int) $reply->id)); // lo dicho antes de usar una herramienta no es la respuesta
                 $messages[] = $turn['assistant'];
                 $results = [];
 
@@ -265,7 +276,28 @@ class AgentRunner
         }
         finally {
             static::$actingUserId = $previousUser;
+            \Cache::forget(static::liveKey((int) $reply->id));
         }
+    }
+
+    public static function liveKey(int $replyId): string
+    {
+        return "aero.workspaces.live.{$replyId}";
+    }
+
+    /** Guarda lo escrito hasta ahora, como mucho cuatro veces por segundo. */
+    protected static function live(int $replyId): \Closure
+    {
+        $last = 0.0;
+
+        return function (string $text) use ($replyId, &$last) {
+            if (microtime(true) - $last < 0.25) {
+                return;
+            }
+
+            $last = microtime(true);
+            \Cache::put(static::liveKey($replyId), Reply::partial($text), 180);
+        };
     }
 
     /** Anota en el mensaje pendiente en qué anda el agente. */

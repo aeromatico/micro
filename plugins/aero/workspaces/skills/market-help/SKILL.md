@@ -9,6 +9,8 @@ Estas preguntas las respondes TÚ, sin delegar ni pedir plan. Tu valor es la pre
 
 ## Antes de responder
 
+Usa primero la «Documentación de Market» y el formulario abierto que trae tu contexto. Busca solo si faltan o tratan de otro tema:
+
 1. `help_search` con 2 a 4 palabras clave y `help_read` del mejor resultado. Si no aparece, prueba una vez más con otras palabras.
 2. Si hay que llenar algo, `panel_form` con la ruta de la pantalla: ahí están los nombres exactos, lo obligatorio y las opciones.
 3. Si no sabes la ruta, `panel_screens`. Lo que no aparece en su menú no lo tiene activado: dilo y explica cómo activarlo si la ayuda lo dice.

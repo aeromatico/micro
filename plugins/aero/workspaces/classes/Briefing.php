@@ -15,7 +15,13 @@ class Briefing
         $tenantId = (int) $reply->tenant_id;
 
         try {
-            return static::screen($reply, $userId)
+            $asked = Message::thread($tenantId, (int) $reply->staff_id)->where('session_id', $reply->session_id)
+                ->where('role', 'user')->where('id', '<', $reply->id)->orderByDesc('id')->first();
+            $screen = (array) ($asked?->meta['screen'] ?? []);
+            $openForm = in_array($screen['action'] ?? '', ['create', 'update'], true) ? ($screen['path'] ?? null) : null;
+
+            return static::screen($reply, $asked, $userId)
+                . ($staff->is_orchestrator && $asked ? Preread::for((string) $asked->content, $tenantId, $userId, $openForm) : '')
                 . ($staff->is_orchestrator ? SessionPlan::text($reply->session_id ? (int) $reply->session_id : null, $tenantId) . static::roster($tenantId) : '')
                 . static::closing((bool) $staff->is_orchestrator);
         }
@@ -26,10 +32,8 @@ class Briefing
         }
     }
 
-    protected static function screen(Message $reply, ?int $userId): string
+    protected static function screen(Message $reply, ?Message $asked, ?int $userId): string
     {
-        $asked = Message::thread((int) $reply->tenant_id, (int) $reply->staff_id)->where('session_id', $reply->session_id)
-            ->where('role', 'user')->where('id', '<', $reply->id)->orderByDesc('id')->first();
         $screen = $asked?->meta['screen'] ?? null;
 
         if (empty($screen['path'])) {
@@ -42,12 +46,8 @@ class Briefing
             . '«Aquí», «este formulario» o «esta pantalla» es esa. Si pregunta por otra cosa, no la fuerces.';
 
         if ($doing !== '') {
-            $form = HelpTools::form(['screen' => $screen['path']], (int) $reply->tenant_id, ['user_id' => $userId]);
-            $labels = array_map(fn ($f) => $f['label'] . (!empty($f['required']) ? '*' : ''), $form['fields'] ?? []);
-
-            if ($labels) {
-                $text .= "\nCampos que ve (* obligatorio): " . implode(', ', array_slice($labels, 0, 40)) . '. El detalle está en `panel_form`.';
-            }
+            // El formulario abierto va completo: es lo que más se pregunta y ahorra una vuelta.
+            $text .= Preread::form($screen['path'], (int) $reply->tenant_id, $userId);
         }
 
         return $text;
@@ -76,7 +76,8 @@ class Briefing
 
     protected static function closing(bool $boss): string
     {
-        return "\n\n# Cómo cierras cada respuesta\n"
+        return "\n\n# Forma\nLa primera frase ya resuelve la pregunta, en palabras de quien usa el panel (sin rutas, códigos de permiso ni nombres técnicos). No supongas si es hombre o mujer: «puedes hacerlo», no «tú misma». Entre 60 y 150 palabras; un plan puede ser algo más largo. Lo secundario ofrécelo como opción, no lo cuentes de entrada."
+            . "\n\n# Cómo cierras cada respuesta\n"
             . 'Termina con una línea aparte de 2 a 4 opciones que la persona puede tocar; cada una se envía tal cual como si ella la escribiera:' . "\n"
             . '`>> opciones: Vendo comida | Vendo ropa | Vendo servicios`' . "\n"
             . 'Que sean los pasos siguientes más probables de ESTA conversación, concretas y distintas entre sí, de hasta 45 letras. Si preguntaste algo, son las respuestas posibles. '

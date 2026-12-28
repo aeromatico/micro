@@ -9,8 +9,26 @@ class ConnectorLlm implements LlmDriver
 {
     public const ATTEMPTS = 3;
 
+    protected ?\Closure $onText = null;
+    protected bool $direct = false;
+
     public function __construct(protected Connector $connector, protected ?string $model = null)
     {
+    }
+
+    /** Recibe el texto acumulado mientras el modelo escribe (si el conector sabe entregarlo por partes). */
+    public function onText(\Closure $listener): void
+    {
+        $this->onText = $listener;
+    }
+
+    /**
+     * Responder sin razonar antes: solo para preguntas cuya respuesta ya está en el contexto.
+     * Claude Haiku 5 razona por defecto y eso no se ve: era más de la mitad de la espera.
+     */
+    public function direct(bool $on): void
+    {
+        $this->direct = $on;
     }
 
     public function chat(array $messages, array $tools): array
@@ -22,11 +40,18 @@ class ConnectorLlm implements LlmDriver
             $payload['tool_choice'] = 'auto';
         }
 
+        // Otros modelos rechazan este campo o no se pueden apagar.
+        if ($this->direct && str_contains((string) $this->model, 'claude-haiku-5')) {
+            $payload['thinking'] = ['type' => 'disabled'];
+        }
+
         $client = app(ConnectorClient::class);
         $response = null;
 
         for ($attempt = 1; $attempt <= static::ATTEMPTS; $attempt++) {
-            $response = $client->send($this->connector, $payload);
+            // Si por partes falló, los reintentos van por la vía normal.
+            $live = $attempt === 1 && $this->onText && $this->connector->type === 'ai_openai_compatible';
+            $response = $client->send($this->connector, $payload + ($live ? ['on_text' => $this->onText] : []));
 
             if ($response->successful) {
                 break;

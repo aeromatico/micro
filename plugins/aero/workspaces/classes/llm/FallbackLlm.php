@@ -13,6 +13,24 @@ class FallbackLlm implements LlmDriver
     {
     }
 
+    public function onText(\Closure $listener): void
+    {
+        foreach ([$this->primary, $this->fallback] as $llm) {
+            if (method_exists($llm, 'onText')) {
+                $llm->onText($listener);
+            }
+        }
+    }
+
+    public function direct(bool $on): void
+    {
+        foreach ([$this->primary, $this->fallback] as $llm) {
+            if (method_exists($llm, 'direct')) {
+                $llm->direct($on);
+            }
+        }
+    }
+
     public function chat(array $messages, array $tools): array
     {
         if (!$this->onFallback) {
