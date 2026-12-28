@@ -33,8 +33,8 @@ is_hidden = 0
         {% if characters %}
         <section class="vl-profiles" aria-label="Perfil del personaje">
             {% for c in characters %}
-            <article class="vl-profile" id="personaje-{{ c.id }}" hidden tabindex="-1">
-                <div class="vl-profile-head"><div><p>PERSONAJE IA</p><h2>{{ c.name }}</h2></div><button type="button" class="btn vl-profile-close">Cerrar perfil</button></div>
+            <dialog class="vl-profile" id="personaje-{{ c.id }}" aria-labelledby="nombre-personaje-{{ c.id }}">
+                <div class="vl-profile-head"><div><p>PERSONAJE IA</p><h2 id="nombre-personaje-{{ c.id }}">{{ c.name }}</h2></div><button type="button" class="btn vl-profile-close" autofocus>Cerrar perfil</button></div>
                 <div class="vl-profile-grid">
                     <div>
                         {% if c.video %}<video class="vl-profile-video" src="{{ c.video }}" controls playsinline preload="none" aria-label="Demo de {{ c.name }}"></video>{% elseif c.photo %}<img class="vl-profile-photo" src="{{ c.photo }}" alt="Retrato de {{ c.name }}">{% endif %}
@@ -85,7 +85,7 @@ is_hidden = 0
                     </label>
                     {% endfor %}
                 </fieldset>
-            </article>
+            </dialog>
             {% endfor %}
         </section>
         <section class="vl-chars" aria-label="Personajes disponibles">
@@ -93,7 +93,7 @@ is_hidden = 0
             <article class="vl-char">
                 <div class="vl-char-shot">
                     {% if c.photo %}<img src="{{ c.photo }}" alt="Retrato de {{ c.name }}" width="640" height="800" loading="lazy">{% endif %}
-                    {% if c.video %}<button type="button" class="vl-char-play" aria-label="Ver perfil y demo de {{ c.name }}" data-profile="personaje-{{ c.id }}" data-play-demo><span aria-hidden="true">▶</span></button>{% endif %}
+                    <button type="button" class="vl-char-play" aria-label="{% if c.video %}Ver perfil y demo de {{ c.name }}{% else %}Ver perfil de {{ c.name }}{% endif %}" data-profile="personaje-{{ c.id }}" {% if c.video %}data-play-demo{% endif %}><span aria-hidden="true">▶</span></button>
                     <span class="vl-char-num" aria-hidden="true">{{ '%02d'|format(loop.index) }}</span>
                 </div>
                 <h2>{{ c.name }}</h2>
@@ -131,28 +131,24 @@ document.querySelectorAll('.vl-looks input').forEach(function (radio) {
 });
 document.querySelectorAll('[data-profile]').forEach(function (button) {
     button.addEventListener('click', function () {
-        document.querySelectorAll('.vl-profile').forEach(function (profile) {
-            profile.hidden = true;
-            var video = profile.querySelector('video');
-            if (video) video.pause();
-        });
         var profile = document.getElementById(button.dataset.profile);
         if (!profile) return;
-        profile.hidden = false;
-        profile.scrollIntoView({behavior: 'smooth', block: 'start'});
-        profile.focus({preventScroll: true});
+        profile.showModal();
         var video = profile.querySelector('video');
         if (video && button.hasAttribute('data-play-demo')) video.play().catch(function () {});
     });
 });
-document.querySelectorAll('.vl-profile-close').forEach(function (button) {
-    button.addEventListener('click', function () {
-        var profile = button.closest('.vl-profile');
-        var video = profile.querySelector('video');
-        if (video) video.pause();
-        profile.hidden = true;
-        var trigger = document.querySelector('[data-profile="' + profile.id + '"]');
-        if (trigger) trigger.focus();
+document.querySelectorAll('dialog.vl-profile').forEach(function (profile) {
+    profile.querySelector('.vl-profile-close').addEventListener('click', function () {
+        profile.close();
+    });
+    profile.addEventListener('click', function (event) {
+        if (event.target !== profile) return;
+        var bounds = profile.getBoundingClientRect();
+        if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) profile.close();
+    });
+    profile.addEventListener('close', function () {
+        profile.querySelectorAll('video, audio').forEach(function (media) { media.pause(); });
     });
 });
 </script>

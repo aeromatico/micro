@@ -320,8 +320,8 @@ textarea.vl-in{min-height:120px}
 .vl-char-cta .btn{background:var(--lime);color:var(--ink);border:3px solid var(--ink);min-height:56px;font-size:16px;box-shadow:6px 6px 0 var(--ink)}
 .vl-cast .vl-foot{color:#fff;border-top-color:rgba(255,255,255,.35)}
 .vl-empty{margin:var(--space-8) 0;font-size:20px;font-weight:700}
-.vl-profile{scroll-margin-top:20px;margin:var(--space-8) 0;padding:clamp(20px,4vw,48px);background:#fff;color:var(--ink);border:3px solid var(--ink);box-shadow:10px 10px 0 var(--lime)}
-.vl-profile[hidden]{display:none}
+.vl-profile{position:fixed;inset:0;width:min(1100px,94vw);max-width:94vw;max-height:90vh;max-height:90dvh;overflow:auto;margin:auto;padding:clamp(20px,4vw,48px);background:#fff;color:var(--ink);border:3px solid var(--ink);box-shadow:10px 10px 0 var(--lime)}
+.vl-profile::backdrop{background:rgba(20,7,46,.86)}
 .vl-profile-head{display:flex;align-items:start;justify-content:space-between;gap:16px;margin-bottom:24px}
 .vl-profile-head p{margin:0;font-weight:800}.vl-profile-head h2{margin:0;font-size:clamp(32px,5vw,56px);line-height:1;text-transform:uppercase}
 .vl-profile-close{border:2px solid var(--ink);background:#fff;color:var(--ink)}
