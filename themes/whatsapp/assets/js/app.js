@@ -365,7 +365,7 @@
             get miaBoss() { return this.mia ? (this.mia.agents || []).find(function (a) { return a.orchestrator; }) || { orchestrator: true } : null; },
             get miaPreview() {
                 if (!this.mia) return '';
-                return this.mia.orchestrator.preview || 'Pídele lo que necesites';
+                return this.mia.orchestrator.preview.replace(/[*#`]/g, '') || 'Pídele lo que necesites';
             },
             get miaStatus() {
                 var w = this.mia && this.mia.working;
