@@ -575,7 +575,11 @@ class Tenant extends Model
 
         return preg_replace_callback(
             '#(https?://' . preg_quote($panel, '#') . '/backend/[^\s"\'<>)\]]*)#i',
-            fn ($m) => $m[1] . (str_contains($m[1], '?') ? '&' : '?') . 'tenant=' . urlencode($tenant->handle),
+            function ($m) use ($tenant) {
+                [$url, $hash] = array_pad(explode('#', $m[1], 2), 2, null);   // el ancla va siempre al final
+
+                return $url . (str_contains($url, '?') ? '&' : '?') . 'tenant=' . urlencode($tenant->handle) . ($hash !== null ? '#' . $hash : '');
+            },
             $text
         );
     }
