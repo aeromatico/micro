@@ -45,7 +45,7 @@
             screen: 'boot', pendingCode: '', handle: '', tenant: null, user: null, token: null,
             gateInput: '', gateError: '', loginForm: { login: '', password: '' }, loginError: '', busy: false,
             accounts: [], agents: [], convs: [], accountId: null, filter: 'all', q: '', loading: true,
-            current: null, quick: [], msgs: [], draft: '', mia: null, miaOpen: false, miaDraft: '', miaBusy: false, miaAgent: '', miaSession: null, _miaSeq: 0, team: null, teamOpen: '', teamConfirm: '', teamBusy: '', dragging: false, attachQueue: [], mode: 'reply', sheet: '', delegateNote: '', rowMenuConv: null,
+            current: null, quick: [], msgs: [], draft: '', mia: null, miaOpen: false, miaHired: null, miaDraft: '', miaBusy: false, miaAgent: '', miaSession: null, _miaSeq: 0, team: null, teamOpen: '', teamConfirm: '', teamBusy: '', dragging: false, attachQueue: [], mode: 'reply', sheet: '', delegateNote: '', rowMenuConv: null,
             banForm: { hours: '' }, banBusy: false,
             lcSettings: { widget_mode: 'livechat', widget_whatsapp: '', custom_code: '', livechat_enabled: true, enabled: false, account_id: '', to: '' }, lcAccounts: [], lcBusy: false,
             crm: null, pay: null, shop: null, shopQ: '', shopResults: [], shopLoading: false, shopBusy: false, shopCart: [], shopForm: { gateway: null, notes: '', addr1: '', city: '', phone: '', notify: true }, payBusy: false, payForm: { amount: '', description: '', days: 1, bank: null, notify: true }, crmTab: 'contact', cform: { first_name: '', last_name: '', email: '' }, crmLoading: false, crmError: '', crmBusy: false, deptId: null,
@@ -314,11 +314,11 @@
                 catch (e) { this.sheet = ''; this.notify(e.message, 6000); }
             },
             teamFee: function (a) {
-                if (!this.team || !this.team.charging) return '';
+                if (!(this.team || this.mia || {}).charging || a.orchestrator) return '';
                 var unit = ' ' + String(a.credit || 'créditos').toLowerCase();
                 var parts = [];
                 if (!a.hired && a.hire_fee > 0) parts.push('Contratar: ' + a.hire_fee + unit);
-                parts.push(a.chat_fee > 0 ? a.chat_fee + unit + ' por mensaje' : 'Mensajes gratis');
+                parts.push(a.chat_fee > 0 ? a.chat_fee + unit + ' por respuesta' : 'Respuestas gratis');
                 return parts.join(' · ');
             },
             chatWith: function (a) { this.sheet = ''; if (this.mia.agent.slug !== a.slug) this.pickAgent(a); },
@@ -331,7 +331,9 @@
                     await this.api('/mia/' + action, { method: 'POST', body: { agent: a.slug } });
                     this.notify(action === 'hire' ? a.name + ' ya está en tu equipo' : a.name + ' salió de tu equipo');
                     if (action === 'dismiss' && this.miaAgent === a.slug) { this.miaAgent = ''; this.miaSession = null; }
-                    await this.loadTeam(); this.loadMia();
+                    this.miaHired = action === 'hire' ? a : null;
+                    if (this.sheet === 'team') await this.loadTeam();
+                    this.loadMia();
                 } catch (e) { this.notify(e.message, 8000); }
                 finally { this.teamBusy = ''; this.teamConfirm = ''; }
             },
@@ -342,15 +344,16 @@
                 this.loadMia();
             },
             pickMiaSession: function (id) { this.miaSession = id; this.sheet = ''; this.loadMia(); },
-            async sendMia() {
-                var text = this.miaDraft.trim(); if (!text || this.miaBusy || !this.mia || this.mia.pending) return;
+            async sendMia(quick, session) {
+                var text = (quick || this.miaDraft).trim(); if (!text || this.miaBusy || !this.mia || this.mia.pending) return;
                 this.miaBusy = true;
                 var agent = this.miaAgent;
                 try {
-                    var d = await this.api('/mia', { method: 'POST', body: { message: text, agent: agent, session: String(this.miaSession || this.mia.session || '') } });
+                    var d = await this.api('/mia', { method: 'POST', body: { message: text, agent: agent, session: String(session || this.miaSession || this.mia.session || '') } });
                     if (agent !== this.miaAgent) return;
                     this._miaSeq++; this.mia = d; this.miaSession = d.session;
-                    this.miaDraft = ''; this.scrollDown(true);
+                    this.miaHired = null; if (!quick) this.miaDraft = '';
+                    this.scrollDown(true);
                     var ta = document.querySelector('.mia-composer textarea'); if (ta) ta.style.height = 'auto';
                 } catch (e) { this.notify(e.message, 8000); }
                 finally { this.miaBusy = false; }
@@ -369,12 +372,30 @@
             },
             get miaStatus() {
                 var w = this.mia && this.mia.working;
-                return w && w.length ? w.join(', ') + ' está trabajando…' : (this.mia ? this.mia.agent.name : '') + ' está escribiendo…';
+                return w && w.length ? w.join(', ') + ' está trabajando…' : this.mia && this.mia.step ? this.mia.step + '…' : (this.mia ? this.mia.agent.name : '') + ' está escribiendo…';
+            },
+            // Un toque para seguir: lo que propone la respuesta o, en una sesión vacía, por dónde empezar.
+            get miaChoices() {
+                if (!this.mia || this.mia.pending) return [];
+                var last = this.mia.messages[this.mia.messages.length - 1];
+                if (!last) return this.mia.starters || [];
+                if (this.miaHired) return [{ label: 'Ya contraté a ' + this.miaHired.name + '. Sigamos.' }];
+                if (last.status === 'error') { var u = this.mia.messages.filter(function (m) { return m.role === 'user'; }).pop(); return u ? [{ label: 'Reintentar', text: u.content }] : []; }
+                return (last.options || []).map(function (o) { return { label: o }; });
+            },
+            chooseMia: function (c) { this.sendMia(c.text || (c.session ? 'Sigamos con el plan.' : c.label), c.session); },
+            get miaPlanDone() { return this.mia && this.mia.plan ? this.mia.plan.steps.filter(function (s) { return s.status === 'done'; }).length : 0; },
+            planWho: function (s) {
+                var a = (this.mia.agents || []).find(function (x) { return x.slug === s.agent; });
+                return (s.status === 'done' ? 'Listo' : s.status === 'doing' ? 'En curso' : 'Pendiente') + (a ? ' · ' + a.name : '') + (s.cost ? ' · ' + s.cost : '');
             },
             get miaRole() { var a = this.mia && this.mia.agent; return !a ? '' : a.orchestrator ? 'Orquestadora de tu equipo' : a.role; },
             // Los agentes escriben en Markdown; el chat usa formato WhatsApp.
             miaText: function (text) {
-                return this.rich(String(text || '').replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '$1: $2').replace(/\*\*([^*\n]+)\*\*/g, '*$1*').replace(/^#{1,4} +(.+)$/gm, '*$1*'));
+                var links = [], esc = function (t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+                var hold = function (_, label, url) { links.push('<a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(label.replace(/[*`]/g, '')) + '</a>'); return '\u0001' + (links.length - 1) + '\u0001'; };
+                return this.rich(String(text || '').replace(/\u0001/g, '').replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, hold).replace(/\*\*([^*\n]+)\*\*/g, '*$1*').replace(/^#{1,4} +(.+)$/gm, '*$1*'))
+                    .replace(/\u0001(\d+)\u0001/g, function (_, i) { return links[+i]; });
             },
             closeChat: function () {
                 var self = this; this.sheet = '';

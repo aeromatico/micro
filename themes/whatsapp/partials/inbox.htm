@@ -98,8 +98,13 @@ description = "Bandeja: cuentas, lista de chats, conversación y hojas"
                     <span class="avatar" :class="{ 'mia-avatar': mia.agent.orchestrator }" x-html="agentAvatar(mia.agent)"></span>
                     <div class="grow"><div class="title" x-text="mia.agent.name"></div><div class="sub" x-text="mia.pending ? miaStatus : miaRole"></div></div>
                 </header>
+                <details class="mia-plan" x-show="mia.plan">
+                    <summary><span class="grow" x-text="mia.plan ? mia.plan.title : ''"></span><small x-text="mia.plan ? miaPlanDone + ' de ' + mia.plan.steps.length : ''"></small></summary>
+                    <ol><template x-for="(s, i) in (mia.plan ? mia.plan.steps : [])" :key="i"><li :class="s.status"><span x-text="s.title"></span><small x-text="planWho(s)"></small></li></template></ol>
+                    <small x-show="mia.plan && mia.plan.total" x-text="'Costo estimado: ' + (mia.plan ? mia.plan.total : '')"></small>
+                </details>
                 <div class="thread" x-ref="thread">
-                    <div class="msg is-event" x-show="!mia.messages.length"><div class="event" x-text="mia.agent.orchestrator ? 'Cuéntale a ' + mia.agent.name + ' qué quieres lograr: propone un plan y, cuando lo apruebas, reparte las tareas.' : 'Conversación nueva con ' + mia.agent.name + '.'"></div></div>
+                    <div class="msg is-event" x-show="!mia.messages.length"><div class="event" x-text="mia.agent.orchestrator ? 'Pregúntale a ' + mia.agent.name + ' cómo se hace algo, o cuéntale qué quieres lograr y arma el plan con tu equipo.' : 'Conversación nueva con ' + mia.agent.name + '.'"></div></div>
                     <template x-for="m in mia.messages" :key="m.id">
                         <div class="msg" :class="m.role === 'user' ? 'is-out' : 'is-in'">
                             <div class="bubble" :class="{ 'is-pending': m.status === 'pending' }">
@@ -107,7 +112,20 @@ description = "Bandeja: cuentas, lista de chats, conversación y hojas"
                                 <div class="body" x-show="m.status === 'pending'" x-text="miaStatus"></div>
                                 <div class="fail" x-show="m.status === 'error'" x-text="m.error || 'No pudo responder.'"></div>
                                 <template x-for="w in m.workflows" :key="w.id + w.action">
-                                    <a class="media" x-show="w.url" :href="w.url" target="_blank" rel="noopener" x-text="'Ver workflow: ' + w.name"></a>
+                                    <a class="media" x-show="w.url" :href="w.url" target="_blank" rel="noopener" x-text="'Ver flujo: ' + w.name"></a>
+                                </template>
+                                <template x-for="a in (m.agents || [])" :key="a.slug">
+                                    <div class="mia-card">
+                                        <div class="mia-card-top"><span class="avatar" x-html="agentAvatar(a)"></span><span class="row-main"><b x-text="a.name"></b><small x-text="a.role"></small></span></div>
+                                        <p x-show="a.reason" x-text="a.reason"></p>
+                                        <small x-show="teamFee(a)"><i class="credit-dot" x-show="a.color" :style="'background:' + a.color"></i> <span x-text="teamFee(a)"></span></small>
+                                        <div class="team-actions">
+                                            <button type="button" class="chip on" x-show="a.hired && a.live" @click="chatWith(a)" x-text="'Hablar con ' + a.name"></button>
+                                            <button type="button" class="chip on" x-show="!a.hired && !a.training && a.plan_ok" :disabled="teamBusy === a.slug" @click="staffAgent(a, 'hire')" x-text="teamBusy === a.slug ? 'Contratando…' : teamConfirm !== 'hire' + a.slug ? 'Contratar' : (mia.charging && a.hire_fee > 0 ? 'Confirmar: ' + a.hire_fee + ' ' + String(a.credit).toLowerCase() : 'Confirmar contratación')"></button>
+                                            <span class="muted" x-show="!a.hired && !a.plan_ok" x-text="'Disponible en el plan ' + a.plans"></span>
+                                            <a class="chip" x-show="a.url" :href="a.url" target="_blank" rel="noopener">Ver perfil</a>
+                                        </div>
+                                    </div>
                                 </template>
                                 <div class="meta" x-show="m.role === 'assistant' && m.status !== 'pending' && (m.charges.length || mia.balance)">
                                     <span x-show="!m.charges.length">Gratis</span>
@@ -118,6 +136,9 @@ description = "Bandeja: cuentas, lista de chats, conversación y hojas"
                             </div>
                         </div>
                     </template>
+                    <div class="mia-choices" x-show="miaChoices.length" role="group" aria-label="Respuestas rápidas">
+                        <template x-for="c in miaChoices" :key="c.label"><button type="button" class="chip" :disabled="miaBusy" @click="chooseMia(c)" x-text="c.label"></button></template>
+                    </div>
                 </div>
                 <form class="composer mia-composer" @submit.prevent="sendMia()">
                     <div class="input-row">
