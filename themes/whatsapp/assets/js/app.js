@@ -355,10 +355,10 @@
                 } catch (e) { this.notify(e.message, 8000); }
                 finally { this.miaBusy = false; }
             },
-            // La orquestadora lleva el icono "bot" (lucide); los demás, su avatar de la Oficina.
+            // La orquestadora lleva la «M» de Mia (como la ayuda del panel); los demás, su avatar de la Oficina.
             agentAvatar: function (a) {
                 if (!a) return '';
-                if (a.orchestrator) return '<svg class="bot-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>';
+                if (a.orchestrator) return '<b class="mia-m" aria-hidden="true">M</b>';
                 var i = Math.max(0, Math.min(11, parseInt(a.avatar, 10) || 0));
                 return '<i class="agent-face" style="background-image:url(\'' + encodeURI((this.mia && this.mia.avatars) || (this.team && this.team.avatars) || '') + '\');background-position:' + (i * 100 / 11) + '% 0"></i>';
             },
