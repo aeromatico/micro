@@ -37,6 +37,13 @@ class ChatbotTools
     {
         $slug = is_string($arguments['slug'] ?? null) ? trim($arguments['slug'], '/') : '';
 
+        // La portada propia publicada manda sobre la página de inicio del editor.
+        if ($slug === '' && ($release = \Aero\Sites\Models\Release::publishedFor($tenantId)) && is_file($release->file('index.html'))) {
+            $html = preg_replace('~<(script|style|svg|head)\b.*?</\1>~is', ' ', (string) file_get_contents($release->file('index.html')));
+
+            return ['title' => 'Portada', 'status' => 'PUBLICADA: es lo que ven los visitantes ahora', 'content' => mb_substr(static::htmlToPlainText($html), 0, 8000) ?: 'La página no tiene contenido.'];
+        }
+
         $page = Page::forTenant($tenantId)
             ->published()
             ->where('slug', $slug)

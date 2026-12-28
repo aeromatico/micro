@@ -599,3 +599,9 @@
 1.113.0:
     - "Ahora eliges entre modo Normal y modo Turbo al crear tu portada con IA."
     - seed_ai_landing_modes.php
+
+1.113.1:
+    - "Tu portada propia y su vista previa se ven aunque no tengas una página de inicio en el editor."
+
+1.113.2:
+    - "Te avisamos si tu portada tiene notas internas que verían tus visitantes."

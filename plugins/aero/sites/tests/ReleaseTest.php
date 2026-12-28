@@ -125,4 +125,47 @@ class ReleaseTest extends PluginTestCase
             $this->assertStringContainsString($expected, $html);
         }
     }
+
+    /** Un sitio sin página de inicio en el editor respondía 404 y tapaba su portada publicada. */
+    public function testSinPaginaDeInicioLaPortadaNoDa404(): void
+    {
+        \Schema::create('aero_sites_pages', function ($t) {
+            $t->id();
+            $t->unsignedBigInteger('tenant_id');
+            $t->string('slug')->nullable();
+            $t->integer('sort_order')->default(0);
+            $t->boolean('is_published')->default(false);
+            $t->timestamp('deleted_at')->nullable();
+            $t->timestamps();
+        });
+
+        $controller = new class {
+            public array $ran = [];
+            public function run($url) { return $this->ran[] = $url; }
+        };
+        $visit = function (string $slug) use ($controller) {
+            $component = new class extends \Aero\Sites\Components\PageDetail {
+                public function __construct() {}
+                public function use($controller, $slug) { $this->controller = $controller; $this->properties = ['slug' => $slug]; return $this; }
+                public function property($name, $default = null) { return $this->properties[$name] ?? $default; }
+            };
+            $this->app->instance('request', Request::create('https://labrasa.test/' . $slug));
+
+            return $component->use($controller, $slug)->onRun();
+        };
+
+        $this->assertNull($visit(''));
+        $this->assertSame([], $controller->ran);
+
+        $visit('no-existe');
+        $this->assertSame(['404'], $controller->ran);
+    }
+
+    public function testDetectaNotasInternasALaVista(): void
+    {
+        $html = '<!-- antes de publicar --><style>.antes{}</style><p><b>Ejemplo:</b> reemplázalos antes de publicar.</p><p>Escríbenos para pedir tu cupón de ejemplo.</p>';
+
+        $this->assertSame(['Ejemplo: reemplázalos antes de publicar.'], ReleaseValidator::ownerNotes($html));
+        $this->assertSame([], ReleaseValidator::ownerNotes('<p>Reemplazamos tu hosting sin cortes.</p>'));
+    }
 }

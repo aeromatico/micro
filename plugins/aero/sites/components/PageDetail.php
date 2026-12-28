@@ -41,6 +41,12 @@ class PageDetail extends ComponentBase
             ->where('slug', $slug)
             ->first();
 
+        // Sin página de inicio el tema muestra la portada propia (o su vista previa) o «en construcción»:
+        // un 404 aquí tapaba el diseño publicado.
+        if (!$this->page && trim((string) $slug, '/') === '') {
+            return;
+        }
+
         if (!$this->page) {
             return $this->controller->run('404');
         }

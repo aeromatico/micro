@@ -62,6 +62,32 @@ class ReleaseValidator
             $warnings[] = 'No declara «viewport»: puede verse mal en el celular.';
         }
 
+        if ($notes = static::ownerNotes($index)) {
+            $warnings[] = 'Quedaron notas internas que verían tus visitantes: «' . implode('», «', $notes) . '».';
+        }
+
         return ['errors' => $errors, 'warnings' => $warnings];
+    }
+
+    /**
+     * Frases a la vista que le hablan al dueño y no al visitante («reemplázalos antes de publicar»).
+     *
+     * @return string[]
+     */
+    public static function ownerNotes(string $html): array
+    {
+        $text = preg_replace(['~<!--.*?-->~s', '~<(script|style)\b.*?</\1>~is', '~</(?:p|h[1-6]|li|div|summary)>~i'], [' ', ' ', "\n"], $html);
+        $text = html_entity_decode(strip_tags($text), ENT_QUOTES, 'UTF-8');
+        $notes = [];
+
+        foreach (preg_split('~\n+~', $text) as $line) {
+            $line = trim(preg_replace('~\s+~u', ' ', $line));
+
+            if (preg_match('~antes de publicar|reempl[aá]za(?:l[oa]s?|rse)\b|contenido demo\b|lorem ipsum~iu', $line)) {
+                $notes[] = \Str::limit($line, 90);
+            }
+        }
+
+        return array_slice(array_values(array_unique($notes)), 0, 8);
     }
 }

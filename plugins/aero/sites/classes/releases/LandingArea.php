@@ -100,6 +100,7 @@ Reglas de entrega:
 - Texto en español de Bolivia, precios en Bs. No inventes reseñas, premios, cifras, teléfonos ni direcciones.
 - El formulario NO lo programes: deja exactamente <div data-aero="contacto"></div> donde va, y dale estilo al que se inyecta dentro: form con label, input[name=nombre], input[name=telefono], textarea[name=mensaje], button[type=submit] y p[data-aero-aviso].
 - Si quieres un botón de WhatsApp deja <a data-aero="whatsapp">Escríbenos</a> (la plataforma pone el enlace).
+- La leen los clientes del negocio: nada dirigido al dueño (ni «antes de publicar», «reemplaza», «contenido demo» o pasos pendientes). Si algo es de ejemplo, márcalo solo con «Ejemplo» y una línea breve.
 - Debe verse excelente en celular (390px) y en escritorio.
 
 Terminal: ejecuta un solo comando simple por llamada (sin variables ni encadenados). Usa los scripts de la skill, revisa con look.mjs y corrige lo que veas. Para leer archivos usa Read y Glob.
