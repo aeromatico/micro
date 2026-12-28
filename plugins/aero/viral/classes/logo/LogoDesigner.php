@@ -1,23 +1,16 @@
 <?php namespace Aero\Viral\Classes\Logo;
 
-use Aero\Connector\Classes\AiResponseText;
-use Aero\Connector\Classes\ConnectorClient;
-use Aero\Connector\Models\Connector;
+use Aero\Viral\Classes\ViralAi;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 use RuntimeException;
 
 /**
- * Aplica la skill de logos (skills/logo-design) con ChatGPT: conceptos en SVG,
+ * Aplica la skill de logos (skills/logo-design) con la IA de viral: conceptos en SVG,
  * auditoría con su propio script, una mirada al dibujo ya renderizado y correcciones.
  */
 class LogoDesigner
 {
-    public static function model(): string
-    {
-        return (string) config('aero.viral::logos.model');
-    }
-
     protected static function skill(array $files): string
     {
         $out = '';
@@ -28,13 +21,15 @@ class LogoDesigner
         return $out;
     }
 
-    protected static function system(bool $redesign): string
+    protected static function system(bool $redesign, bool $typeset = false): string
     {
         $files = ['SKILL.md', 'references/mark-types.md', 'references/svg-construction.md', 'references/visual-techniques.md', 'references/typography.md'];
         $redesign && $files[] = 'references/redesign.md';
 
         return "Aplicas la skill de diseño de logos que sigue, en «fast track» dentro de una web: no puedes hacer preguntas, ejecutar comandos ni leer la biblioteca "
             . "(las órdenes a scripts de la skill no aplican: la web hace la auditoría y el render). Declara tus supuestos en una frase.\n"
+            . ($typeset ? "EXCEPCIÓN de esta petición: el nombre lo compone la web con su alfabeto. Dibuja SOLO el símbolo, sin ninguna letra del nombre, con una idea clara y formas sólidas y simples. "
+                . "Cada concepto lleva \"ink\": el color hex oscuro del nombre, y no lleva \"lockup\".\n" : '')
             . "Devuelves SOLO JSON: {\"assumptions\":\"…\",\"concepts\":[{\"name\":\"…\",\"type\":\"tipo de marca\",\"idea\":\"una frase\",\"symbol\":\"<svg …>\",\"lockup\":\"<svg …>\"}]}.\n"
             . "symbol: viewBox \"0 0 256 256\", solo el símbolo. lockup: símbolo + nombre en horizontal, alto 256.\n"
             . "Las letras del nombre se construyen con trazados (path, o líneas con stroke): prohibido <text>, fuentes, imágenes, filtros, <style> y <use>. "
@@ -49,12 +44,20 @@ class LogoDesigner
      */
     public static function design(array $brief, string $workDir): array
     {
+        $mode = ViralAi::mode($brief['mode'] ?? null);
         $count = empty($brief['base']) ? 3 : 1;
         $text = "Nombre exacto: {$brief['name']}\nEncargo: {$brief['prompt']}\n";
+        $typeset = $mode === 'normal' && Lettering::supports($brief['name']);
+        if ($typeset && !empty($brief['base'])) {
+            unset($brief['base']['lockup']);
+        }
         if (!empty($brief['base'])) {
             $text .= "\nAjusta ESTE concepto según el encargo, sin cambiar lo que no se pide. Devuelve 1 concepto.\n" . json_encode($brief['base'], JSON_UNESCAPED_UNICODE);
         } else {
             $text .= "\nDevuelve 3 conceptos claramente distintos entre sí.";
+        }
+        if (empty($brief['base'])) {
+            $text .= self::study($brief, $mode);
         }
         $content = [['type' => 'text', 'text' => $text]];
         if (!empty($brief['image'])) {
@@ -68,10 +71,11 @@ class LogoDesigner
         }
 
         $messages = [
-            ['role' => 'system', 'content' => self::system(($brief['image_use'] ?? null) === 'redesign')],
+            ['role' => 'system', 'content' => self::system(($brief['image_use'] ?? null) === 'redesign', $typeset)],
             ['role' => 'user', 'content' => $content],
         ];
-        $first = self::parse(self::ask($messages), $count);
+        $name = $typeset ? $brief['name'] : null;
+        $first = self::parse(ViralAi::ask($mode, $messages), $count, $name);
 
         // Una pasada «mirando el trabajo», como pide la skill. Si falla, vale la primera.
         try {
@@ -91,7 +95,7 @@ class LogoDesigner
                 ['type' => 'image_url', 'image_url' => ['url' => 'data:image/png;base64,' . base64_encode(File::get($sheet))]],
             ]];
 
-            return self::parse(self::ask($messages), $count);
+            return self::parse(ViralAi::ask($mode, $messages), $count, $name);
         } catch (\Throwable $e) {
             \Log::warning('Viral logos: se entrega sin la pasada de revisión: ' . $e->getMessage());
 
@@ -99,25 +103,70 @@ class LogoDesigner
         }
     }
 
-    protected static function ask(array $messages): string
+    /** Biblioteca de referencia (marcas de terceros): fuera de la carpeta pública y del repositorio. */
+    protected static function library(string $path = ''): string
     {
-        $connector = Connector::whereNull('owner_type')->where('is_enabled', true)->find((int) config('aero.viral::logos.connector_id'))
-            ?? throw new RuntimeException('El conector de ChatGPT no está disponible.');
-
-        $response = (new ConnectorClient)->send($connector, [
-            'model' => self::model(), 'messages' => $messages, 'max_completion_tokens' => 24000, 'timeout' => 280,
-        ]);
-
-        return AiResponseText::extract($connector, $response)
-            ?? throw new RuntimeException('La IA no respondió: ' . mb_substr((string) ($response->body['error']['message'] ?? $response->error), 0, 200));
+        return storage_path('app/viral-library/logo-design/' . $path);
     }
 
-    public static function parse(string $text, int $count): array
+    protected const INDUSTRIES = ['ai-ml', 'cloud-infrastructure', 'database-data', 'design-creative', 'developer-tools', 'ecommerce-retail', 'education',
+        'finance-banking', 'framework-library', 'gaming', 'hardware-devices', 'health', 'hosting-cdn', 'marketing-analytics', 'media-entertainment',
+        'open-source-community', 'os-platform', 'payments-fintech', 'productivity-collaboration', 'programming-language', 'security-identity',
+        'social-communication', 'testing-monitoring', 'travel-transport'];
+
+    protected const TECHNIQUES = ['containment', 'negative-space', 'line-monoline', 'color-segments', 'geometric-construction', 'modular-repetition',
+        'overlap-transparency', 'hidden-meaning', 'radial-symmetry', 'mirror-symmetry', 'letter-substitution', 'stacked-layers', 'hand-drawn'];
+
+    /** Fase 2 de la skill: convenciones del rubro y unos pocos ejemplos de construcción. Si falla, se diseña sin ellos. */
+    public static function study(array $brief, string $mode): string
+    {
+        $search = self::library('scripts/search_library.py');
+        if (!is_file($search)) {
+            return '';
+        }
+        try {
+            $answer = ViralAi::ask('normal', [['role' => 'user', 'content' => "Encargo de logo: {$brief['name']}. {$brief['prompt']}\n"
+                . 'Devuelve SOLO JSON {"industry":"…","techniques":["…","…"]}. industry, uno de: ' . implode(', ', self::INDUSTRIES)
+                . ' (o "" si ninguno encaja de verdad). techniques, dos de: ' . implode(', ', self::TECHNIQUES)]], 2000, 90);
+            $pick = preg_match('/\{.*\}/s', $answer, $m) ? (array) json_decode($m[0], true) : [];
+            $industry = in_array($pick['industry'] ?? '', self::INDUSTRIES, true) ? $pick['industry'] : null;
+            $techniques = array_slice(array_values(array_intersect((array) ($pick['techniques'] ?? []), self::TECHNIQUES)), 0, 2);
+
+            $run = static fn (array $args) => trim(Process::timeout(30)->run(['python3', '-I', $search, ...$args])->output());
+            $out = $industry ? "Convenciones del rubro {$industry} (para no confundirse con ellas):\n" . mb_substr($run(['--industry', $industry, '--summary']), 0, 2500) : '';
+
+            $files = [];
+            foreach ($techniques as $t) {
+                $files = array_merge($files, array_slice(explode("\n", $run(['--technique', $t, '--exemplary', '--variant', 'icon', '--max-colors', '2', '--limit', '2', '--format', 'paths'])), 0, 2));
+            }
+            foreach (array_slice(array_unique($files), 0, 4) as $file) {
+                $real = realpath($file);
+                if ($real && str_starts_with($real, realpath(self::library('assets/library/svg'))) && filesize($real) <= 4000) {
+                    $out .= "\n\nEjemplo de construcción:\n" . File::get($real);
+                }
+            }
+
+            return $out === '' ? '' : "\n\nMATERIAL DE ESTUDIO de la biblioteca de la skill. Son marcas registradas de terceros: estudia cómo están construidas; "
+                . "NUNCA las copies, calques ni adaptes, y si un concepto se les parece, cámbialo.\n" . $out;
+        } catch (\Throwable $e) {
+            \Log::warning('Viral logos: sin material de estudio: ' . $e->getMessage());
+
+            return '';
+        }
+    }
+
+    /** $typeset: nombre a componer con el alfabeto propio en vez del que dibuje la IA. */
+    public static function parse(string $text, int $count, ?string $typeset = null): array
     {
         $json = preg_match('/\{.*\}/s', $text, $m) ? json_decode($m[0], true) : null;
         $concepts = [];
         foreach ((array) ($json['concepts'] ?? []) as $c) {
             try {
+                if ($typeset !== null) {
+                    $ink = preg_match('/^#[0-9a-f]{6}$/i', (string) ($c['ink'] ?? '')) ? $c['ink'] : '#1c1b1a';
+                    $c['symbol'] = SvgSanitizer::clean((string) ($c['symbol'] ?? ''));
+                    $c['lockup'] = Lettering::lockup($c['symbol'], $typeset, $ink);
+                }
                 $concepts[] = [
                     'name'   => mb_substr(strip_tags((string) ($c['name'] ?? '')), 0, 60),
                     'type'   => mb_substr(strip_tags((string) ($c['type'] ?? '')), 0, 40),
@@ -142,7 +191,7 @@ class LogoDesigner
         foreach ($concepts as $i => $c) {
             File::put($files[] = "{$workDir}/concepto-" . ($i + 1) . '.svg', $c['symbol']);
         }
-        $result = Process::timeout(60)->run(['python3', plugins_path('aero/viral/skills/logo-design/scripts/svg_audit.py'), ...$files]);
+        $result = Process::timeout(60)->run(['python3', is_file(self::library('scripts/svg_audit.py')) ? self::library('scripts/svg_audit.py') : plugins_path('aero/viral/skills/logo-design/scripts/svg_audit.py'), ...$files]);
 
         return mb_substr(str_replace($workDir . '/', '', $result->output()), 0, 4000);
     }

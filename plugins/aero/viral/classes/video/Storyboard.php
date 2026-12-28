@@ -1,8 +1,6 @@
 <?php namespace Aero\Viral\Classes\Video;
 
-use Aero\Connector\Classes\AiResponseText;
-use Aero\Connector\Classes\ConnectorClient;
-use Aero\Connector\Models\Connector;
+use Aero\Viral\Classes\ViralAi;
 use RuntimeException;
 
 /**
@@ -34,11 +32,6 @@ TXT;
 
     public static function write(string $script, array $config): array
     {
-        $connector = Connector::whereNull('owner_type')->where('type', 'ai_openai_compatible')->where('is_enabled', true)
-            ->orderBy('id')->get()
-            ->first(static fn ($c) => str_contains((string) $c->base_url, 'api.deepseek.com'))
-            ?? throw new RuntimeException('No hay un conector de IA de DeepSeek habilitado.');
-
         $images = '';
         foreach ((array) ($config['images'] ?? []) as $name => $image) {
             $images .= "- {$name}: " . ($image['desc'] ?? '') . "\n";
@@ -50,12 +43,7 @@ TXT;
         $user = 'Marca: ' . ($config['brand']['name'] ?? '') . "\nEstilo pedido: " . ($config['instructions'] ?? '')
             . "\nRecursos disponibles:\n" . ($images ?: "(ninguna)\n") . "\nGuion:\n" . $script;
 
-        $payload = ['messages' => [['role' => 'system', 'content' => $system], ['role' => 'user', 'content' => $user]], 'max_tokens' => 8000, 'timeout' => 150];
-        $payload['model'] = 'deepseek-v4-flash';
-
-        $response = (new ConnectorClient)->send($connector, $payload);
-        $text = AiResponseText::extract($connector, $response)
-            ?? throw new RuntimeException('La IA no respondió: ' . mb_substr((string) $response->error, 0, 200));
+        $text = ViralAi::ask($config['mode'] ?? 'normal', [['role' => 'system', 'content' => $system], ['role' => 'user', 'content' => $user]], 8000, 150);
 
         return self::parse($text);
     }

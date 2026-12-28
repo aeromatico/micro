@@ -47,3 +47,6 @@
 1.14.0:
     - "Nuevo: Logos IA. Crea tu logo desde una descripción, un boceto o tu logo actual."
     - create_logos_table.php
+1.15.0:
+    - "Videos IA y Logos IA tienen modo normal y turbo."
+    - create_viral_deepseek_connector.php

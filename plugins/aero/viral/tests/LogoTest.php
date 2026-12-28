@@ -32,4 +32,16 @@ class LogoTest extends PluginTestCase
         $this->assertCount(1, $result['concepts']);
         $this->assertStringContainsString('fill="#000000"', SvgSanitizer::mono($svg, '#000000'));
     }
+
+    public function testNormalModeWritesTheNameItself(): void
+    {
+        $this->assertTrue(\Aero\Viral\Classes\Logo\Lettering::supports('Illimani Café Ñandú 24'));
+        $this->assertFalse(\Aero\Viral\Classes\Logo\Lettering::supports('日本'));
+
+        $symbol = '<svg viewBox="0 0 256 256"><circle cx="128" cy="128" r="90" fill="#c00"/></svg>';
+        $result = LogoDesigner::parse(json_encode(['concepts' => [['symbol' => $symbol, 'ink' => 'red"/>']]]), 3, 'Café');
+
+        $this->assertStringContainsString('stroke="#1c1b1a"', $result['concepts'][0]['lockup']);
+        $this->assertStringContainsString('<circle', SvgSanitizer::clean($result['concepts'][0]['lockup']));
+    }
 }

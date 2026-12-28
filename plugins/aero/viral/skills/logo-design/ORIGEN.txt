@@ -1,1 +1,2 @@
 Origen: https://github.com/kaankiziltug/logo-design-skill commit 9e92d677c1c4b971c13f492d62d81a3de7d27442 (MIT). Sin la biblioteca de logos: son marcas de terceros.
+La biblioteca (scripts + assets/library del mismo commit) vive en storage/app/viral-library/logo-design: privada y fuera de git.

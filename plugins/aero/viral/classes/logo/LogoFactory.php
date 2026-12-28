@@ -61,6 +61,7 @@ class LogoFactory
             'has_image' => $image !== null,
             'image_use' => in_array($input['image_use'] ?? '', self::USES, true) ? $input['image_use'] : 'sketch',
             'base'      => $base,
+            'mode'      => \Aero\Viral\Classes\ViralAi::mode($input['mode'] ?? null),
         ];
         $logo->save();
 
@@ -171,6 +172,7 @@ class LogoFactory
             'id'       => $logo->id,
             'name'     => $logo->config['name'] ?? '',
             'prompt'   => $logo->config['prompt'] ?? '',
+            'mode'     => $logo->config['mode'] ?? 'normal',
             'status'   => $logo->status,
             'error'    => $logo->error_message,
             'date'     => $logo->created_at?->timezone('America/La_Paz')->format('d/m H:i'),

@@ -153,7 +153,8 @@ class VideoFactory
         $instructions = trim(mb_substr((string) ($input['instructions'] ?? ''), 0, 1000));
 
         // El guion gráfico aprobado solo sirve si no cambió lo que se dice ni lo que se muestra.
-        $same = $admin && $preset && !$resources && $script === trim($base['script'] ?? '') && $instructions === trim($base['instructions'] ?? '')
+        // (en turbo se diseña de nuevo)
+        $same = $admin && $preset && !$resources && \Aero\Viral\Classes\ViralAi::mode($input['mode'] ?? null) === 'normal' && $script === trim($base['script'] ?? '') && $instructions === trim($base['instructions'] ?? '')
             && $brand['name'] === ($base['brand']['name'] ?? '');
 
         $video->config = [
@@ -164,6 +165,7 @@ class VideoFactory
             'music_file'   => $musicFile,
             'logo'         => $logoName,
             'instructions' => $instructions,
+            'mode'         => \Aero\Viral\Classes\ViralAi::mode($input['mode'] ?? null),
             'images'       => $images,
             'storyboard'   => $same ? ($base['storyboard'] ?? null) : null,
         ];

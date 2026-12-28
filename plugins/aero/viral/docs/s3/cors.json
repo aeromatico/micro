@@ -2,6 +2,7 @@
   "CORSRules": [
     {
       "AllowedOrigins": [
+        "https://viral.com.bo",
         "https://viral.market.com.bo",
         "https://panel.market.com.bo"
       ],

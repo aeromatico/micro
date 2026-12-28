@@ -1,10 +1,13 @@
 <?php
 
 return [
+    'ai' => [
+        // Modo normal: el conector propio de viral (su modelo se cambia en el panel). Turbo: Claude por el gateway.
+        'normal_connector' => env('VIRAL_AI_CONNECTOR', 'Viral · DeepSeek'),
+        'turbo_connector_id' => (int) env('VIRAL_AI_TURBO_CONNECTOR', 27),
+        'turbo_model' => env('VIRAL_AI_TURBO_MODEL', 'anthropic/claude-sonnet-5-6'),
+    ],
     'logos' => [
-        // ChatGPT por el conector «AI Gateway»; dibuja y revisa el SVG.
-        'connector_id' => (int) env('VIRAL_LOGOS_CONNECTOR', 27),
-        'model' => env('VIRAL_LOGOS_MODEL', 'openai/gpt-5.5'),
         'free_per_account' => (int) env('VIRAL_LOGOS_FREE', 0),
     ],
     'videos' => [

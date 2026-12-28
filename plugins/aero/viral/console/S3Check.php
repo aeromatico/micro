@@ -87,7 +87,7 @@ class S3Check extends Command
         }
 
         $this->line("\nCORS y seguridad");
-        $origin = 'https://viral.market.com.bo';
+        $origin = 'https://viral.com.bo';
         try {
             $rules = $client->getBucketCors(['Bucket' => $bucket])['CORSRules'] ?? [];
             $hit = collect($rules)->first(fn ($r) => in_array($origin, $r['AllowedOrigins'] ?? [], true) || in_array('*', $r['AllowedOrigins'] ?? [], true));
