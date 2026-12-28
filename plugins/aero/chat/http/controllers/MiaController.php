@@ -1,5 +1,6 @@
 <?php namespace Aero\Chat\Http\Controllers;
 
+use Aero\Workspaces\Classes\AgentChat;
 use Aero\Workspaces\Classes\MiaDesk;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -12,10 +13,14 @@ class MiaController extends Controller
 {
     use \Aero\Chat\Classes\ValidatesJson;
 
-    /** GET mia?agent=slug&session=id|new — sin agente, la orquestadora. */
+    /** GET mia?agent=slug&session=id|new — sin agente, la orquestadora. Con pulse=1, solo si ya respondió. */
     public function show(Request $request)
     {
-        $data = $this->check($request, ['agent' => 'nullable|string|max:80', 'session' => 'nullable|string|max:20']);
+        $data = $this->check($request, ['agent' => 'nullable|string|max:80', 'session' => 'nullable|string|max:20', 'pulse' => 'nullable|boolean']);
+
+        if (!empty($data['pulse'])) {
+            return $this->attend($request, fn ($boss, $tenantId) => AgentChat::pulse($tenantId, (string) ($data['agent'] ?? '') ?: $boss->slug, MiaDesk::sessionArg($data['session'] ?? '')));
+        }
 
         return $this->attend($request, fn ($boss, $tenantId, $user) => MiaDesk::open($tenantId, $user, $boss, (string) ($data['agent'] ?? ''), MiaDesk::sessionArg($data['session'] ?? '')));
     }
