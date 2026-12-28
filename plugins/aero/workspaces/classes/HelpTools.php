@@ -8,7 +8,7 @@
  */
 class HelpTools
 {
-    public const NAMES = ['help_search', 'help_read', 'help_report'];
+    public const NAMES = ['help_search', 'help_read', 'help_report', 'panel_screens', 'panel_form'];
     protected const CHUNK = 9000;
 
     public static function tools(): array
@@ -27,6 +27,10 @@ class HelpTools
         return [
             'help_search' => $tool('Busca en la ayuda oficial de Market (temas, documentación y guías). Sin `query` lista los temas de ayuda.', ['query' => ['type' => 'string']], [], 'search'),
             'help_read'   => $tool('Abre un resultado de help_search: pasos, texto, guía interactiva y video.', ['ref' => ['type' => 'string', 'description' => 'El `ref` del resultado, p. ej. doc:12.']], ['ref'], 'read'),
+            'panel_screens' => $tool('Menú real del panel de esta persona: qué pantallas tiene y su ruta. Con `query` filtra por palabra.', ['query' => ['type' => 'string']], [], 'screens'),
+            'panel_form'  => $tool('Campos reales de un formulario del panel: nombre exacto, si es obligatorio, qué significa, ejemplo y opciones.', [
+                'screen' => ['type' => 'string', 'description' => 'Ruta de la pantalla, p. ej. shop/products.'],
+            ], ['screen'], 'form'),
             'help_report' => $tool('Pasa el caso al equipo de Market: `report` (reporte de un problema) o `ticket` (mesa de ayuda). Sin confirm:true solo muestra lo que se enviaría; envía true únicamente tras el «sí» explícito.', [
                 'via'     => ['type' => 'string', 'enum' => ['report', 'ticket']],
                 'message' => ['type' => 'string', 'description' => 'Qué pasa, con lo que contó la persona.'],
@@ -70,6 +74,49 @@ class HelpTools
         };
 
         return $out ?: ['error' => 'Ese contenido ya no está disponible.'];
+    }
+
+    public static function screens(array $args, int $tenantId, array $context = []): array
+    {
+        $menu = PanelMap::text($tenantId, $context['user_id'] ?? null);
+
+        if ($menu === '') {
+            return ['error' => 'El menú de esta persona todavía no se conoce. Guíate por la documentación.'];
+        }
+
+        $words = \Aero\Help\Classes\Search::tokens((string) ($args['query'] ?? ''));
+        $lines = explode("\n", $menu);
+        $found = $words ? array_values(array_filter($lines, fn ($l) => \Str::contains(\Str::lower(\Str::ascii($l)), $words))) : $lines;
+
+        return ['menu' => implode("\n", $found ?: $lines), 'note' => 'Para enlazar una pantalla escribe [Nombre](panel:ruta), p. ej. [Nuevo producto](panel:shop/products/create). Lo que no está aquí no lo tiene activado.'];
+    }
+
+    public static function form(array $args, int $tenantId, array $context = []): array
+    {
+        [$plugin, $controller] = array_pad(explode('/', trim(preg_replace('~^(panel:)?/?(aero/)?~', '', strtolower((string) ($args['screen'] ?? ''))), '/')), 2, '');
+        $class = PanelMap::controller(preg_replace('/[^a-z0-9]/', '', $plugin), preg_replace('/[^a-z0-9]/', '', $controller));
+        $user = \Backend\Models\User::find($context['user_id'] ?? null);
+
+        if (!$class) {
+            return ['error' => 'Esa pantalla no existe. Busca la ruta con panel_screens.'];
+        }
+
+        if (!$user || !static::moduleOn($tenantId, $class) || !\Aero\Help\Classes\Forms::canOpen($class, $user)) {
+            return ['error' => 'Esta persona no tiene acceso a esa pantalla (por su rol, su plan o porque el módulo está apagado).'];
+        }
+
+        return \Aero\Help\Classes\Forms::describe($class, $user) ?? ['error' => 'Esa pantalla no tiene un formulario. Usa help_search.'];
+    }
+
+    protected static function moduleOn(int $tenantId, string $class): bool
+    {
+        if (!class_exists(\Aero\Sites\Models\Tenant::class)) {
+            return true;
+        }
+
+        [$author, $plugin] = explode('\\', $class);
+
+        return (bool) \Aero\Sites\Models\Tenant::find($tenantId)?->pluginEnabled("{$author}.{$plugin}");
     }
 
     protected static function doc(int $id): ?array

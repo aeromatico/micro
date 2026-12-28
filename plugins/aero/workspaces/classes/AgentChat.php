@@ -19,9 +19,11 @@ class AgentChat
     public const NEW_SESSION = 'new';
 
     /**
+     * `$screen`: la pantalla del panel donde está la persona (MiaDesk::screen), si se sabe.
+     *
      * @throws \DomainException
      */
-    public static function send(int $tenantId, ?int $userId, string $slug, string $text, bool $dispatch = true, int|string|null $session = null): array
+    public static function send(int $tenantId, ?int $userId, string $slug, string $text, bool $dispatch = true, int|string|null $session = null, ?array $screen = null): array
     {
         $staff = static::liveAgent($tenantId, $slug);
         $text = trim($text);
@@ -51,7 +53,7 @@ class AgentChat
         $chat = static::session($tenantId, $staff->id, $session) ?: ChatSession::start($tenantId, $staff->id, $userId, $text);
         $chat->touch();
 
-        Message::create(['tenant_id' => $tenantId, 'staff_id' => $staff->id, 'session_id' => $chat->id, 'user_id' => $userId, 'role' => 'user', 'content' => $text, 'status' => 'done']);
+        Message::create(['tenant_id' => $tenantId, 'staff_id' => $staff->id, 'session_id' => $chat->id, 'user_id' => $userId, 'role' => 'user', 'content' => $text, 'status' => 'done', 'meta' => $screen ? ['screen' => $screen] : null]);
         $reply = Message::create(['tenant_id' => $tenantId, 'staff_id' => $staff->id, 'session_id' => $chat->id, 'role' => 'assistant', 'status' => 'pending']);
 
         if ($dispatch) {
@@ -71,15 +73,20 @@ class AgentChat
         $rows = $session === static::NEW_SESSION ? collect()
             : Message::thread($tenantId, $staff->id)->where('session_id', $chat?->id)->orderByDesc('id')->limit(max(1, min(100, $limit)))->get()->reverse()->values();
 
+        $cards = static::suggested($tenantId, $rows);
+        $running = $rows->first(fn ($m) => in_array($m->status, ['pending', 'running'], true));
+
         return [
             'agent'    => ['slug' => $staff->slug, 'name' => $staff->name],
             'balance'  => static::balance($tenantId),
             'session'  => $chat?->id,
             'sessions' => ChatSession::thread($tenantId, $staff->id)->orderByDesc('updated_at')->orderByDesc('id')->limit(30)->get()
                 ->map(fn (ChatSession $s) => ['id' => (int) $s->id, 'title' => (string) $s->title ?: 'Conversación', 'at' => $s->updated_at?->toIso8601String()])->all(),
-            'pending'  => $rows->contains(fn ($m) => in_array($m->status, ['pending', 'running'], true)),
+            'plan'     => $chat?->plan ?: null,
+            'pending'  => (bool) $running,
+            'step'     => (string) ($running?->meta['step'] ?? ''),
             // Agentes que están trabajando por encargo de este (p. ej. Link mientras Katy le delega).
-            'working'  => array_values(array_unique(array_filter((array) ($rows->first(fn ($m) => in_array($m->status, ['pending', 'running'], true))?->meta['working'] ?? [])))),
+            'working'  => array_values(array_unique(array_filter((array) ($running?->meta['working'] ?? [])))),
             'messages' => $rows->map(fn (Message $m) => [
                 'id'        => (int) $m->id,
                 'role'      => $m->role,
@@ -89,6 +96,11 @@ class AgentChat
                 'charges'   => static::charges($staff, $m),
                 'workflows' => array_map(fn ($w) => ['url' => isset($w['url']) ? static::local($tenantId, (string) $w['url']) : null] + $w, (array) ($m->meta['workflows'] ?? [])),
                 'tools'     => array_values(array_unique(array_column((array) ($m->meta['tools'] ?? []), 'name'))),
+                'options'   => array_values((array) ($m->meta['options'] ?? [])),
+                'agents'    => array_values(array_filter(array_map(
+                    fn ($a) => isset($cards[$a['slug']]) ? $cards[$a['slug']] + ['reason' => $a['reason']] : null,
+                    (array) ($m->meta['agents'] ?? [])
+                ))),
             ])->all(),
         ];
     }
@@ -148,8 +160,17 @@ class AgentChat
         }
     }
 
+    /** Fichas (al día: precio, si ya está contratado…) de los agentes que se sugirieron en estos mensajes. */
+    protected static function suggested(int $tenantId, $rows): array
+    {
+        $slugs = $rows->flatMap(fn ($m) => array_column((array) ($m->meta['agents'] ?? []), 'slug'))->unique();
+
+        return $slugs->isEmpty() ? [] : collect(Workspace::market($tenantId))->whereIn('slug', $slugs)
+            ->mapWithKeys(fn ($a) => [$a['slug'] => MiaDesk::card($tenantId, $a)])->all();
+    }
+
     /** Los enlaces al backend siempre apuntan al panel del propio tenant (master.…), aun en mensajes viejos. */
-    protected static function local(int $tenantId, string $text): string
+    public static function local(int $tenantId, string $text): string
     {
         try {
             return class_exists(\Aero\Sites\Models\Tenant::class) ? \Aero\Sites\Models\Tenant::localizeBackendUrls($tenantId, $text) : $text;

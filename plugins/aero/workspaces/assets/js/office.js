@@ -562,6 +562,9 @@ window.WsOfficeInit = function () {
       logLive.appendChild(li);
     });
     logLive.style.scrollBehavior = 'auto'; logLive.scrollTop = stick ? logLive.scrollHeight : prevTop; logLive.style.scrollBehavior = '';
+    const lastMsg = data.messages[data.messages.length - 1];
+    const quick = lastMsg && lastMsg.options && lastMsg.options.length ? lastMsg.options : (chat.agent && chat.agent.orchestrator ? LEAD_IDEAS : LIVE_IDEAS);
+    if (!data.pending && quick.join() !== chat.ideas) { chat.ideas = quick.join(); setIdeas(quick); }
     chat.pending = data.pending;
     byId('send').disabled = data.pending;
     // Quién está trabajando ahora: el agente del chat y los que él reparte (Katy → Link).
@@ -582,7 +585,7 @@ window.WsOfficeInit = function () {
   function openChat(tab) {
     clearTimeout(chat.timer);
     chat.busy.forEach(sl => setBusy(sl, false)); chat.busy = new Set();
-    chat.mode = tab.live ? 'live' : 'sim'; chat.agent = tab.live ? tab : null; chat.pending = false;
+    chat.ideas = null; chat.mode = tab.live ? 'live' : 'sim'; chat.agent = tab.live ? tab : null; chat.pending = false;
     document.querySelectorAll('#chat-tabs .chat-tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.slug === tab.slug)));
     log.hidden = tab.live; logLive.hidden = !tab.live;
     byId('prompt').placeholder = tab.live ? 'Cuéntale a ' + tab.name + ' qué quieres lograr' : 'Cuéntale qué quieres lograr';

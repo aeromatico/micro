@@ -103,7 +103,7 @@ TXT;
     protected static function working(?Message $parent, array $slugs): void
     {
         if ($parent) {
-            $parent->update(['meta' => ['working' => $slugs]]);
+            $parent->update(['meta' => ['working' => $slugs] + (array) $parent->meta]);
         }
     }
 }

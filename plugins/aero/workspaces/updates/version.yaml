@@ -134,3 +134,12 @@
 1.30.0:
     - "Ahora Mia responde cómo usar Market con la documentación y las guías oficiales, y puede avisar al equipo si algo falla."
     - teach_mia_help.php
+
+1.31.0:
+    - "Ahora Mia conoce tus pantallas y formularios, guarda el plan de cada conversación y te sugiere el siguiente paso y el agente indicado."
+    - add_plan_to_sessions.php
+    - teach_mia_guidance.php
+
+1.32.0:
+    - "Ahora Mia responde con más precisión y te dice el costo exacto de cada agente."
+    - set_mia_model.php

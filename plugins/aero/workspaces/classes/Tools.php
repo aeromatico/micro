@@ -204,7 +204,11 @@ class Tools
     /** Resumen sin biografía larga ni guía (para listas). */
     protected static function brief(array $a): array
     {
-        return array_intersect_key($a, array_flip(['slug', 'name', 'role', 'category', 'quality', 'status', 'plans', 'fee', 'orchestrator', 'hired', 'hire_fee', 'task_fee', 'chat_fee', 'contracts']))
+        if ($a['live']) {
+            unset($a['task_fee']);   // quien trabaja de verdad cobra por respuesta (chat_fee), no por encargo
+        }
+
+        return array_intersect_key($a, array_flip(['slug', 'name', 'role', 'category', 'quality', 'status', 'plans', 'fee', 'orchestrator', 'hired', 'live', 'hire_fee', 'task_fee', 'chat_fee', 'contracts']))
             + ['skills' => array_column($a['skills'], 'name')];
     }
 }

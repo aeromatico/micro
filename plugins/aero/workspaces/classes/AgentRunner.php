@@ -30,7 +30,16 @@ class AgentRunner
 
     /** Herramientas internas del motor (no están en el registro público): solo para el orquestador. */
     public const DELEGATE = 'team_delegate';
-    public const INTERNAL_TOOLS = [self::DELEGATE];
+    public const PLAN = 'plan_update';
+    public const INTERNAL_TOOLS = [self::DELEGATE, self::PLAN];
+
+    /** Lo que ve la persona mientras espera, según la herramienta en uso. */
+    protected const STEPS = [
+        'help_' => 'Buscando en la documentación', 'panel_form' => 'Revisando el formulario', 'panel_' => 'Ubicando la pantalla',
+        'workspaces_' => 'Viendo tu equipo', 'team_' => 'Coordinando a tu equipo', 'plan_' => 'Ordenando el plan',
+        'workflows_' => 'Trabajando en tus flujos', 'images_' => 'Preparando la imagen', 'sites_' => 'Revisando tu sitio', 'web_' => 'Trabajando en tu sitio',
+        'site_' => 'Trabajando en tu sitio', 'shop_' => 'Revisando tu tienda', 'crm_' => 'Revisando tu CRM', 'skill_' => 'Pensando',
+    ];
 
     /** Fábrica de modelos (solo pruebas): fn (Staff): LlmDriver. */
     public static ?\Closure $driverFactory = null;
@@ -107,6 +116,10 @@ class AgentRunner
             ];
         }
 
+        if (in_array(static::PLAN, static::toolNames($staff), true)) {
+            $tools[static::PLAN] = SessionPlan::tool();
+        }
+
         $tools[static::READ_SKILL] = [
             'description' => 'Lee el contenido completo de uno de TUS skills (instrucciones detalladas). Hazlo al empezar, antes de actuar.',
             'parameters'  => ['type' => 'object', 'properties' => ['slug' => ['type' => 'string', 'description' => 'Identificador (slug) del skill.']], 'required' => ['slug']],
@@ -125,11 +138,19 @@ class AgentRunner
             $lines[] = "- `{$skill->slug}` — {$skill->name}: {$skill->description}";
         }
 
+        $guide = $lines ? implode("\n", $lines) . "\n\nAntes de actuar, lee con `" . static::READ_SKILL . "` el skill que corresponda; ahí están tus instrucciones completas." : '(sin skills)';
+
+        // La orquestadora los usa en casi cada mensaje: los lleva puestos y responde una vuelta antes.
+        if ($staff->is_orchestrator && $lines) {
+            $guide = "Ya los tienes completos aquí: no hace falta leerlos con `" . static::READ_SKILL . "`.\n\n"
+                . $staff->skills->map(fn ($s) => "## Skill `{$s->slug}` — {$s->name}\nCuándo: {$s->description}\n\n" . preg_replace('/^#/m', '###', trim((string) $s->body)))->implode("\n\n");
+        }
+
         return trim($prompt . "\n\n"
             . '# Contexto' . "\n"
             . 'Hoy es ' . now()->translatedFormat('l j \d\e F \d\e Y') . '. Hablas con una persona de «' . ($tenantName ?: 'tu cliente') . '». Responde siempre en español.' . "\n\n"
             . '# Tus skills' . "\n"
-            . ($lines ? implode("\n", $lines) . "\n\nAntes de actuar, lee con `" . static::READ_SKILL . "` el skill que corresponda; ahí están tus instrucciones completas." : '(sin skills)'));
+            . $guide);
     }
 
     /**
@@ -149,7 +170,8 @@ class AgentRunner
             static::$actingUserId = $previousUser ?? (Message::thread($tenantId, (int) $reply->staff_id)->where('role', 'user')
                 ->whereNotNull('user_id')->where('id', '<', $reply->id)->orderByDesc('id')->value('user_id') ?: null);
 
-            $messages = static::conversation($staff, $reply);
+            // Un encargo delegado responde a la orquestadora: sin botones ni contexto de pantalla.
+            $messages = static::conversation($staff, $reply, $extraSystem === null);
 
             if ($extraSystem) {
                 $messages[0]['content'] .= "\n\n" . $extraSystem;
@@ -179,7 +201,10 @@ class AgentRunner
                         throw new \RuntimeException('El agente no devolvió una respuesta.');
                     }
 
-                    $reply->update(['content' => $text, 'status' => 'done', 'meta' => ['tools' => $trace, 'workflows' => $workflows, 'charges' => $charges, 'working' => []] + ($llm instanceof FallbackLlm && $llm->usedFallback() ? ['fallback' => true] : [])]);
+                    $parsed = Reply::parse($text);
+                    $extras = array_filter(['options' => $parsed['options'], 'agents' => $staff->is_orchestrator ? $parsed['agents'] : []]);
+
+                    $reply->update(['content' => PanelMap::link($parsed['text'] ?: '¿Cómo seguimos?'), 'status' => 'done', 'meta' => $extras + ['tools' => $trace, 'workflows' => $workflows, 'charges' => $charges, 'working' => []] + ($llm instanceof FallbackLlm && $llm->usedFallback() ? ['fallback' => true] : [])]);
                     Billing::chargeTurn($reply, $staff);
 
                     return;
@@ -192,6 +217,7 @@ class AgentRunner
                     $key = $call['name'] . ':' . json_encode($call['arguments']);
 
                     if (!array_key_exists($key, $cache)) {
+                        static::step($reply, (string) $call['name']);
                         $cache[$key] = static::execute($staff, $tools, (string) $call['name'], (array) $call['arguments'], $tenantId, $reply);
 
                         // Solo al ejecutar de verdad (una copia de caché no vuelve a cobrar).
@@ -242,6 +268,23 @@ class AgentRunner
         }
     }
 
+    /** Anota en el mensaje pendiente en qué anda el agente. */
+    protected static function step(Message $reply, string $tool): void
+    {
+        $label = 'Trabajando';
+
+        foreach (static::STEPS as $prefix => $text) {
+            if (str_starts_with($tool, $prefix)) {
+                $label = $text;
+                break;
+            }
+        }
+
+        if (($reply->meta['step'] ?? '') !== $label) {
+            $reply->update(['meta' => ['step' => $label] + (array) $reply->meta]);
+        }
+    }
+
     /** Ejecuta una herramienta. El tenant es siempre el del mensaje. */
     protected static function execute(Staff $staff, array $tools, string $name, array $arguments, int $tenantId, ?Message $reply = null): array
     {
@@ -251,6 +294,10 @@ class AgentRunner
 
         if ($name === static::DELEGATE) {
             return Delegation::run($tenantId, $staff, $reply, $arguments);
+        }
+
+        if ($name === static::PLAN) {
+            return SessionPlan::save($reply?->session_id ? (int) $reply->session_id : null, $tenantId, $arguments);
         }
 
         if ($name === static::READ_SKILL) {
@@ -280,7 +327,7 @@ class AgentRunner
     }
 
     /** system + historial reciente (sin el mensaje pendiente que se está completando). */
-    protected static function conversation(Staff $staff, Message $reply): array
+    protected static function conversation(Staff $staff, Message $reply, bool $direct = true): array
     {
         try {
             $tenantName = class_exists(\Aero\Sites\Models\Tenant::class) ? (string) \Aero\Sites\Models\Tenant::where('id', $reply->tenant_id)->value('name') : '';
@@ -289,7 +336,8 @@ class AgentRunner
             $tenantName = ''; // el nombre solo es contexto: sin él el agente igual trabaja
         }
 
-        $messages = [['role' => 'system', 'content' => static::systemPrompt($staff, $tenantName) . static::costContext($staff) . static::workingContext((int) $reply->tenant_id)]];
+        $messages = [['role' => 'system', 'content' => static::systemPrompt($staff, $tenantName) . static::costContext($staff) . static::workingContext((int) $reply->tenant_id)
+            . ($direct ? Briefing::for($staff, $reply, static::$actingUserId) : '')]];
 
         $history = Message::thread((int) $reply->tenant_id, (int) $reply->staff_id)->where('session_id', $reply->session_id)
             ->where('status', 'done')->where('id', '<', $reply->id)->orderByDesc('id')->limit(static::HISTORY)->get()->reverse();
@@ -301,6 +349,10 @@ class AgentRunner
             foreach ((array) ($m->meta['workflows'] ?? []) as $w) {
                 $verb = match ($w['action'] ?? 'create') { 'update' => 'Actualizaste el workflow', 'revert' => 'Deshiciste el último cambio del workflow', default => 'Guardaste el borrador' };
                 $content .= "\n[{$verb} #{$w['id']} «{$w['name']}»]";
+            }
+
+            if ($direct && $m->role === 'assistant') {
+                $content .= Reply::trailer((array) $m->meta);
             }
 
             $messages[] = ['role' => $m->role === 'assistant' ? 'assistant' : 'user', 'content' => $content];
@@ -316,8 +368,8 @@ class AgentRunner
             return '';
         }
 
-        return "\n\n# Créditos\nConversar contigo es gratis; los agentes a los que encargas trabajo cobran sus créditos (tarifa en workspaces_team). "
-            . 'Al proponer el plan di cuánto costará cada paso, y delega solo cuando la persona apruebe el plan con ese costo.';
+        return "\n\n# Créditos\nConversar contigo es gratis; los agentes a los que encargas trabajo cobran por cada respuesta (tarifa en «Agentes», la única válida). "
+            . 'Un encargo suele ser una respuesta; las imágenes se cobran aparte y Paola da ese precio antes. Al proponer el plan di cuánto costará cada paso, y delega solo cuando la persona apruebe el plan con ese costo.';
     }
 
     /**

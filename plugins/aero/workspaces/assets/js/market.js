@@ -72,12 +72,14 @@ window.WsMarketInit = function () {
   const statusBadge = a => '<span class="st ' + esc(a.status) + '">' + esc(a.status_label || STATUS[a.status] || a.status) + '</span>';
   const planText = a => a.plans.length ? 'Plan ' + a.plans.map(p => esc(p.name)).join(' · ') : 'Todos los planes';
   const unit = a => a.fee.mode === 'credits' ? (a.fee.credit_label ? 'créditos ' + esc(a.fee.credit_label).toLowerCase() : 'créditos') : '';
+  // Quien trabaja de verdad cobra por respuesta; los demás, por encargo simulado.
+  const workFee = a => a.live ? a.chat_fee : a.task_fee;
   // Tarifa: gratis, o en créditos del tipo elegido para el agente.
   const costText = a => {
     if (a.fee.mode !== 'credits') return '<b>Gratis</b>';
     const u = '<small>' + unit(a) + '</small>';
     return (a.hire_fee ? '<b>' + a.hire_fee + '</b> ' + u + ' <small>por contratar</small>' : '<b>Contratación gratis</b>') +
-      (a.chat_fee ? ' · <b>' + a.chat_fee + '</b> ' + u + ' <small>/ mensaje</small>' : '') + (a.task_fee ? ' · <b>' + a.task_fee + '</b> ' + u + ' <small>/ encargo</small>' : '');
+      (a.chat_fee ? ' · <b>' + a.chat_fee + '</b> ' + u + ' <small>por respuesta</small>' : '') + (a.task_fee && !a.live ? ' · <b>' + a.task_fee + '</b> ' + u + ' <small>/ encargo</small>' : '');
   };
   function hireBtn(a, full) {
     const w = full ? ' style="width:100%"' : '';
@@ -92,14 +94,14 @@ window.WsMarketInit = function () {
       '<span class="shine"></span>' + ribbon(a) +
       '<div class="who"><div class="av">' + avatar(a.avatar, 72, a.orchestrator) + '</div><div><div class="nm">' + esc(a.name) + '</div><div class="rl">[ ' + esc(a.role) + ' ]</div></div></div>' +
       '<p class="bio">' + esc(a.bio) + '</p>' +
-      '<div class="nums"><div><b>' + fmt(a.contracts) + '</b><span>Contratos</span></div><div><b>' + a.skills.length + '</b><span>Skills</span></div><div><b>' + a.task_fee + '</b><span>Pts/encargo</span></div></div>' +
+      '<div class="nums"><div><b>' + fmt(a.contracts) + '</b><span>Contratos</span></div><div><b>' + a.skills.length + '</b><span>Skills</span></div><div><b>' + workFee(a) + '</b><span>' + (a.live ? 'Por respuesta' : 'Por encargo') + '</span></div></div>' +
       '<div class="work"><img class="px" src="' + scene(a.slug) + '" alt="" style="image-rendering:pixelated"></div>' +
       '<div class="foot"><span class="cost">' + costText(a) + '</span>' + hireBtn(a) + '</div></article>';
   }
   function market(list, withFilters) {
     const q = st.q.toLowerCase();
     const l = list.filter(s => (st.cat === 'all' || s.category === st.cat) && (st.minq === 'all' || s.quality >= Number(st.minq)) && (!q || (s.name + s.role + s.bio + s.tags.join(' ')).toLowerCase().includes(q)));
-    const ord = { hires: (a, b) => b.contracts - a.contracts, cost: (a, b) => a.task_fee - b.task_fee, name: (a, b) => a.name.localeCompare(b.name) };
+    const ord = { hires: (a, b) => b.contracts - a.contracts, cost: (a, b) => workFee(a) - workFee(b), name: (a, b) => a.name.localeCompare(b.name) };
     l.sort(ord[st.sort]);
     const head = withFilters ? '<div class="tools"><input class="search" id="q" type="search" placeholder="Buscar por nombre, rol o habilidad" value="' + esc(st.q) + '" aria-label="Buscar">' +
       '<select id="sort" aria-label="Ordenar"><option value="hires"' + (st.sort === 'hires' ? ' selected' : '') + '>Más contratados</option><option value="cost"' + (st.sort === 'cost' ? ' selected' : '') + '>Menor costo</option><option value="name"' + (st.sort === 'name' ? ' selected' : '') + '>Nombre</option></select></div>' +
@@ -152,18 +154,34 @@ window.WsMarketInit = function () {
     });
   }
 
+  /* ---------- perfil por enlace: …/market#hugo ---------- */
+  function openProfile(slug) {
+    const url = location.pathname + location.search + (slug ? '#' + slug : '');
+    if (slug !== st.profile) history[slug && !st.profile ? 'pushState' : 'replaceState'](history.state, '', url);
+    st.profile = slug; render();
+    if (slug) scrollTo(0, 0);
+  }
+  function fromHash() {
+    const slug = decodeURIComponent(location.hash.slice(1));
+    st.profile = slug && agentBySlug(slug) ? slug : null;
+    render();
+    if (st.profile) scrollTo(0, 0);
+  }
+  addEventListener('hashchange', fromHash); offs.push(() => removeEventListener('hashchange', fromHash));
+  addEventListener('popstate', fromHash); offs.push(() => removeEventListener('popstate', fromHash));
+
   /* ---------- eventos ---------- */
   on('click', e => {
     const t = e.target.closest('[data-tab],[data-hire],[data-open],[data-cat],[data-minq],[data-sk],#back'); if (!t || !byId('view') || !byId('view').closest('.ws-market')) return;
-    if (t.dataset.tab) { st.tab = t.dataset.tab; st.profile = null; render(); }
+    if (t.dataset.tab) { st.tab = t.dataset.tab; openProfile(null); }
     else if (t.dataset.hire) { e.stopPropagation(); hire(t.dataset.hire); }
-    else if (t.dataset.open) { st.profile = t.dataset.open; render(); scrollTo(0, 0); }
+    else if (t.dataset.open) openProfile(t.dataset.open);
     else if (t.dataset.cat) { st.cat = t.dataset.cat; render(); }
     else if (t.dataset.minq) { st.minq = t.dataset.minq; render(); }
     else if (t.dataset.sk) { st.sktab = t.dataset.sk; render(); }
-    else if (t.id === 'back') { st.profile = null; render(); }
+    else if (t.id === 'back') openProfile(null);
   });
-  on('keydown', e => { const c = e.target.closest && e.target.closest('.ws-market .card'); if (c && e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); st.profile = c.dataset.open; render(); } });
+  on('keydown', e => { const c = e.target.closest && e.target.closest('.ws-market .card'); if (c && e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openProfile(c.dataset.open); } });
   on('input', e => {
     if (e.target.id === 'q') { st.q = e.target.value; const p = e.target.selectionStart; render(); const n = byId('q'); n.focus(); n.setSelectionRange(p, p); }
     else if (e.target.id === 'skq') { st.skq = e.target.value; const p = e.target.selectionStart; render(); const n = byId('skq'); n.focus(); n.setSelectionRange(p, p); }
@@ -181,5 +199,5 @@ window.WsMarketInit = function () {
     c.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100) + '%'); c.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100) + '%');
   });
 
-  render();
+  fromHash();
 };

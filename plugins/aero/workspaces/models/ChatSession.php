@@ -9,6 +9,9 @@ class ChatSession extends Model
 
     public $fillable = ['tenant_id', 'staff_id', 'user_id', 'title'];
 
+    /** Plan en curso: {title, steps: [{title, agent, status}]} (ver SessionPlan). */
+    public $jsonable = ['plan'];
+
     public function scopeThread($query, int $tenantId, int $staffId)
     {
         return $query->where('tenant_id', $tenantId)->where('staff_id', $staffId);
