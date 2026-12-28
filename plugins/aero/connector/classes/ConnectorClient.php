@@ -48,7 +48,7 @@ class ConnectorClient
         ConnectorLog::create([
             'direction'        => 'out',
             'connector_id'     => $connector->id,
-            'request_payload'  => $payload,
+            'request_payload'  => array_diff_key($payload, ['on_text' => 1]), // es una función, no un dato
             'response_payload' => $response->toArray(),
             'status_code'      => $response->statusCode,
             'duration_ms'      => $response->durationMs,

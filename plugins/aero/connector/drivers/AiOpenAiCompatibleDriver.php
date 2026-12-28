@@ -3,6 +3,7 @@
 use Http;
 use Throwable;
 use Aero\Connector\Classes\AiGateway;
+use Aero\Connector\Classes\ChatStream;
 use Aero\Connector\Classes\ConnectorResponse;
 use Aero\Connector\Contracts\ConnectorDriver;
 use Aero\Connector\Models\Connector;
@@ -45,6 +46,9 @@ class AiOpenAiCompatibleDriver implements ConnectorDriver
      * el formato function-calling que espera esta API (ver
      * Aero\Chatbots\Classes\AiToolRegistry::toProviderFormat) — este driver
      * solo los reenvía tal cual, no sabe nada de "tools genéricas".
+     *
+     * `$payload['on_text']` (opcional): función que recibe el texto acumulado mientras
+     * el modelo escribe. La respuesta final es la misma que sin ella.
      */
     protected function chat(Connector $connector, array $payload): ConnectorResponse
     {
@@ -68,6 +72,17 @@ class AiOpenAiCompatibleDriver implements ConnectorDriver
             $body['tool_choice'] = $payload['tool_choice'] ?? 'auto';
         }
 
+        if (!empty($payload['thinking'])) {
+            $body['thinking'] = $payload['thinking']; // solo lo entienden algunos modelos: lo decide quien llama
+        }
+
+        $onText = $payload['on_text'] ?? null;
+
+        if ($onText) {
+            $body['stream'] = true;
+            $body['stream_options'] = ['include_usage' => true];
+        }
+
         if ($missing = AiGateway::missing($connector)) {
             return ConnectorResponse::fromError($missing);
         }
@@ -82,6 +97,10 @@ class AiOpenAiCompatibleDriver implements ConnectorDriver
                 $request = $request->withToken($apiKey);
             }
 
+            if ($onText) {
+                $request = $request->withOptions(['stream' => true, 'read_timeout' => 60]);
+            }
+
             $response = $request
                 // 30s por defecto de Laravel se queda corto con modelos
                 // "reasoning" (gastan tokens de pensamiento del mismo
@@ -90,6 +109,20 @@ class AiOpenAiCompatibleDriver implements ConnectorDriver
                 ->connectTimeout(10)
                 ->timeout($payload['timeout'] ?? 150)
                 ->post("{$baseUrl}/chat/completions", $body);
+
+            if ($onText && $response->successful() && str_contains($response->header('Content-Type'), 'event-stream')) {
+                [$full, $error] = ChatStream::read($response->toPsrResponse()->getBody(), $onText, $started + ($payload['timeout'] ?? 150));
+                $durationMs = (int) round((microtime(true) - $started) * 1000);
+
+                return $full === null ? ConnectorResponse::fromError((string) $error, $durationMs) : new ConnectorResponse(
+                    successful: true,
+                    statusCode: $response->status(),
+                    headers: $response->headers(),
+                    body: $full,
+                    rawBody: (string) json_encode($full, JSON_UNESCAPED_UNICODE),
+                    durationMs: $durationMs,
+                );
+            }
 
             $durationMs = (int) round((microtime(true) - $started) * 1000);
 
