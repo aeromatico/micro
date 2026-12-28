@@ -44,9 +44,9 @@ description = "Bandeja: cuentas, lista de chats, conversación y hojas"
         <ul class="rows">
             <li class="row-li mia-li" x-show="mia">
                 <button type="button" class="row" :class="{ on: miaOpen }" @click="openMia()">
-                    <span class="avatar mia-avatar">M</span>
+                    <span class="avatar mia-avatar" x-html="agentAvatar(miaBoss)"></span>
                     <span class="row-main">
-                        <span class="row-top"><b x-text="mia ? mia.agent.name : ''"></b><svg class="row-flag" aria-label="Fijado" viewBox="0 0 24 24" style="fill:none;stroke:currentColor"><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3zM12 15v5"/></svg></span>
+                        <span class="row-top"><b x-text="mia ? mia.orchestrator.name : ''"></b><svg class="row-flag" aria-label="Fijado" viewBox="0 0 24 24" style="fill:none;stroke:currentColor"><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3zM12 15v5"/></svg></span>
                         <span class="row-mid"><span class="preview" x-text="miaPreview"></span></span>
                         <span class="row-bot"><span class="agent">Orquestadora de tu equipo</span></span>
                     </span>
@@ -95,11 +95,11 @@ description = "Bandeja: cuentas, lista de chats, conversación y hojas"
             <div class="chat-in">
                 <header class="bar">
                     <button type="button" class="icon-btn back" @click="closeChat()" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
-                    <span class="avatar mia-avatar">M</span>
-                    <div class="grow"><div class="title" x-text="mia.agent.name"></div><div class="sub" x-text="mia.pending ? miaStatus : 'Orquestadora de tu equipo'"></div></div>
+                    <span class="avatar" :class="{ 'mia-avatar': mia.agent.orchestrator }" x-html="agentAvatar(mia.agent)"></span>
+                    <div class="grow"><div class="title" x-text="mia.agent.name"></div><div class="sub" x-text="mia.pending ? miaStatus : miaRole"></div></div>
                 </header>
                 <div class="thread" x-ref="thread">
-                    <div class="msg is-event" x-show="!mia.messages.length"><div class="event">Cuéntale a Mia qué quieres lograr: propone un plan y, cuando lo apruebas, reparte las tareas.</div></div>
+                    <div class="msg is-event" x-show="!mia.messages.length"><div class="event" x-text="mia.agent.orchestrator ? 'Cuéntale a ' + mia.agent.name + ' qué quieres lograr: propone un plan y, cuando lo apruebas, reparte las tareas.' : 'Conversación nueva con ' + mia.agent.name + '.'"></div></div>
                     <template x-for="m in mia.messages" :key="m.id">
                         <div class="msg" :class="m.role === 'user' ? 'is-out' : 'is-in'">
                             <div class="bubble" :class="{ 'is-pending': m.status === 'pending' }">
@@ -109,14 +109,31 @@ description = "Bandeja: cuentas, lista de chats, conversación y hojas"
                                 <template x-for="w in m.workflows" :key="w.id + w.action">
                                     <a class="media" x-show="w.url" :href="w.url" target="_blank" rel="noopener" x-text="'Ver workflow: ' + w.name"></a>
                                 </template>
+                                <div class="meta" x-show="m.role === 'assistant' && m.status !== 'pending' && (m.charges.length || mia.balance)">
+                                    <span x-show="!m.charges.length">Gratis</span>
+                                    <template x-for="(c, i) in m.charges" :key="i">
+                                        <span class="mia-spend"><i class="credit-dot" :style="'background:' + c.color"></i><span x-text="c.agent + ': ' + c.points + ' ' + c.label"></span></span>
+                                    </template>
+                                </div>
                             </div>
                         </div>
                     </template>
                 </div>
                 <form class="composer mia-composer" @submit.prevent="sendMia()">
                     <div class="input-row">
-                        <div class="ta-wrap"><textarea x-model="miaDraft" rows="1" maxlength="4000" placeholder="Pídele algo a Mia" aria-label="Mensaje para Mia" @keydown.enter="if (!$event.shiftKey && !$event.isComposing) { $event.preventDefault(); sendMia() }" @input="autoGrow($event.target)"></textarea></div>
+                        <div class="ta-wrap"><textarea x-model="miaDraft" rows="1" maxlength="4000" :placeholder="'Pídele algo a ' + mia.agent.name" :aria-label="'Mensaje para ' + mia.agent.name" @keydown.enter="if (!$event.shiftKey && !$event.isComposing) { $event.preventDefault(); sendMia() }" @input="autoGrow($event.target)"></textarea>
+                            <span class="credit-mini" x-show="mia.balance" :title="mia.balance ? 'Saldo: ' + mia.balance.points + ' ' + mia.balance.label : ''">
+                                <i class="credit-dot" :style="'background:' + (mia.balance ? mia.balance.color : '')"></i><b x-text="mia.balance ? mia.balance.points : ''"></b>
+                            </span>
+                        </div>
                         <button type="submit" class="send" aria-label="Enviar" :disabled="!miaDraft.trim() || miaBusy || mia.pending"><svg viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></button>
+                    </div>
+                    <div class="modes toolbar mia-bar">
+                        <button type="button" class="chip agent-chip on" @click="openTeam()" :aria-label="'Agente: ' + mia.agent.name + '. Cambiar o contratar'" title="Cambiar o contratar agentes">
+                            <span class="agent-pic" x-html="agentAvatar(mia.agent)"></span><span class="agent-name" x-text="mia.agent.name"></span><span aria-hidden="true">▾</span>
+                        </button>
+                        <button type="button" class="chip" @click="newMiaSession()" :disabled="mia.pending || !mia.messages.length">Nueva sesión</button>
+                        <button type="button" class="chip" @click="sheet = 'miaSessions'" :disabled="!mia.sessions.length" x-text="'Sesiones (' + mia.sessions.length + ')'"></button>
                     </div>
                 </form>
             </div>
@@ -263,6 +280,39 @@ description = "Bandeja: cuentas, lista de chats, conversación y hojas"
         <button type="submit" class="btn primary" :disabled="lcBusy">Guardar</button>
         <button type="button" class="btn" @click="sheet = ''">Cancelar</button>
     </form>
+
+    <div class="sheet" x-show="sheet === 'miaSessions'" x-transition role="dialog" aria-label="Sesiones">
+        <h2 x-text="mia ? 'Sesiones con ' + mia.agent.name : 'Sesiones'"></h2>
+        <template x-for="s in (mia ? mia.sessions : [])" :key="s.id">
+            <button type="button" class="pick" :class="{ on: mia.session === s.id }" @click="pickMiaSession(s.id)"><span class="grow"><b x-text="s.title"></b><small x-text="fmtTime(s.at)"></small></span></button>
+        </template>
+    </div>
+
+    <div class="sheet team-sheet" x-show="sheet === 'team'" x-transition role="dialog" aria-label="Tu equipo de agentes">
+        <header class="team-head"><h2>Agentes</h2><button type="button" class="icon-btn" @click="sheet = ''" aria-label="Cerrar">✕</button></header>
+        <p class="empty" x-show="!team">Cargando…</p>
+        <template x-for="a in (team ? team.agents : [])" :key="a.slug">
+            <article class="team-card" :class="{ on: mia && mia.agent.slug === a.slug }">
+                <button type="button" class="team-top" @click="teamOpen = teamOpen === a.slug ? '' : a.slug" :aria-expanded="teamOpen === a.slug">
+                    <span class="avatar" :class="{ 'mia-avatar': a.orchestrator }" x-html="agentAvatar(a)"></span>
+                    <span class="row-main"><b x-text="a.name"></b><small x-text="a.role"></small><small x-show="teamFee(a)"><i class="credit-dot" x-show="a.color" :style="'background:' + a.color"></i> <span x-text="teamFee(a)"></span></small></span>
+                    <span class="team-tag" x-show="a.hired">En tu equipo</span>
+                </button>
+                <div class="team-profile" x-show="teamOpen === a.slug">
+                    <p x-show="a.bio" x-text="a.bio"></p>
+                    <template x-for="k in a.skills" :key="k.name"><p><b x-text="k.name"></b> · <span x-text="k.description"></span></p></template>
+                </div>
+                <div class="team-actions">
+                    <button type="button" class="chip on" x-show="a.hired && a.live" @click="chatWith(a)">Chatear</button>
+                    <span class="muted" x-show="a.training">En entrenamiento</span>
+                    <span class="muted" x-show="!a.training && a.hired && !a.live">Todavía no puede chatear</span>
+                    <span class="muted" x-show="!a.training && !a.hired && !a.plan_ok" x-text="'Disponible en el plan ' + a.plans"></span>
+                    <button type="button" class="chip" x-show="!a.hired && !a.training && a.plan_ok" :disabled="teamBusy === a.slug" @click="staffAgent(a, 'hire')" x-text="teamBusy === a.slug ? 'Contratando…' : teamConfirm !== 'hire' + a.slug ? 'Contratar' : (team.charging && a.hire_fee > 0 ? 'Confirmar: ' + a.hire_fee + ' ' + String(a.credit).toLowerCase() : 'Confirmar contratación')"></button>
+                    <button type="button" class="chip danger" x-show="a.hired && !a.orchestrator" :disabled="teamBusy === a.slug" @click="staffAgent(a, 'dismiss')" x-text="teamBusy === a.slug ? 'Despidiendo…' : teamConfirm !== 'dismiss' + a.slug ? 'Despedir' : (team.charging && a.hire_fee > 0 ? 'Confirmar: sin reembolso' : 'Confirmar despido')"></button>
+                </div>
+            </article>
+        </template>
+    </div>
 
     <form class="sheet" x-show="sheet === 'attach'" x-transition role="dialog" aria-label="Enviar archivo" @submit.prevent="sendAttachment()">
         <h2>Enviar archivo</h2>
