@@ -377,3 +377,16 @@ textarea.vl-in{min-height:120px}
 .vl-vid-list video{display:block;width:100%;aspect-ratio:9/16;background:#000;margin:8px 0}
 .vl-vid-save{margin-top:8px;border:2px solid var(--ink);min-height:40px}
 .vl-vid-list:has(li) .vl-vid-empty{display:none}
+.vl-vid-who{font-weight:700;font-size:14px}.vl-vid-who button,.vl-acc-switch,.vl-acc-close{background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit;min-height:44px}
+.vl-vid-account{margin:auto;width:min(420px,calc(100vw - 32px));border:3px solid var(--ink,#14072e);padding:24px;background:#fff;color:#14072e}
+.vl-vid-account::backdrop{background:rgba(0,0,0,.65)}
+.vl-vid-account label{display:block;font-weight:700;margin-top:12px}.vl-vid-account label[hidden]{display:none}
+.vl-vid-account input{display:block;width:100%;min-height:46px;padding:10px;border:2px solid #14072e;font:inherit;margin-top:4px}
+.vl-vid-account .vl-char-btn{width:100%;margin-top:14px;border-color:#14072e;background:#14072e}.vl-acc-error{color:#c0122f;font-weight:700;margin:10px 0 0}
+.vl-drop{position:relative;border:3px dashed var(--ink,#14072e);padding:26px;text-align:center}.vl-drop.over{background:var(--lime,#c8ff2e)}
+.vl-drop input{position:absolute;width:1px;height:1px;opacity:0}.vl-drop p{margin:0;font-weight:700}.vl-drop label{display:inline;text-decoration:underline;cursor:pointer}.vl-drop:focus-within{outline:3px solid var(--violet,#4a12e8)}
+.vl-files{list-style:none;padding:0;margin:12px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.vl-files li{border:2px solid var(--ink,#14072e);padding:8px;min-width:0}.vl-files img,.vl-files video{width:100%;height:120px;object-fit:contain;background:#eee}
+.vl-files span{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vl-files input{width:100%;min-height:44px;padding:6px;border:2px solid var(--ink,#14072e);font:inherit;font-size:14px}
+.vl-files button{min-height:44px;background:none;border:0;text-decoration:underline;cursor:pointer;font:inherit}
+.vl-logo-preview{display:block;max-height:70px;max-width:100%;margin-top:8px;background:#261916;padding:6px}.vl-logo-preview[hidden]{display:none}
