@@ -133,7 +133,9 @@ class Plugin extends PluginBase
     protected function bootProFeaturesGate(): void
     {
         Event::listen('backend.page.beforeDisplay', function ($controller, $action, $params) {
-            if ($controller instanceof \Aero\Sites\Controllers\Upgrade) {
+            // Upgrade es la invitación misma; MenuState solo guarda una preferencia.
+            if ($controller instanceof \Aero\Sites\Controllers\Upgrade
+                || $controller instanceof \Aero\Sites\Controllers\MenuState) {
                 return;
             }
             $key = \Aero\Sites\Classes\ProFeatures::keyForController($controller);

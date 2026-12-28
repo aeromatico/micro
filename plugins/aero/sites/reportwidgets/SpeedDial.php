@@ -1,5 +1,6 @@
 <?php namespace Aero\Sites\ReportWidgets;
 
+use Aero\Sites\Classes\MenuGrouping;
 use BackendMenu;
 use Backend\Classes\ReportWidgetBase;
 
@@ -20,6 +21,7 @@ class SpeedDial extends ReportWidgetBase
         $showSub = filter_var($this->property('subitems', true), FILTER_VALIDATE_BOOLEAN);
 
         $groups = [];
+        $keys = [];
         foreach (BackendMenu::listMainMenuItemsWithSubitems() as $info) {
             $main = $info->mainMenuItem;
 
@@ -47,6 +49,7 @@ class SpeedDial extends ReportWidgetBase
                 }
             }
 
+            $keys[] = MenuGrouping::key($main);
             $groups[] = [
                 'label' => __($main->label),
                 'icon'  => $main->icon,
@@ -57,9 +60,44 @@ class SpeedDial extends ReportWidgetBase
         }
 
         $this->vars['groups'] = $groups;
+        $this->vars['sections'] = static::sections($groups, MenuGrouping::planFor($keys), MenuGrouping::openState());
         $this->vars['widgetId'] = 'speeddial-' . $this->alias;
 
         return $this->makePartial('widget');
+    }
+
+    /**
+     * Reparte las tarjetas en los grupos del menú. Sin grupos, una sola
+     * sección sin nombre. Las tarjetas sueltas seguidas comparten sección.
+     * Aquí los grupos nacen abiertos: es un acceso rápido.
+     */
+    protected static function sections(array $cards, ?array $plan, array $state): array
+    {
+        if ($plan === null) {
+            return [['name' => null, 'icon' => null, 'open' => true, 'cards' => $cards]];
+        }
+
+        $sections = [];
+        foreach ($plan as $entry) {
+            if (is_int($entry)) {
+                $last = count($sections) - 1;
+                if ($last < 0 || $sections[$last]['name'] !== null) {
+                    $sections[] = ['name' => null, 'icon' => null, 'open' => true, 'cards' => []];
+                    $last++;
+                }
+                $sections[$last]['cards'][] = $cards[$entry];
+                continue;
+            }
+
+            $sections[] = [
+                'name'  => $entry['n'],
+                'icon'  => $entry['c'],
+                'open'  => (bool) ($state['sd:' . $entry['n']] ?? true),
+                'cards' => array_map(fn ($i) => $cards[$i], $entry['i']),
+            ];
+        }
+
+        return $sections;
     }
 
     public function defineProperties()

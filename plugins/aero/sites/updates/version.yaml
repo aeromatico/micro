@@ -611,3 +611,9 @@
 
 1.115.0:
     - "Ahora el menú del panel se puede ordenar en grupos plegables."
+
+1.116.0:
+    - "Ahora el menú recuerda qué grupos dejaste abiertos o cerrados."
+
+1.117.0:
+    - "Ahora el Acceso rápido del panel muestra las áreas con los mismos grupos del menú."

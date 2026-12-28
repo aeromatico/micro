@@ -70,7 +70,7 @@ function svg(name) {
 }
 
 // Contenedores del menú: rail, submenús, menú lateral, móvil y Ajustes.
-const WRAP = ':is(.nav-icon, .mainmenu-item, .settings-list, .sidenav-item, .menu-item)';
+const WRAP = ':is(.nav-icon, .mainmenu-item, .settings-list, .sidenav-item, .menu-item, .sd-main, .sd-sub, .sd-head)';
 
 const vars = [];
 const fonts = [];

@@ -9,6 +9,15 @@
     #<?= $id ?> .sd-scroll { max-height: max(420px, calc(100vh - 230px)); overflow-y: auto; padding-right: 4px; scrollbar-width: thin; }
     #<?= $id ?> .sd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
         gap: 10px; grid-auto-rows: 190px; }
+    #<?= $id ?> .sd-section, #<?= $id ?> .sd-scroll > .sd-grid { margin-bottom: 12px; }
+    #<?= $id ?> .sd-head { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 6px 4px;
+        font-weight: 600; list-style: none; user-select: none; }
+    #<?= $id ?> .sd-head::-webkit-details-marker { display: none; }
+    #<?= $id ?> .sd-head small { opacity: .5; font-weight: 400; }
+    #<?= $id ?> .sd-head::after { content: ""; width: 6px; height: 6px; margin-left: auto; margin-right: 6px; opacity: .5;
+        border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
+    #<?= $id ?> .sd-section[open] > .sd-head { margin-bottom: 6px; }
+    #<?= $id ?> .sd-section[open] > .sd-head::after { transform: rotate(45deg); }
     #<?= $id ?> .sd-card { border: 1px solid color-mix(in srgb, currentColor 14%, transparent); border-radius: 8px;
         background: color-mix(in srgb, currentColor 4%, transparent); padding: 6px;
         display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
@@ -41,40 +50,55 @@
             class="sd-search"
             placeholder="Buscar sección…"
             autocomplete="off"
-            oninput="(function(i){var q=i.value.toLowerCase().trim(),r=i.closest('.report-widget');r.querySelectorAll('[data-sd-group]').forEach(function(g){var any=false;g.querySelectorAll('[data-sd-link]').forEach(function(a){var m=!q||a.textContent.toLowerCase().indexOf(q)>-1||g.dataset.sdGroup.indexOf(q)>-1;a.style.display=m?'':'none';if(m)any=true;});g.style.display=any?'':'none';});})(this)"
+            oninput="(function(i){var q=i.value.toLowerCase().trim(),r=i.closest('.report-widget');r.querySelectorAll('[data-sd-group]').forEach(function(g){var any=false;g.querySelectorAll('[data-sd-link]').forEach(function(a){var m=!q||a.textContent.toLowerCase().indexOf(q)>-1||g.dataset.sdGroup.indexOf(q)>-1;a.style.display=m?'':'none';if(m)any=true;});g.style.display=any?'':'none';});r.querySelectorAll('details.sd-section').forEach(function(d){if(!('was' in d.dataset))d.dataset.was=d.open?'1':'';var any=Array.prototype.some.call(d.querySelectorAll('[data-sd-group]'),function(g){return g.style.display!=='none';});d.style.display=any?'':'none';d.open=q?true:d.dataset.was==='1';if(!q)delete d.dataset.was;});})(this)"
         >
 
         <div class="sd-scroll">
+            <?php foreach ($sections as $section): ?>
+                <?php if ($section['name'] !== null): ?>
+                    <details class="sd-section" <?= $section['open'] ? 'open' : '' ?>>
+                        <summary class="sd-head"
+                            data-name="<?= e($section['name']) ?>"
+                            onclick="window.aeroMenuState&&!this.closest('.report-widget').querySelector('.sd-search').value&&window.aeroMenuState.set('sd:'+this.dataset.name,!this.parentNode.open)">
+                            <i class="sd-ico <?= e($section['icon']) ?>"></i>
+                            <span><?= e($section['name']) ?></span>
+                            <small><?= count($section['cards']) ?></small>
+                        </summary>
+                <?php endif ?>
             <div class="sd-grid">
-                <?php foreach ($groups as $g): ?>
-                    <div class="sd-card" data-sd-group="<?= e(mb_strtolower($g['label'])) ?>">
-                        <a class="sd-main" data-sd-link href="<?= e($g['url']) ?>">
-                            <?php if ($g['svg']): ?>
-                                <span class="sd-ico is-mask" style="--sd-icon:url('<?= e(Url::asset($g['svg'])) ?>')"></span>
-                            <?php else: ?>
-                                <i class="sd-ico <?= e($g['icon']) ?>"></i>
+                    <?php foreach ($section['cards'] as $g): ?>
+                        <div class="sd-card" data-sd-group="<?= e(mb_strtolower($g['label'])) ?>">
+                            <a class="sd-main" data-sd-link href="<?= e($g['url']) ?>">
+                                <?php if ($g['svg']): ?>
+                                    <span class="sd-ico is-mask" style="--sd-icon:url('<?= e(Url::asset($g['svg'])) ?>')"></span>
+                                <?php else: ?>
+                                    <i class="sd-ico <?= e($g['icon']) ?>"></i>
+                                <?php endif ?>
+                                <span><?= e($g['label']) ?></span>
+                            </a>
+                            <?php if ($g['subs']): ?>
+                                <div class="sd-subs">
+                                    <?php foreach ($g['subs'] as $s): ?>
+                                        <a class="sd-sub" data-sd-link href="<?= e($s['url']) ?>">
+                                            <?php if ($s['svg']): ?>
+                                                <span class="sd-ico is-mask" style="--sd-icon:url('<?= e(Url::asset($s['svg'])) ?>')"></span>
+                                            <?php elseif ($s['icon']): ?>
+                                                <i class="sd-ico <?= e($s['icon']) ?>"></i>
+                                            <?php else: ?>
+                                                <span class="sd-ico"></span>
+                                            <?php endif ?>
+                                            <span><?= e($s['label']) ?></span>
+                                        </a>
+                                    <?php endforeach ?>
+                                </div>
                             <?php endif ?>
-                            <span><?= e($g['label']) ?></span>
-                        </a>
-                        <?php if ($g['subs']): ?>
-                            <div class="sd-subs">
-                                <?php foreach ($g['subs'] as $s): ?>
-                                    <a class="sd-sub" data-sd-link href="<?= e($s['url']) ?>">
-                                        <?php if ($s['svg']): ?>
-                                            <span class="sd-ico is-mask" style="--sd-icon:url('<?= e(Url::asset($s['svg'])) ?>')"></span>
-                                        <?php elseif ($s['icon']): ?>
-                                            <i class="sd-ico <?= e($s['icon']) ?>"></i>
-                                        <?php else: ?>
-                                            <span class="sd-ico"></span>
-                                        <?php endif ?>
-                                        <span><?= e($s['label']) ?></span>
-                                    </a>
-                                <?php endforeach ?>
-                            </div>
-                        <?php endif ?>
-                    </div>
-                <?php endforeach ?>
-            </div>
+                        </div>
+                    <?php endforeach ?>
+                </div>
+                <?php if ($section['name'] !== null): ?>
+                    </details>
+                <?php endif ?>
+            <?php endforeach ?>
         </div>
     <?php endif ?>
 </div>

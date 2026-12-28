@@ -22,11 +22,11 @@ class MenuGroups extends Controller
         $this->pageTitle = 'Grupos del menú';
         $this->addCss('/plugins/aero/sites/assets/css/menu-editor.css', ['v' => filemtime(plugins_path('aero/sites/assets/css/menu-editor.css'))]);
 
-        $items = MenuGrouping::tenantItems();
+        $items = MenuGrouping::editorItems();
         $this->vars['items'] = $items;
         $this->vars['layout'] = (array) Model::get('layout', []);
         $this->vars['suggestion'] = MenuGrouping::suggestion($items);
-        $this->vars['applyToPlatform'] = (bool) Model::get('apply_to_platform');
+        $this->vars['applyToPlatform'] = (bool) Model::get('apply_to_platform', true);
     }
 
     public function onSave()
@@ -40,12 +40,12 @@ class MenuGroups extends Controller
             'apply_to_platform' => (bool) post('apply_to_platform'),
         ]);
 
-        Flash::success($hasGroups ? 'Menú guardado. Los negocios lo ven al recargar.' : 'Sin grupos: el menú queda como el original.');
+        Flash::success($hasGroups ? (post('apply_to_platform') ? 'Menú guardado. Recarga para verlo.' : 'Menú guardado para los negocios. En tu menú no se agrupa.') : 'Sin grupos: el menú queda como el original.');
     }
 
     public function onReset()
     {
-        Model::set(['layout' => [], 'apply_to_platform' => false]);
+        Model::set(['layout' => [], 'apply_to_platform' => true]);
         Flash::success('Se restauró el menú original.');
 
         return redirect()->refresh();

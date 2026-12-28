@@ -16,6 +16,8 @@ class MenuGrouping
         'icon-bar-chart', 'icon-book', 'icon-heartbeat', 'icon-building', 'icon-magic', 'icon-star',
     ];
 
+    protected const STATE_KEY = 'aero.sites::menu.open';
+
     public static function boot(): void
     {
         Event::listen('backend.layout.extendHead', function ($controller, $context = 'default') {
@@ -120,7 +122,18 @@ class MenuGrouping
 
         $isPlatform = $user->is_superuser || $user->hasAccess('aero.sites.superadmin');
 
-        return !$isPlatform || (bool) MenuGroups::get('apply_to_platform');
+        return !$isPlatform || (bool) MenuGroups::get('apply_to_platform', true);
+    }
+
+    /**
+     * Grupos para cualquier lista de áreas del menú (p. ej. «Acceso rápido»),
+     * con el mismo formato de resolve(). Null si a este usuario no le tocan.
+     */
+    public static function planFor(array $keys): ?array
+    {
+        $layout = (array) MenuGroups::get('layout', []);
+
+        return $layout && static::appliesTo(BackendAuth::getUser()) ? static::resolve($layout, $keys) : null;
     }
 
     public static function headTags(): string
@@ -140,17 +153,25 @@ class MenuGrouping
             return \Url::asset('/plugins/aero/sites/assets/' . $path) . '?v=' . filemtime(plugins_path('aero/sites/assets/' . $path));
         };
 
+        $config = [
+            'open' => (object) static::openState(),
+            'save' => \Backend::url('aero/sites/menustate/save'),
+            'token' => csrf_token(),
+        ];
+
         return '<link rel="stylesheet" href="' . $url('css/menu-groups.css') . '">'
-            . '<script type="application/json" id="aero-menu-groups">'
+            . '<script type="application/json" id="aero-menu-config">'
+            . json_encode($config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE)
+            . '</script><script type="application/json" id="aero-menu-groups">'
             . json_encode($plan, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE)
             . '</script><script src="' . $url('js/menu-groups.js') . '"></script>';
     }
 
     /**
-     * Entradas que puede llegar a ver un negocio (según los roles de tenant),
-     * para el editor: ['clave' => ['label' =>, 'icon' =>, 'owner' =>]].
+     * Todas las entradas del menú, para el editor. `platform` marca las que
+     * ningún rol de negocio puede ver.
      */
-    public static function tenantItems(): array
+    public static function editorItems(): array
     {
         $granted = [];
         foreach (\Backend\Models\UserRole::whereIn('code', [ProFeatures::ROLE_REGULAR, ProFeatures::ROLE_PRO])->get() as $role) {
@@ -159,29 +180,50 @@ class MenuGrouping
 
         $items = [];
         foreach (\BackendMenu::listMainMenuItems() as $item) {
-            $needed = (array) $item->permissions;
-            $visible = !$needed;
-            foreach ($needed as $permission) {
-                $prefix = rtrim($permission, '*');
-                foreach (array_keys($granted) as $code) {
-                    if ($code === $permission || ($prefix !== $permission && str_starts_with($code, $prefix))) {
-                        $visible = true;
-                        break 2;
-                    }
-                }
-            }
-
-            if ($visible) {
-                $items[static::key($item)] = [
-                    'label' => trim((string) trans((string) $item->label)),
-                    'icon'  => $item->icon ?: 'icon-cube',
-                    'owner' => $item->owner,
-                    'code'  => $item->code,
-                ];
-            }
+            $items[static::key($item)] = [
+                'label'    => trim((string) trans((string) $item->label)),
+                'icon'     => $item->icon ?: 'icon-cube',
+                'owner'    => $item->owner,
+                'code'     => $item->code,
+                'platform' => !static::tenantCanSee((array) $item->permissions, array_keys($granted)),
+            ];
         }
 
         return $items;
+    }
+
+    protected static function tenantCanSee(array $needed, array $granted): bool
+    {
+        if (!$needed) {
+            return true;
+        }
+
+        foreach ($needed as $permission) {
+            $prefix = rtrim($permission, '*');
+            foreach ($granted as $code) {
+                if ($code === $permission || ($prefix !== $permission && str_starts_with($code, $prefix))) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /** Qué grupos dejó abiertos o cerrados este usuario: ['Nombre' => bool]. */
+    public static function openState(): array
+    {
+        return (array) \Backend\Models\UserPreference::forUser()->get(static::STATE_KEY, []);
+    }
+
+    public static function saveOpenState($state): void
+    {
+        $clean = [];
+        foreach (array_slice((array) $state, 0, 60, true) as $name => $open) {
+            $clean[mb_substr((string) $name, 0, 50)] = (bool) $open;
+        }
+
+        \Backend\Models\UserPreference::forUser()->set(static::STATE_KEY, $clean);
     }
 
     /** Propuesta inicial, con las mismas categorías de «Mis módulos». */
@@ -195,6 +237,10 @@ class MenuGrouping
         $loose = [];
 
         foreach ($items as $key => $item) {
+            if (!empty($item['platform'])) {
+                $groups['platform'][] = $key;
+                continue;
+            }
             if (in_array($item['owner'], ['October.Dashboard', 'Aero.Sites', 'Aero.Plan'], true)) {
                 $loose[] = ['type' => 'item', 'key' => $key];
                 continue;
@@ -207,6 +253,10 @@ class MenuGrouping
             if (!empty($groups[$group])) {
                 $loose[] = ['type' => 'group', 'name' => $label, 'icon' => $icons[$group], 'items' => $groups[$group]];
             }
+        }
+
+        if (!empty($groups['platform'])) {
+            $loose[] = ['type' => 'group', 'name' => 'Plataforma', 'icon' => 'icon-cogs', 'items' => $groups['platform']];
         }
 
         return $loose;

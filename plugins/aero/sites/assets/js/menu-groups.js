@@ -1,11 +1,30 @@
 /* Inserta grupos plegables en el riel izquierdo. El plan viene del servidor:
    números = entrada suelta; {n,c,i} = grupo (nombre, icono, posiciones). */
 (function () {
-    var STORE = 'aero-menu-open';
+    // Cómo dejó cada grupo este usuario (se guarda en su cuenta, no en el navegador).
+    var settings = document.getElementById('aero-menu-config');
+    if (!settings) return;
+    var config = JSON.parse(settings.textContent);
+    var state = config.open || {};
 
-    function open() {
-        try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; }
+    function remember() {
+        var body = new URLSearchParams();
+        body.append('_token', config.token);
+        body.append('state', JSON.stringify(state));
+        // keepalive: el guardado termina aunque se cambie de página enseguida.
+        fetch(config.save, {
+            method: 'POST', body: body, keepalive: true, credentials: 'same-origin',
+            headers: { 'X-CSRF-TOKEN': config.token }
+        }).catch(function () {});
     }
+
+    // Para otros widgets que usan los mismos grupos (Acceso rápido).
+    window.aeroMenuState = {
+        set: function (name, open) {
+            state[name] = open;
+            remember();
+        }
+    };
 
     function build() {
         var source = document.getElementById('aero-menu-groups');
@@ -22,7 +41,6 @@
             if (!Object.keys(items).length) return;
             list.dataset.aeroGrouped = '1';
 
-            var state = open();
             plan.forEach(function (entry) {
                 if (typeof entry === 'number') {
                     if (items[entry]) list.appendChild(items[entry]);
@@ -45,6 +63,7 @@
                 list.appendChild(head);
 
                 var current = members.some(function (li) { return li.classList.contains('active'); });
+                head.classList.toggle('has-current', current);
                 function show(yes) {
                     head.classList.toggle('is-open', yes);
                     head.firstChild.setAttribute('aria-expanded', yes);
@@ -55,16 +74,22 @@
                     if (n === members.length - 1) li.classList.add('aero-last');
                     list.appendChild(li);
                 });
-                show(current || !!state[entry.n]);
+                // Manda lo que el usuario dejó. Un grupo nuevo para él se abre si
+                // contiene la pantalla actual, y desde ahí queda recordado.
+                var known = Object.prototype.hasOwnProperty.call(state, entry.n);
+                show(known ? state[entry.n] : current);
+                if (!known && current) {
+                    state[entry.n] = true;
+                    remember();
+                }
 
                 head.addEventListener('click', function (event) {
                     event.preventDefault();
                     event.stopPropagation();
                     var yes = !head.classList.contains('is-open');
                     show(yes);
-                    var saved = open();
-                    saved[entry.n] = yes;
-                    localStorage.setItem(STORE, JSON.stringify(saved));
+                    state[entry.n] = yes;
+                    remember();
                     window.dispatchEvent(new Event('resize'));
                 });
             });

@@ -31,3 +31,6 @@ body.main-menu-left.reveal-left-side-menu ul.mainmenu-general > li.aero-member >
 /* Sin huecos dentro del bloque de un grupo abierto */
 body.main-menu-left ul.mainmenu-general[data-aero-grouped] > li.mainmenu-item.aero-group.is-open,
 body.main-menu-left ul.mainmenu-general[data-aero-grouped] > li.mainmenu-item.aero-member:not(.aero-last) { margin-bottom: 0 !important; }
+
+/* Grupo cerrado que contiene la pantalla actual */
+body.main-menu-left ul.mainmenu-general > li.aero-group.has-current:not(.is-open) > a { color: var(--bs-primary); }

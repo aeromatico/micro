@@ -1,7 +1,8 @@
 <div class="mg" id="mg">
     <p class="mg-help">
         Arrastra las entradas dentro de un grupo, ordena los grupos o deja entradas sueltas.
-        Las que no coloques aparecen al final. Cada negocio solo ve lo que tiene activo.
+        Las que no coloques aparecen al final. Cada negocio solo ve lo que tiene activo;
+        las marcadas como <strong>plataforma</strong> nunca las ve.
     </p>
 
     <div class="mg-bar">
@@ -68,7 +69,7 @@
         el.dataset.key = key;
         el.querySelector('i').className = info.icon;
         el.querySelector('.mg-label').textContent = info.label;
-        el.querySelector('.mg-owner').textContent = info.owner.replace('Aero.', '');
+        el.querySelector('.mg-owner').textContent = info.owner.replace('Aero.', '') + (info.platform ? ' · plataforma' : '');
         return el;
     }
 
