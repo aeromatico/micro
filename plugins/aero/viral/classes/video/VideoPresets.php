@@ -42,7 +42,7 @@ class VideoPresets
         $preset = VideoPreset::create([
             'name'   => $name,
             'slug'   => Str::slug($name) . '-' . Str::lower(Str::random(5)),
-            'config' => array_diff_key((array) $video->config, ['words' => 1]),
+            'config' => array_diff_key((array) $video->config, ['words' => 1, 'example' => 1]),
         ]);
         File::ensureDirectoryExists(self::path($preset));
         File::copyDirectory(VideoFactory::workPath($video) . '/assets/img', self::path($preset));

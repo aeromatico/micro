@@ -53,4 +53,14 @@ class LogoTest extends PluginTestCase
         $this->assertNull($compose('left', $symbol, null));
         $this->assertStringContainsString('<circle', $compose('top', $symbol, $symbol));
     }
+
+    public function testPaletteRecolorsByLightnessAndKeepsWhite(): void
+    {
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path d="M0 0h1z" fill="rgb(20,10,5)"/><path d="M1 1h1z" fill="#e07040"/><path d="M2 2h1z" fill="#ffffff"/></svg>';
+        $out = \Aero\Viral\Classes\Logo\Palette::apply($svg, 'oceano');
+
+        $this->assertStringContainsString('#0b2545', $out);
+        $this->assertStringContainsString('#1c7ed6', $out);
+        $this->assertStringContainsString('#ffffff', $out);
+    }
 }

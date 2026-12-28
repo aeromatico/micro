@@ -33,7 +33,7 @@ class ViralVideos extends ComponentBase
         $this->page['price'] = VideoBilling::price();
         $this->page['left'] = !$admin && $user && VideoBilling::price() ? intdiv(VideoBilling::balance((int) $user->id), VideoBilling::price()['coins']) : null;
         $this->page['presets'] = VideoPreset::orderBy('id')->get()->map(function ($p) use ($admin) {
-            $keys = $admin ? ['brand', 'voice_id', 'voice_name', 'music', 'instructions', 'script'] : ['voice_id', 'voice_name', 'music', 'instructions'];
+            $keys = $admin ? ['brand', 'voice_id', 'voice_name', 'music', 'instructions', 'script', 'example'] : ['voice_id', 'voice_name', 'music', 'instructions', 'example'];
             $data = array_intersect_key((array) $p->config, array_flip($keys));
             if (!$admin) {
                 $data['brand'] = ['accent' => $p->config['brand']['accent'] ?? '#6ee7b7'];

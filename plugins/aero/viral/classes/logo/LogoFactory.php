@@ -33,8 +33,13 @@ class LogoFactory
         if ($name === '') {
             throw new ApplicationException('Escribe el nombre exacto de la marca.');
         }
-        if (mb_strlen($prompt) < ($parent || $image ? 3 : 10)) {
-            throw new ApplicationException($parent ? 'Escribe qué quieres cambiar.' : 'Cuenta qué hace la marca y cómo la imaginas.');
+        $palette = Palette::key($input['palette'] ?? null);
+        // En «Hacer cambios» el texto sobra si lo que cambia es el color, la fuente o la disposición.
+        $restyle = $parent && $prompt === '' && $image === null && (($palette && $palette !== ($parent->config['palette'] ?? null))
+            || !in_array($input['font'] ?? '', ['', 'auto'], true) || Layout::key($input['layout']) !== ($parent->config['layout'] ?? 'left'));
+        $palette ??= $parent?->config['palette'] ?? null;
+        if (!$restyle && mb_strlen($prompt) < ($parent || $image ? 3 : 10)) {
+            throw new ApplicationException($parent ? 'Escribe qué quieres cambiar, o elige otro color, fuente o disposición.' : 'Cuenta qué hace la marca y cómo la imaginas.');
         }
         if ($image !== null) {
             $info = $image instanceof UploadedFile && $image->isValid() && $image->getSize() <= 8 * 1024 * 1024 ? @getimagesize($image->getRealPath()) : false;
@@ -71,6 +76,7 @@ class LogoFactory
             'prompt'    => $prompt,
             'layout'    => Layout::key($input['layout'] ?? null),
             'font'      => $font,
+            'palette'   => $palette,
             'has_image' => $image !== null,
             'image_use' => in_array($input['image_use'] ?? '', self::USES, true) ? $input['image_use'] : 'sketch',
             'base'      => $base,

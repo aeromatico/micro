@@ -54,11 +54,13 @@ class LogoDesigner
         $wordmark = Layout::needsWordmark($layout);
         $font = $wordmark ? ($brief['font'] ?? null) : null;
 
+        $palette = Palette::key($brief['palette'] ?? null);
         $text = "Nombre exacto: {$brief['name']}\nEncargo: {$brief['prompt']}\nDisposición: " . Layout::ALL[$layout][0] . "\n";
         $text .= $base
             ? "\nAjusta ESTE concepto según el encargo, sin cambiar lo que no se pide. Devuelve 1 concepto.\n"
                 . json_encode(array_intersect_key($base, array_flip(['name', 'type', 'idea', 'prompt', 'colors', 'ink', 'font', 'case'])), JSON_UNESCAPED_UNICODE)
             : "\nDevuelve 3 conceptos claramente distintos entre sí.";
+        $palette && $text .= "\nColores elegidos por el usuario (usa solo estos): " . implode(', ', Palette::colors($palette)) . '.';
         $content = [['type' => 'text', 'text' => $text]];
         if (!empty($brief['image'])) {
             $content[0]['text'] .= "\n" . [
@@ -68,16 +70,26 @@ class LogoDesigner
             ][$brief['image_use'] ?? 'sketch'];
             $content[] = ['type' => 'image_url', 'image_url' => ['url' => 'data:image/jpeg;base64,' . base64_encode(File::get($brief['image']))]];
         }
-        $plan = self::parse(ViralAi::ask($mode, [['role' => 'system', 'content' => self::system($symbol, $font)], ['role' => 'user', 'content' => $content]]), $count);
+        // Cambiar solo color, fuente o disposición no necesita a la IA: se rehace sobre el mismo concepto.
+        $plan = $base && trim($brief['prompt']) === ''
+            ? self::parse(json_encode(['concepts' => [['keep_symbol' => true] + $base]]), 1)
+            : self::parse(ViralAi::ask($mode, [['role' => 'system', 'content' => self::system($symbol, $font)], ['role' => 'user', 'content' => $content]]), $count);
 
         $concepts = [];
         foreach ($plan['concepts'] as $i => $c) {
             try {
                 $c['symbol'] = null;
                 $c['wordmark'] = null;
+                if ($palette) {
+                    $colors = Palette::colors($palette);
+                    $c['colors'] = [$colors[0], $colors[1]];
+                    // Solo texto: las propuestas alternan el oscuro y el acento.
+                    $c['ink'] = !$symbol && $i === 1 ? $colors[1] : $colors[0];
+                }
                 if ($symbol) {
                     $c['symbol'] = $c['keep_symbol'] && !empty($base['symbol']) ? $base['symbol'] : Recraft::symbol($c['prompt'] ?: "{$brief['name']}. {$brief['prompt']}", $c['colors'], $workDir);
                     $c['prompt'] = $c['prompt'] ?: ($base['prompt'] ?? '');
+                    $palette && $c['symbol'] = Palette::apply($c['symbol'], $palette);
                 }
                 if ($wordmark) {
                     $c['wordmark'] = Fonts::wordmark($font ?? self::autoFont($c, $brief['name'], "{$workDir}/f{$i}"), $c['ink']);

@@ -29,6 +29,7 @@ class ViralLogos extends ComponentBase
         $this->page['prices'] = ['normal' => LogoBilling::price('normal'), 'turbo' => LogoBilling::price('turbo')];
         $this->page['balance'] = !$admin && $user ? LogoBilling::balance((int) $user->id) : null;
         $this->page['fonts'] = \Aero\Viral\Classes\Logo\Fonts::GOOGLE;
+        $this->page['palettes'] = \Aero\Viral\Classes\Logo\Palette::ALL;
         $this->page['csrf'] = csrf_token();
     }
 
