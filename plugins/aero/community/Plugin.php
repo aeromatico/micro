@@ -12,7 +12,7 @@ use System\Classes\PluginBase;
  */
 class Plugin extends PluginBase
 {
-    public const ASSET_VERSION = '1.5.0';
+    public const ASSET_VERSION = '1.6.1';
 
     public function pluginDetails(): array
     {
