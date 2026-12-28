@@ -1,0 +1,91 @@
+# Estudio de video en Aero.Viral — diseño (2026-12-28, propuesta sin implementar)
+
+## Objetivo
+Elegir un estilo, escribir un prompt y recibir un video vertical con la calidad del video de
+referencia ("How People Make These Animated Videos With Claude": 48 s, 9:16). Cobra créditos.
+Pruebas con una sesión de Claude; después por API con DeepSeek V4 Flash.
+
+## Qué hacía Aero.Producer (lo que se conserva o se pierde)
+| Pieza | Cómo funcionaba | Destino |
+|---|---|---|
+| Llaves (`aero_producer_credentials`, 2) | ElevenLabs y HeyGen cifradas, solo plataforma | Migrar a viral ANTES de borrar |
+| `HeyGen` / `ElevenLabs` | Clientes mínimos; Viral ya los usa (`VideoStudio`) | Mover a `viral/classes/providers/` |
+| Estilos (2) | presenter/explainer, costo, `credit_type`, `motion_prompt`, máx. segundos | Reemplazar por el catálogo nuevo |
+| Voces (0) | Catálogo curado | Recrear en viral |
+| Pedidos (0) | borrador → cola → producción → listo/fallido | Reemplazar |
+| Producción | ElevenLabs → asset HeyGen → video → consulta cada 30 s → Medios | Reutilizar el patrón |
+| Cobro | `Credits::chargeRaw` idempotente, reembolso único si falla | Reutilizar |
+| Proyectos (2) + Importer | Traía `videos/*` de video-cli con título, descripción, etiquetas | Decidir |
+| YoutubeBridge | Borrador privado en Aero.Youtube | Decidir |
+
+Referencias externas a retirar: `viral/classes/VideoStudio.php`, `viral/tests/VideoStudioTest.php`,
+`mcp/resources/_excluded.php`, `sites/updates/grant_producer_to_tenant_admin.php`.
+Borrado: nunca `plugin:refresh`/`rollback`. Primero migrar, luego `plugin:disable`, y al final quitar la
+carpeta; las tablas se eliminan con una migración explícita de viral cuando todo esté probado.
+
+## Arquitectura
+Un solo contrato: el **guion gráfico (JSON)**. El modelo no escribe código de animación.
+
+    estilo + prompt
+      → LLM: storyboard.json   (Claude en pruebas, DeepSeek V4 Flash por API)
+      → validador PHP          (esquema; si falla, se le devuelve el error, máx. 2 veces)
+      → voz ElevenLabs         (/with-timestamps: audio + tiempo de cada carácter)
+      → [opcional] HeyGen      (presentador con ese mismo audio)
+      → render determinista    (plantilla del estilo + keyframes)
+      → ffmpeg                 (mezcla, música con ducking, normalizado)
+      → Medios/S3 + créditos
+
+Así DeepSeek y Claude producen lo mismo y el resultado no depende de que el modelo programe bien.
+
+Cada estilo es una carpeta ("skill"):
+
+    viral/styles/<estilo>/
+      SKILL.md        # cómo escribir el guion; es también el system prompt de DeepSeek
+      schema.json     # escenas y componentes permitidos
+      template/       # composición y componentes animados
+      assets/         # personaje (bocas, ojos, poses), fondos, SFX, fuentes, música
+
+Componentes mínimos para la referencia: subtítulo de 2 palabras con resaltado, ventana de app
+simulada, tarjetas, pasos 1-2-3, teléfono, metáfora (batería), comentario/CTA, transición de papel.
+
+## Subtítulos (sugerencia)
+Tiempos de `ElevenLabs /with-timestamps` agrupados por palabra. Exactos, sin Whisper ni GPU.
+La voz siempre sale de ElevenLabs, también cuando HeyGen anima al presentador.
+
+## Estilos iniciales
+1. **Papel recortado** (la referencia): personaje por capas; bocas sincronizadas con los tiempos de voz.
+   Sin HeyGen. Las ilustraciones se generan una vez por estilo (conector de imagen existente), no por video.
+2. **Presentador latino**: looks de HeyGen curados a mano (la API no trae etnia ni etiquetas) + los 12
+   personajes IA actuales. HeyGen solo en gancho y cierre; el resto son gráficos (baja el costo).
+
+## Motor de render: decisión pendiente
+- **HyperFrames (recomendado)**: Apache-2.0, ya instalado y usado en `videos/` y `market-video`.
+- **Remotion**: gratis hasta 3 personas en la empresa; si son más, licencia (automatización:
+  US$0,01 por render, mínimo US$100/mes). Confirmar en remotion.dev/docs/license.
+
+## Costo estimado por video de 45–50 s (cifras de terceros, verificar)
+| | Papel recortado | Presentador (todo en pantalla) |
+|---|---|---|
+| LLM (DeepSeek Flash) | < US$0,01 | < US$0,01 |
+| Voz ElevenLabs (~700 car.) | ~US$0,10–0,20 | igual |
+| HeyGen | 0 | ~US$0,80 a 3,90 según motor |
+| Render | CPU propia | CPU propia |
+
+Saldo API de HeyGen hoy: **US$3,86** (1 o 2 videos de presentador completos).
+
+## Créditos
+Reutilizar `Aero\Credits` (reserva al pedir, reembolso si falla). Aero.Credits cobra **por tenant** y
+Viral hoy no tiene tenants (usuarios RainLab): hay que decidir quién es el cliente.
+Precio por estilo y por duración, en el catálogo.
+
+## Servidor
+6 núcleos, 11 GB RAM, ~11 GB de disco libres (90 % usado), es producción: un render a la vez, `nice`,
+cola propia, borrar temporales y guardar finales en S3 (`ViralStorage`).
+
+## Fases
+1. Prueba en sesión: estilo "Papel recortado", un video de 45 s con guion en español. Sin tocar Producer.
+2. Comparar con la referencia y ajustar el estilo.
+3. Estilo "Presentador latino" (un video corto, por el saldo).
+4. Viral: llaves, proveedores, catálogo, pedidos, cola, créditos, pantalla.
+5. Conectar DeepSeek V4 Flash y probar el mismo contrato.
+6. Retirar Aero.Producer.
