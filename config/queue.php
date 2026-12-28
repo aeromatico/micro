@@ -16,6 +16,12 @@ return [
     'default' => env('QUEUE_CONNECTION', 'sync'),
 
     /*
+    | true solo donde corre el servicio `micro-clouds-agents-worker@N` (queue:work agents).
+    | Sin él, los agentes usan la cola de siempre.
+    */
+    'agents_worker' => (bool) env('AGENTS_QUEUE', false),
+
+    /*
     |--------------------------------------------------------------------------
     | Queue Connections
     |--------------------------------------------------------------------------
@@ -70,6 +76,17 @@ return [
             'queue' => env('REDIS_QUEUE', 'default'),
             'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 90),
             'block_for' => null,
+            'after_commit' => false,
+        ],
+
+        // Respuestas de los agentes de IA: tardan y no deben frenar pagos ni avisos.
+        // `retry_after` supera el máximo del trabajo (280 s): nunca se ofrece dos veces.
+        'agents' => [
+            'driver' => 'redis',
+            'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
+            'queue' => 'agents',
+            'retry_after' => 330,
+            'block_for' => 5, // toma el trabajo al instante, sin esperar la siguiente revisión
             'after_commit' => false,
         ],
 
