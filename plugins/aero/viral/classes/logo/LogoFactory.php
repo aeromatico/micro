@@ -20,7 +20,7 @@ class LogoFactory
         return storage_path('app/viral-logos/' . $logo->uuid);
     }
 
-    public static function request(int $userId, string $requester, array $input, $image, ?Logo $parent = null): Logo
+    public static function request(int $userId, string $requester, array $input, $image, ?Logo $parent = null, bool $charge = false): Logo
     {
         $name = trim(mb_substr((string) ($input['name'] ?? ''), 0, 40));
         $prompt = trim(mb_substr((string) ($input['prompt'] ?? ''), 0, 1200));
@@ -63,7 +63,20 @@ class LogoFactory
             'base'      => $base,
             'mode'      => \Aero\Viral\Classes\ViralAi::mode($input['mode'] ?? null),
         ];
-        $logo->save();
+        // Se cobra al final, cuando el pedido ya es válido; si no se guarda, se devuelve.
+        try {
+            if ($charge) {
+                $logo->credit_tx_id = LogoBilling::charge($userId, $logo->config['mode'], $logo->uuid);
+            }
+            $logo->save();
+        } catch (\Throwable $e) {
+            LogoBilling::refund($logo);
+            File::deleteDirectory($dir);
+            if (class_exists(\Aero\Credits\Classes\Exceptions\InsufficientCreditsException::class) && $e instanceof \Aero\Credits\Classes\Exceptions\InsufficientCreditsException) {
+                throw new ApplicationException('Te falta saldo para este logo.');
+            }
+            throw $e;
+        }
 
         return $logo;
     }

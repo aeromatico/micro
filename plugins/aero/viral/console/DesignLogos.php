@@ -1,5 +1,6 @@
 <?php namespace Aero\Viral\Console;
 
+use Aero\Viral\Classes\Logo\LogoBilling;
 use Aero\Viral\Classes\Logo\LogoFactory;
 use Aero\Viral\Models\Logo;
 use Illuminate\Console\Command;
@@ -13,8 +14,12 @@ class DesignLogos extends Command
 
     public function handle(): int
     {
-        Logo::where('status', 'working')->where('updated_at', '<', now()->subMinutes(20))
-            ->update(['status' => 'failed', 'error_message' => 'El diseño se interrumpió. Vuelve a pedirlo.']);
+        foreach (Logo::where('status', 'working')->where('updated_at', '<', now()->subMinutes(20))->get() as $stuck) {
+            $stuck->status = 'failed';
+            $stuck->error_message = 'El diseño se interrumpió. Vuelve a pedirlo.';
+            $stuck->save();
+            LogoBilling::refund($stuck);
+        }
 
         $until = time() + (int) $this->option('watch');
         do {
@@ -35,6 +40,7 @@ class DesignLogos extends Command
                 $logo->status = 'failed';
                 $logo->error_message = mb_substr($e->getMessage(), 0, 400);
                 $logo->save();
+                LogoBilling::refund($logo);
                 $this->error($e->getMessage());
             }
         } while (time() < $until);

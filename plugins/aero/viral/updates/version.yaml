@@ -50,3 +50,6 @@
 1.15.0:
     - "Videos IA y Logos IA tienen modo normal y turbo."
     - create_viral_deepseek_connector.php
+1.16.0:
+    - "Logos IA se paga con las mismas monedas que Videos IA."
+    - add_logo_billing.php
