@@ -177,54 +177,6 @@
         return size > 45 * 1048576;
     }
 
-    // ── cuenta: se abre encima del formulario para no perder nada ──
-    const dialog = document.getElementById('vl-account');
-    const account = dialog.querySelector('form');
-    let mode = 'register';
-    let resume = false;
-
-    function setMode(next) {
-        mode = next;
-        const register = mode === 'register';
-        dialog.querySelector('h2').textContent = register ? 'Crea tu cuenta para generar' : 'Entra a tu cuenta';
-        dialog.querySelector('.vl-acc-name').hidden = !register;
-        dialog.querySelector('[type=submit]').textContent = register ? 'Crear cuenta' : 'Entrar';
-        dialog.querySelector('.vl-acc-switch').textContent = register ? 'Ya tengo cuenta' : 'Crear una cuenta';
-        account.elements.password.autocomplete = register ? 'new-password' : 'current-password';
-        dialog.querySelector('.vl-acc-error').textContent = '';
-    }
-
-    function openAccount(thenGenerate, next = 'register') {
-        resume = thenGenerate;
-        setMode(next);
-        dialog.showModal();
-    }
-
-    dialog.querySelector('.vl-acc-switch').addEventListener('click', () => setMode(mode === 'register' ? 'login' : 'register'));
-    dialog.querySelector('.vl-acc-close').addEventListener('click', () => dialog.close());
-    account.addEventListener('submit', async () => {
-        const button = account.querySelector('[type=submit]');
-        button.disabled = true;
-        try {
-            const body = new FormData(account);
-            body.append('mode', mode);
-            const res = await call('onAccount', body);
-            window.viralCsrf = res.csrf;
-            dialog.close();
-            const login = document.getElementById('vl-login');
-            if (login) login.replaceWith(node('span', {className: 'vl-vid-who', textContent: res.email}));
-            if (resume) generate.click();
-            else location.reload();
-        } catch (e) {
-            dialog.querySelector('.vl-acc-error').textContent = e.message;
-        }
-        button.disabled = false;
-    });
-    document.getElementById('vl-login')?.addEventListener('click', () => openAccount(false, 'login'));
-    document.getElementById('vl-logout')?.addEventListener('click', async () => {
-        await call('onLogout', new FormData());
-        location.reload();
-    });
     generate.addEventListener('click', async () => {
         if (!form.reportValidity()) return;
         if (!el.voice.value) { status.textContent = 'Elige una voz.'; return; }
@@ -232,11 +184,18 @@
         generate.disabled = true;
         status.textContent = 'Subiendo…';
         try {
-            const {video, needsAccount} = await call('onCreate', payload());
+            const {video, needsAccount, needsCredits} = await call('onCreate', payload());
             if (needsAccount) {
                 generate.disabled = false;
                 status.textContent = '';
-                openAccount(true);
+                window.viralAccount.open(() => generate.click());
+                return;
+            }
+            if (needsCredits) {
+                generate.disabled = false;
+                status.textContent = needsCredits + ' ';
+                // En otra pestaña para no perder lo escrito.
+                status.append(node('a', {href: '/panel', target: '_blank', textContent: 'Recargar en mi panel'}));
                 return;
             }
             const li = document.createElement('li');

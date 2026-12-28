@@ -390,3 +390,20 @@ textarea.vl-in{min-height:120px}
 .vl-files span{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vl-files input{width:100%;min-height:44px;padding:6px;border:2px solid var(--ink,#14072e);font:inherit;font-size:14px}
 .vl-files button{min-height:44px;background:none;border:0;text-decoration:underline;cursor:pointer;font:inherit}
 .vl-logo-preview{display:block;max-height:70px;max-width:100%;margin-top:8px;background:#261916;padding:6px}.vl-logo-preview[hidden]{display:none}
+.vl-panel-big{font-size:clamp(48px,9vw,96px);font-weight:900;line-height:1;margin:8px 0}.vl-panel-big small{font-size:18px;font-weight:700}
+.vl-panel-packs{display:flex;flex-wrap:wrap;gap:12px}.vl-panel-qr img{display:block;width:min(280px,100%);margin-top:16px}.vl-panel-qr[hidden]{display:none}
+.vl-panel-moves{width:100%;border-collapse:collapse}.vl-panel-moves td{border-top:2px solid var(--ink,#14072e);padding:8px 4px}.vl-panel-moves td:last-child{text-align:right;font-weight:800}
+.vl-panel-balance{margin-top:24px}.vl-vid-price{margin-top:16px}
+
+/* Logos IA */
+.vl-vid-form .vl-logo-input{width:100%;min-height:46px;padding:10px;border:2px solid var(--ink);background:#fff;color:var(--ink);font:inherit}
+.vl-logo-use{border:0;padding:0;margin:12px 0 0}.vl-logo-use[hidden]{display:none}.vl-logo-use legend{font-weight:800}.vl-logo-use label{display:flex;gap:8px;align-items:center;min-height:36px}
+.vl-logo-adjusting{background:var(--lime);padding:12px;font-weight:700}.vl-logo-adjusting[hidden]{display:none}.vl-logo-adjusting button{background:none;border:0;text-decoration:underline;cursor:pointer;font:inherit;color:inherit}
+.vl-logo-runs article{border-top:3px solid var(--ink);padding:16px 0;overflow-wrap:anywhere}.vl-logo-runs h3{margin:0}.vl-logo-runs article>p{font-size:14px;margin:4px 0 12px}
+.vl-logo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px}
+.vl-logo-grid figure{margin:0;border:2px solid var(--ink);padding:14px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.vl-logo-art{align-self:stretch;display:flex;flex-direction:column;gap:14px;align-items:center;background:#fff}
+.vl-logo-art img{width:100%;height:80px;object-fit:contain}.vl-logo-art .vl-logo-symbol{height:150px}
+.vl-logo-grid figcaption b,.vl-logo-grid figcaption span{display:block;font-size:14px}
+.vl-logo-list:has(article) .vl-vid-empty{display:none}
+.vl-logo-use+.vl-video-status,#logo-image+.vl-logo-use{margin-top:12px}#vl-logo-form .vl-generate{margin-top:16px}

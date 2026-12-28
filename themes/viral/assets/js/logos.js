@@ -1,0 +1,160 @@
+// Logos IA (/logos-ia): formulario público; la cuenta se pide al generar. El servidor comprueba todo.
+(function () {
+    const form = document.getElementById('vl-logo-form');
+    if (!form) return;
+    const el = form.elements;
+    const status = form.querySelector('.vl-video-status');
+    const list = document.querySelector('.vl-logo-runs');
+    const adjusting = form.querySelector('.vl-logo-adjusting');
+    const generate = form.querySelector('.vl-generate');
+    const LABELS = {queued: 'En cola', working: 'Diseñando (1 a 4 minutos)', failed: 'Falló'};
+
+    const node = (tag, props, ...children) => {
+        const n = Object.assign(document.createElement(tag), props);
+        n.append(...children);
+        return n;
+    };
+
+    async function call(handler, body) {
+        const res = await fetch(location.pathname, {
+            method: 'POST', body, credentials: 'same-origin',
+            headers: {'X-AJAX-HANDLER': 'viralLogos::' + handler, 'X-CSRF-TOKEN': window.viralCsrf, 'X-Requested-With': 'XMLHttpRequest'},
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || (json.__ajax && json.__ajax.ok === false)) {
+            throw new Error((json.__ajax && json.__ajax.message) || json.message || 'No se pudo completar. Recarga la página.');
+        }
+        return json;
+    }
+
+    function adjust(logo, concept) {
+        el.parent_id.value = logo.id;
+        el.concept.value = concept.index;
+        el.name.value = logo.name;
+        el.name.readOnly = true;
+        el.prompt.value = '';
+        adjusting.hidden = false;
+        adjusting.querySelector('span').textContent = 'Ajustando «' + concept.name + '»: escribe qué quieres cambiar.';
+        generate.textContent = 'Ajustar logo';
+        el.prompt.focus();
+        form.scrollIntoView({behavior: 'smooth'});
+    }
+
+    adjusting.querySelector('button').addEventListener('click', () => {
+        el.parent_id.value = el.concept.value = el.prompt.value = el.name.value = '';
+        el.name.readOnly = false;
+        adjusting.hidden = true;
+        generate.textContent = 'Diseñar logo';
+    });
+
+    function paint(box, logo) {
+        box.textContent = '';
+        box.append(node('h3', {textContent: logo.name}),
+            node('p', {textContent: logo.date + ' · ' + (LABELS[logo.status] || 'Listo') + (logo.error ? ': ' + logo.error : '') + ' · ' + logo.prompt}));
+        const grid = node('div', {className: 'vl-logo-grid'});
+        logo.concepts.forEach(c => {
+            const change = node('button', {type: 'button', className: 'btn vl-vid-save', textContent: 'Ajustar'});
+            change.addEventListener('click', () => adjust(logo, c));
+            grid.append(node('figure', {},
+                node('div', {className: 'vl-logo-art'}, node('img', {src: c.symbol, alt: 'Símbolo ' + c.name, className: 'vl-logo-symbol'}), node('img', {src: c.lockup, alt: 'Logo completo ' + c.name})),
+                node('figcaption', {}, node('b', {textContent: c.name}), node('span', {textContent: c.type + ' · ' + c.idea})),
+                node('a', {href: c.kit, download: '', textContent: 'Descargar kit (SVG y PNG)'}), change));
+        });
+        box.append(grid);
+    }
+
+    function watch(box, logo) {
+        if (['ready', 'failed'].includes(logo.status)) return;
+        setTimeout(async () => {
+            try {
+                const body = new FormData();
+                body.append('logo_id', logo.id);
+                const next = (await call('onStatus', body)).logo;
+                if (next.status !== logo.status) paint(box, next);
+                logo = next;
+            } catch (e) { /* se reintenta en la siguiente vuelta */ }
+            watch(box, logo);
+        }, 5000);
+    }
+
+    list.querySelectorAll('article').forEach(box => {
+        const logo = JSON.parse(box.dataset.logo);
+        paint(box, logo);
+        watch(box, logo);
+    });
+
+    el.image.addEventListener('change', () => {
+        form.querySelector('.vl-logo-use').hidden = !el.image.files.length;
+        el.prompt.required = !el.image.files.length;
+    });
+
+    // ── cuenta: se abre encima del formulario para no perder nada ──
+    const dialog = document.getElementById('vl-account');
+    const account = dialog.querySelector('form');
+    let mode = 'register';
+    let resume = false;
+
+    function setMode(next) {
+        mode = next;
+        const register = mode === 'register';
+        dialog.querySelector('h2').textContent = register ? 'Crea tu cuenta para diseñar' : 'Entra a tu cuenta';
+        dialog.querySelector('.vl-acc-name').hidden = !register;
+        dialog.querySelector('[type=submit]').textContent = register ? 'Crear cuenta' : 'Entrar';
+        dialog.querySelector('.vl-acc-switch').textContent = register ? 'Ya tengo cuenta' : 'Crear una cuenta';
+        account.elements.password.autocomplete = register ? 'new-password' : 'current-password';
+        dialog.querySelector('.vl-acc-error').textContent = '';
+    }
+
+    function openAccount(thenGenerate, next) {
+        resume = thenGenerate;
+        setMode(next);
+        dialog.showModal();
+    }
+
+    dialog.querySelector('.vl-acc-switch').addEventListener('click', () => setMode(mode === 'register' ? 'login' : 'register'));
+    dialog.querySelector('.vl-acc-close').addEventListener('click', () => dialog.close());
+    account.addEventListener('submit', async () => {
+        const button = account.querySelector('[type=submit]');
+        button.disabled = true;
+        try {
+            const body = new FormData(account);
+            body.append('mode', mode);
+            const res = await call('onAccount', body);
+            window.viralCsrf = res.csrf;
+            dialog.close();
+            document.getElementById('vl-login')?.replaceWith(node('span', {className: 'vl-vid-who', textContent: res.email}));
+            if (resume) generate.click();
+            else location.reload();
+        } catch (e) {
+            dialog.querySelector('.vl-acc-error').textContent = e.message;
+        }
+        button.disabled = false;
+    });
+    document.getElementById('vl-login')?.addEventListener('click', () => openAccount(false, 'login'));
+    document.getElementById('vl-logout')?.addEventListener('click', async () => {
+        await call('onLogout', new FormData());
+        location.reload();
+    });
+
+    generate.addEventListener('click', async () => {
+        if (!form.reportValidity()) return;
+        generate.disabled = true;
+        status.textContent = 'Enviando…';
+        try {
+            const {logo, needsAccount} = await call('onCreate', new FormData(form));
+            if (needsAccount) {
+                status.textContent = '';
+                openAccount(true, 'register');
+            } else {
+                const box = document.createElement('article');
+                paint(box, logo);
+                list.prepend(box);
+                watch(box, logo);
+                status.textContent = 'Diseño en cola: aparecerá abajo. Puedes cerrar la página.';
+            }
+        } catch (e) {
+            status.textContent = e.message;
+        }
+        generate.disabled = false;
+    });
+})();

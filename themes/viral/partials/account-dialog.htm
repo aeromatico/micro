@@ -1,0 +1,14 @@
+==
+<dialog class="vl-vid-account" id="vl-account" aria-labelledby="vl-account-title">
+    <form onsubmit="return false">
+        <h2 id="vl-account-title">Crea tu cuenta para generar</h2>
+        <p>Lo que escribiste se queda aquí.</p>
+        <label class="vl-acc-name">Nombre<input name="name" autocomplete="name" maxlength="120"></label>
+        <label>Correo<input name="email" type="email" autocomplete="email" required></label>
+        <label>Contraseña (mínimo 8)<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+        <p class="vl-acc-error" role="alert"></p>
+        <button type="submit" class="btn vl-char-btn">Crear cuenta</button>
+        <button type="button" class="vl-acc-switch">Ya tengo cuenta</button>
+        <button type="button" class="vl-acc-close">Cerrar</button>
+    </form>
+</dialog>

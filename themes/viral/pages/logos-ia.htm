@@ -1,0 +1,69 @@
+title = "Logos IA"
+url = "/logos-ia"
+layout = "main"
+meta_description = "Crea tu logo con IA desde una descripción, un boceto o tu logo actual."
+is_hidden = 0
+
+[viralLogos]
+==
+<div class="vl-cast">
+    <div class="vl-wrap">
+        <nav class="vl-nav" aria-label="Principal">
+            <a class="vl-logo" href="/">viral<span>.</span></a>
+            <div class="vl-menu">
+                <a class="vl-menu-link" href="/personajes">Personajes IA</a>
+                <a class="vl-menu-link" href="/videos-ia">Videos IA</a>
+                <a class="vl-menu-link on" href="/logos-ia" aria-current="page">Logos IA</a>
+                {% if account %}<span class="vl-vid-who">{{ account }}{% if canLogout %} · <button type="button" id="vl-logout">Salir</button>{% endif %}</span>
+                {% else %}<button type="button" class="btn vl-btn-light" id="vl-login">Entrar</button>{% endif %}
+            </div>
+        </nav>
+        <header class="vl-chead">
+            <h1><span class="vl-chead-a">Crea tu</span> <span class="vl-chead-b">logo</span></h1>
+            <p><b>Logos IA</b> Describe tu marca, sube un boceto si quieres y elige entre tres propuestas.</p>
+        </header>
+
+        <form class="vl-video-form vl-vid-form" id="vl-logo-form" onsubmit="return false">
+            <input type="hidden" name="parent_id"><input type="hidden" name="concept">
+            <p class="vl-logo-adjusting" hidden><span></span> <button type="button">Empezar uno nuevo</button></p>
+            <label for="logo-name">Nombre exacto de la marca</label>
+            <input class="vl-logo-input" id="logo-name" name="name" maxlength="40" required>
+            <label for="logo-prompt">¿Qué hace y cómo la imaginas?</label>
+            <textarea id="logo-prompt" name="prompt" rows="5" maxlength="1200" required placeholder="Ej.: cafetería de especialidad en La Paz, cálida y moderna. Nada de granos de café."></textarea>
+            <label for="logo-image">Boceto o logo actual (opcional)</label>
+            <input id="logo-image" name="image" type="file" accept="image/jpeg,image/png,image/webp">
+            <fieldset class="vl-logo-use" hidden>
+                <legend>¿Qué hacemos con la imagen?</legend>
+                <label><input type="radio" name="image_use" value="sketch" checked> Es un boceto: pásalo a limpio</label>
+                <label><input type="radio" name="image_use" value="redesign"> Es mi logo: modernízalo</label>
+                <label><input type="radio" name="image_use" value="reference"> Solo es una referencia</label>
+            </fieldset>
+            <p class="vl-video-status" role="status" aria-live="polite"></p>
+            <button type="button" class="btn vl-char-btn vl-generate">Diseñar logo</button>
+            <p class="vl-vid-hint">La IA no puede asegurar que un diseño esté libre como marca: antes de registrarlo, haz una búsqueda profesional.</p>
+        </form>
+
+        <section class="vl-vid-list vl-logo-list" aria-label="Tus logos">
+            <h2>Tus logos</h2>
+            <div class="vl-logo-runs">{% for l in logos %}<article data-logo="{{ l|json_encode }}"></article>{% endfor %}</div>
+            <p class="vl-vid-empty">Todavía no hay logos.</p>
+        </section>
+
+        <footer class="vl-foot"><a href="/terminos">Términos</a> · <a href="/privacidad">Privacidad</a></footer>
+    </div>
+</div>
+<dialog class="vl-vid-account" id="vl-account" aria-labelledby="vl-account-title">
+    <form onsubmit="return false">
+        <h2 id="vl-account-title">Crea tu cuenta para diseñar</h2>
+        <p>Lo que escribiste se queda aquí.</p>
+        <label class="vl-acc-name">Nombre<input name="name" autocomplete="name" maxlength="120"></label>
+        <label>Correo<input name="email" type="email" autocomplete="email" required></label>
+        <label>Contraseña (mínimo 8)<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+        <p class="vl-acc-error" role="alert"></p>
+        <button type="submit" class="btn vl-char-btn">Crear cuenta</button>
+        <button type="button" class="vl-acc-switch">Ya tengo cuenta</button>
+        <button type="button" class="vl-acc-close">Cerrar</button>
+    </form>
+</dialog>
+<script>window.viralCsrf = '{{ csrf }}';</script>
+<script src="{{ 'assets/js/logos.js' | theme }}?v=1"></script>

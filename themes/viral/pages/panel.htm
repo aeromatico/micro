@@ -1,0 +1,65 @@
+title = "Mi panel"
+url = "/panel"
+layout = "main"
+meta_description = "Tu saldo y tus videos."
+is_hidden = 0
+
+[viralPanel]
+[viralAccount]
+==
+<div class="vl-cast">
+    <div class="vl-wrap">
+        <nav class="vl-nav" aria-label="Principal">
+            <a class="vl-logo" href="/">viral<span>.</span></a>
+            <div class="vl-menu">
+                <a class="vl-menu-link" href="/videos-ia">Crear video</a>
+                <a class="vl-menu-link on" href="/panel" aria-current="page">Mi panel</a>
+                {% if logged %}<span class="vl-vid-who">{{ siteUser }} · <button type="button" id="vl-logout">Salir</button></span>
+                {% else %}<button type="button" class="btn vl-btn-light" id="vl-login">Entrar</button>{% endif %}
+            </div>
+        </nav>
+
+        {% if not logged %}
+        <p class="vl-empty">Entra a tu cuenta para ver tu saldo y tus videos.</p>
+        {% else %}
+        <section class="vl-vid-list vl-panel-balance" aria-label="Saldo">
+            <h2>Saldo</h2>
+            {% if price %}
+                <p class="vl-panel-big">{{ balance }} <small>{{ price.label }}</small></p>
+                <p>Te alcanza para <b>{{ left }}</b> video{{ left == 1 ? '' : 's' }}. Cada uno cuesta {{ price.coins }} (Bs {{ price.bs }}).</p>
+                <div class="vl-panel-packs">
+                    {% for p in packs %}<button type="button" class="btn vl-char-btn" data-videos="{{ p.videos }}">{{ p.videos }} video{{ p.videos == 1 ? '' : 's' }} · Bs {{ p.amount }}</button>{% endfor %}
+                </div>
+                <div class="vl-panel-qr" hidden><img alt="QR para pagar la recarga"><p role="status"></p></div>
+                <p class="vl-video-status" role="alert"></p>
+            {% else %}
+                <p>Las recargas todavía no están disponibles.</p>
+            {% endif %}
+        </section>
+
+        <section class="vl-vid-list" aria-label="Tus videos">
+            <h2>Tus videos</h2>
+            <ul>
+                {% for v in videos %}<li data-running="{{ v.status in ['ready', 'failed'] ? 0 : 1 }}"><b>{{ v.title }}</b><span>{{ v.date }} · {{ v.status == 'ready' ? 'Listo' : (v.status == 'failed' ? 'Falló (saldo devuelto): ' ~ v.error : 'En producción') }}</span>
+                    {% if v.url %}<video src="{{ v.url }}" controls playsinline preload="metadata"></video><a href="{{ v.url }}" download>Descargar</a>{% endif %}</li>{% endfor %}
+            </ul>
+            <p class="vl-vid-empty">Todavía no hay videos. <a href="/videos-ia">Crea el primero</a>.</p>
+        </section>
+
+        {% if movements %}
+        <section class="vl-vid-list" aria-label="Movimientos">
+            <h2>Movimientos</h2>
+            <table class="vl-panel-moves">
+                {% for m in movements %}<tr><td>{{ m.date }}</td><td>{{ m.what }}</td><td>{{ m.amount > 0 ? '+' : '' }}{{ m.amount }}</td></tr>{% endfor %}
+            </table>
+        </section>
+        {% endif %}
+        {% endif %}
+
+        <footer class="vl-foot"><a href="/terminos">Términos</a> · <a href="/privacidad">Privacidad</a></footer>
+    </div>
+</div>
+{% partial 'account-dialog' %}
+<script>window.viralCsrf = '{{ csrf }}';</script>
+<script src="{{ 'assets/js/account.js' | theme }}?v=1"></script>
+{% if logged %}<script src="{{ 'assets/js/panel.js' | theme }}?v=1"></script>{% endif %}

@@ -5,6 +5,7 @@ meta_description = "Videos verticales con voz, subtítulos y animación a partir
 is_hidden = 0
 
 [viralVideos]
+[viralAccount]
 ==
 <div class="vl-cast">
     <div class="vl-wrap">
@@ -13,7 +14,9 @@ is_hidden = 0
             <div class="vl-menu">
                 <a class="vl-menu-link" href="/personajes">Personajes IA</a>
                 <a class="vl-menu-link on" href="/videos-ia" aria-current="page">Videos IA</a>
-                {% if account %}<span class="vl-vid-who">{{ account }}{% if canLogout %} · <button type="button" id="vl-logout">Salir</button>{% endif %}</span>
+                <a class="vl-menu-link" href="/logos-ia">Logos IA</a>
+                <a class="vl-menu-link" href="/panel">Mi panel</a>
+                {% if account %}<span class="vl-vid-who">{{ account }}{% if siteUser and not isAdmin %} · <button type="button" id="vl-logout">Salir</button>{% endif %}</span>
                 {% else %}<button type="button" class="btn vl-btn-light" id="vl-login">Entrar</button>{% endif %}
             </div>
         </nav>
@@ -58,6 +61,7 @@ is_hidden = 0
             <ul class="vl-files" aria-live="polite"></ul>
             <p class="vl-vid-hint">Fotos, productos, capturas, diseños o clips. Hasta 16 archivos y 45 MB en total. Describe cada uno para que aparezca en el momento correcto. De cada video se usan hasta 20 s, sin su sonido. Sube solo material que puedas publicar.</p>
 
+            {% if price and not isAdmin %}<p class="vl-vid-price">Cada video cuesta <b>{{ price.coins }} {{ price.label }}</b> (Bs {{ price.bs }}).{% if left is not same as(null) %} Te alcanza para {{ left }}.{% endif %}</p>{% endif %}
             <p class="vl-video-status" role="status" aria-live="polite"></p>
             <button type="button" class="btn vl-char-btn vl-generate">Generar video</button>
         </form>
@@ -70,18 +74,7 @@ is_hidden = 0
         <footer class="vl-foot"><a href="/terminos">Términos</a> · <a href="/privacidad">Privacidad</a></footer>
     </div>
 </div>
-<dialog class="vl-vid-account" id="vl-account" aria-labelledby="vl-account-title">
-    <form onsubmit="return false">
-        <h2 id="vl-account-title">Crea tu cuenta para generar</h2>
-        <p>Lo que escribiste se queda aquí.</p>
-        <label class="vl-acc-name">Nombre<input name="name" autocomplete="name" maxlength="120"></label>
-        <label>Correo<input name="email" type="email" autocomplete="email" required></label>
-        <label>Contraseña (mínimo 8)<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
-        <p class="vl-acc-error" role="alert"></p>
-        <button type="submit" class="btn vl-char-btn">Crear cuenta</button>
-        <button type="button" class="vl-acc-switch">Ya tengo cuenta</button>
-        <button type="button" class="vl-acc-close">Cerrar</button>
-    </form>
-</dialog>
+{% partial 'account-dialog' %}
 <script>window.viralCsrf = '{{ csrf }}'; window.viralAdmin = {{ isAdmin ? 'true' : 'false' }};</script>
-<script src="{{ 'assets/js/videos.js' | theme }}?v=3"></script>
+<script src="{{ 'assets/js/account.js' | theme }}?v=1"></script>
+<script src="{{ 'assets/js/videos.js' | theme }}?v=4"></script>
