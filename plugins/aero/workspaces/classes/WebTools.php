@@ -79,7 +79,7 @@ class WebTools
                 [], 'pages'
             ),
             'web_page_save' => $tool(
-                'Crea o edita una página. Nueva ⇒ queda como BORRADOR sin publicar. Con `id` EDITA esa página (reemplaza sus bloques por los que envíes: manda la lista COMPLETA); si está publicada exige confirm:true. Valida los bloques con el catálogo y los renderiza antes de guardar; si hay errores no guarda nada.',
+                'Crea o edita una página. Sin confirm:true solo muestra cómo quedaría y NO guarda. Nueva ⇒ queda como BORRADOR sin publicar. Con `id` EDITA esa página (reemplaza sus bloques por los que envíes: manda la lista COMPLETA). Valida los bloques con el catálogo y los renderiza antes de guardar; si hay errores no guarda nada.',
                 [
                     'id'               => ['type' => 'integer', 'description' => 'Omitir para crear.'],
                     'title'            => ['type' => 'string'],
@@ -113,8 +113,8 @@ class WebTools
                 [], [], 'collections'
             ),
             'web_collection_save' => $tool(
-                'Crea o edita una colección. `id` para editar.',
-                ['id' => ['type' => 'integer'], 'name' => ['type' => 'string'], 'slug' => ['type' => 'string'], 'description' => ['type' => 'string'], 'parent_id' => ['type' => 'integer'], 'is_active' => ['type' => 'boolean']] + $plan,
+                'Crea o edita una colección. `id` para editar. Sin confirm:true solo muestra cómo quedaría y NO guarda.',
+                ['id' => ['type' => 'integer'], 'name' => ['type' => 'string'], 'slug' => ['type' => 'string'], 'description' => ['type' => 'string'], 'parent_id' => ['type' => 'integer'], 'is_active' => ['type' => 'boolean']] + $plan + $confirm,
                 ['agreed_plan'], 'collectionSave'
             ),
             'web_products' => $tool(
@@ -123,13 +123,13 @@ class WebTools
                 [], 'products'
             ),
             'web_product_save' => $tool(
-                'Crea o edita UN producto. Nuevo ⇒ queda en BORRADOR. Con `id` edita solo los campos que envíes; si el producto está activo exige confirm:true. No toca variantes ni imágenes (las sube la persona) ni ajusta stock de un producto existente.',
+                'Crea o edita UN producto. Sin confirm:true solo muestra cómo quedaría y NO guarda. Nuevo ⇒ queda en BORRADOR. Con `id` edita solo los campos que envíes. No toca variantes ni imágenes (las sube la persona) ni ajusta stock de un producto existente.',
                 ['id' => ['type' => 'integer', 'description' => 'Omitir para crear.'], 'stock_quantity' => ['type' => 'integer', 'description' => 'Solo al crear.']] + $productProps + $plan + $confirm,
                 ['agreed_plan'], 'productSave'
             ),
             'web_products_create' => $tool(
-                'Crea VARIOS productos nuevos de una vez (hasta ' . static::MAX_BATCH . '), todos en BORRADOR. Ideal para cargar un catálogo acordado.',
-                ['items' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => $productProps + ['stock_quantity' => ['type' => 'integer']], 'required' => ['name', 'base_price']]]] + $plan,
+                'Crea VARIOS productos nuevos de una vez (hasta ' . static::MAX_BATCH . '), todos en BORRADOR. Sin confirm:true solo los muestra y NO guarda. Ideal para cargar un catálogo acordado.',
+                ['items' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => $productProps + ['stock_quantity' => ['type' => 'integer']], 'required' => ['name', 'base_price']]]] + $plan + $confirm,
                 ['items', 'agreed_plan'], 'productsCreate'
             ),
             'web_product_status' => $tool(
@@ -421,6 +421,10 @@ class WebTools
             return ['saved' => false, 'confirmed' => false, 'warning' => 'La página «' . $page->title . '» está PUBLICADA: el cambio se vería en el sitio real al instante.', 'changes' => array_keys($data), 'next' => 'Pídele confirmación a la persona y repite con confirm:true. Se puede deshacer con web_undo.'];
         }
 
+        if ($preview = static::preview($args, array_diff_key($data, ['puck_data' => 1, 'content' => 1]) + ['blocks' => array_column((array) ($args['blocks'] ?? []), 'type')])) {
+            return $preview;
+        }
+
         try {
             if ($page) {
                 $before = static::snapshot($page, static::PAGE_FIELDS);
@@ -539,6 +543,10 @@ class WebTools
             $data['parent_id'] = $parent->id;
         }
 
+        if ($preview = static::preview($args, $data)) {
+            return $preview;
+        }
+
         try {
             if ($collection) {
                 $before = static::snapshot($collection, static::COLLECTION_FIELDS);
@@ -582,6 +590,10 @@ class WebTools
 
         if ($errors) {
             return ['saved' => false, 'errors' => $errors];
+        }
+
+        if ($preview = static::preview($args, $data)) {
+            return $preview;
         }
 
         try {
@@ -630,6 +642,10 @@ class WebTools
 
         if ($errors) {
             return ['saved' => false, 'errors' => $errors];
+        }
+
+        if ($preview = static::preview($args, $prepared)) {
+            return $preview;
         }
 
         $created = [];
@@ -750,6 +766,15 @@ class WebTools
     }
 
     /** Plan acordado obligatorio para guardar. */
+    /** Sin confirm:true nada se guarda, tampoco un borrador: devuelve cómo quedaría. */
+    protected static function preview(array $args, array $will): ?array
+    {
+        return empty($args['confirm']) ? [
+            'saved' => false, 'confirmed' => false, 'preview' => $will,
+            'next'  => 'No se guardó nada. Si la persona solo pidió verlo o aún no lo aprobó, muéstraselo y espera su «sí». Si ya aprobó esto mismo, repite con confirm:true.',
+        ] : null;
+    }
+
     protected static function needPlan(array $args): ?array
     {
         return mb_strlen(trim((string) ($args['agreed_plan'] ?? ''))) < 20

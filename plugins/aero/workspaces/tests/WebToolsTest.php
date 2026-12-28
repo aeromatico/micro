@@ -115,7 +115,7 @@ class WebToolsTest extends PluginTestCase
 
     protected function savePage(array $extra = [], int $tenant = 1): array
     {
-        return WebTools::pageSave($extra + ['agreed_plan' => static::PLAN, 'title' => 'Nosotros', 'blocks' => $this->blocks()], $tenant);
+        return WebTools::pageSave($extra + ['agreed_plan' => static::PLAN, 'confirm' => true, 'title' => 'Nosotros', 'blocks' => $this->blocks()], $tenant);
     }
 
     public function testToolsAreOnlyAvailableToAgentsThatDeclareThem(): void
@@ -246,7 +246,7 @@ class WebToolsTest extends PluginTestCase
 
         $this->assertFalse($out['saved'], 'una descripción con script se rechaza');
 
-        $ok = WebTools::productSave(['agreed_plan' => static::PLAN, 'name' => 'Poncho', 'base_price' => 120, 'status' => 'active', 'description' => '<p>Lana de alpaca</p>'], 1);
+        $ok = WebTools::productSave(['agreed_plan' => static::PLAN, 'name' => 'Poncho', 'base_price' => 120, 'status' => 'active', 'description' => '<p>Lana de alpaca</p>', 'confirm' => true], 1);
 
         $this->assertTrue($ok['saved']);
         $this->assertSame('draft', $ok['product']['status']);
@@ -255,11 +255,11 @@ class WebToolsTest extends PluginTestCase
 
     public function testActivatingAProductNeedsDataAndConfirmation(): void
     {
-        $id = WebTools::productSave(['agreed_plan' => static::PLAN, 'name' => 'Poncho', 'base_price' => 120], 1)['product']['id'];
+        $id = WebTools::productSave(['agreed_plan' => static::PLAN, 'name' => 'Poncho', 'base_price' => 120, 'confirm' => true], 1)['product']['id'];
 
         $this->assertArrayHasKey('error', WebTools::productStatus(['id' => $id, 'status' => 'active', 'confirm' => true], 1), 'sin descripción no se activa');
 
-        WebTools::productSave(['id' => $id, 'agreed_plan' => static::PLAN, 'description' => 'Poncho de lana'], 1);
+        WebTools::productSave(['id' => $id, 'agreed_plan' => static::PLAN, 'description' => 'Poncho de lana', 'confirm' => true], 1);
 
         $this->assertFalse(WebTools::productStatus(['id' => $id, 'status' => 'active'], 1)['confirmed']);
         $this->assertSame('draft', DB::table('aero_shop_products')->where('id', $id)->value('status'));
@@ -280,8 +280,8 @@ class WebToolsTest extends PluginTestCase
 
     public function testBatchIsAllOrNothingAndRejectsForeignCollections(): void
     {
-        $theirs = WebTools::collectionSave(['agreed_plan' => static::PLAN, 'name' => 'Ajena'], 2)['id'];
-        $mine = WebTools::collectionSave(['agreed_plan' => static::PLAN, 'name' => 'Ponchos'], 1)['id'];
+        $theirs = WebTools::collectionSave(['agreed_plan' => static::PLAN, 'name' => 'Ajena', 'confirm' => true], 2)['id'];
+        $mine = WebTools::collectionSave(['agreed_plan' => static::PLAN, 'name' => 'Ponchos', 'confirm' => true], 1)['id'];
 
         $bad = WebTools::productsCreate(['agreed_plan' => static::PLAN, 'items' => [
             ['name' => 'Bueno', 'base_price' => 10, 'collection_id' => $mine],
@@ -294,7 +294,7 @@ class WebToolsTest extends PluginTestCase
         $good = WebTools::productsCreate(['agreed_plan' => static::PLAN, 'items' => [
             ['name' => 'Poncho', 'base_price' => 10, 'collection_id' => $mine],
             ['name' => 'Chullo', 'base_price' => 8],
-        ]], 1);
+        ], 'confirm' => true], 1);
 
         $this->assertSame(2, $good['created']);
         $this->assertSame(['draft', 'draft'], array_column($good['products'], 'status'));
@@ -308,5 +308,25 @@ class WebToolsTest extends PluginTestCase
         $items = array_fill(0, WebTools::MAX_BATCH + 1, ['name' => 'X', 'base_price' => 1]);
 
         $this->assertFalse(WebTools::productsCreate(['agreed_plan' => static::PLAN, 'items' => $items], 1)['saved']);
+    }
+
+    /** «Muéstrame cómo quedaría» no guarda nada, tampoco un borrador. */
+    public function testWithoutConfirmNothingIsSavedNotEvenADraft(): void
+    {
+        $plan = ['agreed_plan' => static::PLAN];
+
+        foreach ([
+            WebTools::productSave($plan + ['name' => 'Torta', 'base_price' => 120], 1),
+            WebTools::productsCreate($plan + ['items' => [['name' => 'Torta', 'base_price' => 120]]], 1),
+            WebTools::collectionSave($plan + ['name' => 'Tortas'], 1),
+            WebTools::pageSave($plan + ['title' => 'Nosotros', 'blocks' => $this->blocks()], 1),
+        ] as $out) {
+            $this->assertFalse($out['saved']);
+            $this->assertNotEmpty($out['preview']);
+        }
+
+        foreach (['aero_shop_products', 'aero_shop_collections', 'aero_sites_pages', 'aero_workspaces_revisions'] as $table) {
+            $this->assertSame(0, DB::table($table)->count(), $table);
+        }
     }
 }

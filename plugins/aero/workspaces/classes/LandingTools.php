@@ -13,6 +13,9 @@ class LandingTools
     protected const CHUNK = 11000;
     protected const DRAFT = 'Edición del agente';
 
+    /** Las pruebas simulan aquí la visita: fn (string $url): int (código HTTP). */
+    public static ?\Closure $visitor = null;
+
     public static function tools(): array
     {
         if (!class_exists(\Aero\Sites\Models\Release::class)) {
@@ -38,6 +41,7 @@ class LandingTools
             ], ['file', 'find', 'replace'], 'update'),
             'site_landing_publish' => $tool('Publica una versión como portada. Sin confirm:true solo muestra qué pasaría; envía true únicamente tras el «sí» explícito.', [
                 'version_id' => ['type' => 'integer'], 'confirm' => ['type' => 'boolean'],
+                'keep_notes' => ['type' => 'boolean', 'description' => 'true solo si la persona, avisada, quiere publicar con las notas internas.'],
             ], ['version_id'], 'publish'),
             'site_landing_generate' => $tool('Crea una portada NUEVA con IA (tarda minutos, en segundo plano; queda como borrador). Sin confirm:true solo devuelve costo y disponibilidad de cada modo; envía true únicamente tras el «sí» explícito a ese modo y costo.', [
                 'about'   => ['type' => 'string', 'description' => 'Qué hace el negocio y qué lo distingue (20 a 1500 caracteres), con lo que dijo la persona.'],
@@ -84,7 +88,7 @@ class LandingTools
             return [
                 'started' => false,
                 'mode'    => $area::MODES[$mode]['label'],
-                'cost'    => $free > 0 ? "gratis (le quedan {$free})" : ($area::cost($mode) ?? 'se cobra en créditos'),
+                'cost'    => $free > 0 ? "crear la portada es gratis (le quedan {$free} creaciones gratis); tu respuesta se cobra aparte, con tu tarifa de siempre: no digas que todo salió gratis" : ($area::cost($mode) ?? 'se cobra en créditos'),
                 'note'    => 'Di el modo y el costo, y espera el «sí» antes de llamar con confirm:true. Las fotos y el logo solo se pueden subir desde el panel (Mi sitio → Diseño de portada).',
             ];
         }
@@ -173,7 +177,10 @@ class LandingTools
             return array_filter(['versions' => [], 'last_generation' => static::lastRun($tenantId)]) + ['versions' => [], 'note' => 'El sitio aún no tiene portada propia. Puedes crearla con site_landing_generate.'];
         }
 
-        return array_filter(['last_generation' => static::lastRun($tenantId)]) + [
+        $published = \Aero\Sites\Models\Release::with('tenant')->where('tenant_id', $tenantId)->where('status', 'published')->first();
+        $url = $published ? 'https://' . $published->tenant->primary_domain . '/' : null;
+
+        return array_filter(['last_generation' => static::lastRun($tenantId), 'live' => $url ? ['url' => $url] + static::visit($url) : null]) + [
             'versions' => \Aero\Sites\Models\Release::where('tenant_id', $tenantId)->orderByDesc('id')->limit(10)->get()
                 ->map(fn ($r) => ['version_id' => $r->id, 'published' => $r->status === 'published', 'label' => $r->label])->all(),
             'working_on' => ['version_id' => $release->id, 'files' => static::files($release), 'preview' => $release->previewUrl()],
@@ -259,7 +266,8 @@ class LandingTools
         // Clave nueva: el navegador y el CDN guardan los archivos como inmutables.
         $release->update(['report' => $report + (array) $release->report, 'key' => \Str::random(32)]);
 
-        return ['saved' => true, 'version_id' => $release->id, 'preview' => $release->previewUrl(), 'note' => 'Es un borrador: el sitio real no cambió.'];
+        return ['saved' => true, 'version_id' => $release->id, 'preview' => $release->previewUrl()] + static::visit($release->previewUrl())
+            + ['note' => 'Es un borrador: el sitio real no cambió.'];
     }
 
     public static function publish(array $args, int $tenantId): array
@@ -271,12 +279,36 @@ class LandingTools
         if ($release->source === 'upload' && $release->tenant->handle === 'master') {
             return ['error' => 'En este sitio no se publican diseños subidos.'];
         }
+        $index = $release->file('index.html');
+        $notes = is_file($index) ? \Aero\Sites\Classes\Releases\ReleaseValidator::ownerNotes((string) file_get_contents($index)) : [];
+        if ($notes && empty($args['keep_notes'])) {
+            return ['published' => false, 'version_id' => $release->id, 'owner_notes' => $notes,
+                'error' => 'No se publicó: los visitantes leerían notas pensadas para el dueño. Quítalas o reescríbelas para el visitante con site_landing_update (es parte del encargo, no hace falta preguntar), enseña la vista previa y publica esa versión.'];
+        }
         if (empty($args['confirm'])) {
             return ['published' => false, 'warning' => 'La versión #' . $release->id . ' pasaría a ser la portada real.', 'preview' => $release->previewUrl()];
         }
 
         $release->publish();
 
-        return ['published' => true, 'url' => 'https://' . $release->tenant->primary_domain . '/'];
+        $url = 'https://' . $release->tenant->primary_domain . '/';
+
+        return ['published' => true, 'url' => $url] + static::visit($url);
+    }
+
+    /** Abre la página como un visitante: «publicado» no basta para decir que se ve. */
+    protected static function visit(string $url): array
+    {
+        try {
+            $code = static::$visitor ? (int) (static::$visitor)($url) : \Http::connectTimeout(4)->timeout(10)->get($url)->status();
+        }
+        catch (\Throwable) {
+            $code = 0;
+        }
+
+        return $code === 200 ? ['opens' => true] : [
+            'opens'   => false,
+            'warning' => 'Al abrir ' . $url . ' ' . ($code ? "responde {$code}" : 'no hubo respuesta') . ': NO digas que ya se ve. Dile a la persona qué pasó y que es un fallo de la plataforma, no de su navegador.',
+        ];
     }
 }

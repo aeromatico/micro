@@ -151,3 +151,13 @@
 1.33.1:
     - "Ahora Mia empieza a contestar casi al instante y ves la respuesta mientras la escribe."
     - teach_mia_preread.php
+
+1.33.2:
+    - "Ahora Mia te dice el costo exacto de cada encargo y ofrece guardar tus datos de contacto por ti."
+
+1.33.3:
+    - "Ahora Iván te muestra cómo quedará cada producto, página o colección antes de guardarlo."
+    - set_haiku_models.php
+
+1.33.4:
+    - "Ahora Iván abre tu portada después de publicarla y te avisa si algo impide verla."
