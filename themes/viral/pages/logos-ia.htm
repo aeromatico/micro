@@ -38,6 +38,11 @@ is_hidden = 0
                 <label><input type="radio" name="image_use" value="redesign"> Es mi logo: modernízalo</label>
                 <label><input type="radio" name="image_use" value="reference"> Solo es una referencia</label>
             </fieldset>
+            <fieldset class="vl-mode">
+                <legend>Modo</legend>
+                <label><input type="radio" name="mode" value="normal" checked><span><b>Normal</b><small>Para la mayoría de los casos</small></span></label>
+                <label><input type="radio" name="mode" value="turbo"><span><b>Turbo ⚡</b><small>Más calidad de diseño</small></span></label>
+            </fieldset>
             <p class="vl-video-status" role="status" aria-live="polite"></p>
             <button type="button" class="btn vl-char-btn vl-generate">Diseñar logo</button>
             <p class="vl-vid-hint">La IA no puede asegurar que un diseño esté libre como marca: antes de registrarlo, haz una búsqueda profesional.</p>
@@ -66,4 +71,4 @@ is_hidden = 0
     </form>
 </dialog>
 <script>window.viralCsrf = '{{ csrf }}';</script>
-<script src="{{ 'assets/js/logos.js' | theme }}?v=1"></script>
+<script src="{{ 'assets/js/logos.js' | theme }}?v=2"></script>

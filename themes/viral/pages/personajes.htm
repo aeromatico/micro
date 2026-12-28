@@ -95,6 +95,7 @@ is_hidden = 0
             <article class="vl-char">
                 <div class="vl-char-shot">
                     {% if c.photo %}<img src="{{ c.photo }}" alt="Retrato de {{ c.name }}" width="640" height="800" loading="lazy">{% endif %}
+                    {% for look in c.looks %}{% if look.image %}<span hidden data-outfit-image="{{ look.image|e('html_attr') }}"></span>{% endif %}{% endfor %}
                     <button type="button" class="vl-char-play" aria-label="{% if c.video %}Ver perfil y demo de {{ c.name }}{% else %}Ver perfil de {{ c.name }}{% endif %}" data-profile="personaje-{{ c.id }}" {% if c.video %}data-play-demo{% endif %}><span aria-hidden="true">▶</span></button>
                     <span class="vl-char-num" aria-hidden="true">{{ '%02d'|format(loop.index) }}</span>
                 </div>
@@ -118,6 +119,21 @@ is_hidden = 0
     </div>
 </div>
 <script>
+document.querySelectorAll('.vl-char-shot').forEach(function (shot) {
+    var image = shot.querySelector('img');
+    var outfits = shot.querySelectorAll('[data-outfit-image]');
+    if (outfits.length) {
+        if (!image) {
+            image = document.createElement('img');
+            image.alt = 'Retrato de ' + shot.closest('.vl-char').querySelector('h2').textContent;
+            image.width = 640;
+            image.height = 800;
+            image.loading = 'lazy';
+            shot.prepend(image);
+        }
+        image.src = outfits[Math.floor(Math.random() * outfits.length)].dataset.outfitImage;
+    }
+});
 document.querySelectorAll('.vl-video-form select[name="background"]').forEach(function (select) {
     select.addEventListener('change', function () {
         select.parentElement.querySelector('.vl-background-color').hidden = select.value !== 'color';

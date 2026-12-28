@@ -50,7 +50,7 @@
     function paint(box, logo) {
         box.textContent = '';
         box.append(node('h3', {textContent: logo.name}),
-            node('p', {textContent: logo.date + ' · ' + (LABELS[logo.status] || 'Listo') + (logo.error ? ': ' + logo.error : '') + ' · ' + logo.prompt}));
+            node('p', {textContent: logo.date + ' · ' + (LABELS[logo.status] || 'Listo') + (logo.error ? ': ' + logo.error : '') + (logo.mode === 'turbo' ? ' · Turbo' : '') + ' · ' + logo.prompt}));
         const grid = node('div', {className: 'vl-logo-grid'});
         logo.concepts.forEach(c => {
             const change = node('button', {type: 'button', className: 'btn vl-vid-save', textContent: 'Ajustar'});

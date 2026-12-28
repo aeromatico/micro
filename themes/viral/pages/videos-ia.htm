@@ -62,6 +62,11 @@ is_hidden = 0
             <p class="vl-vid-hint">Fotos, productos, capturas, diseños o clips. Hasta 16 archivos y 45 MB en total. Describe cada uno para que aparezca en el momento correcto. De cada video se usan hasta 20 s, sin su sonido. Sube solo material que puedas publicar.</p>
 
             {% if price and not isAdmin %}<p class="vl-vid-price">Cada video cuesta <b>{{ price.coins }} {{ price.label }}</b> (Bs {{ price.bs }}).{% if left is not same as(null) %} Te alcanza para {{ left }}.{% endif %}</p>{% endif %}
+            <fieldset class="vl-mode">
+                <legend>Modo</legend>
+                <label><input type="radio" name="mode" value="normal" checked><span><b>Normal</b><small>Para la mayoría de los casos</small></span></label>
+                <label><input type="radio" name="mode" value="turbo"><span><b>Turbo ⚡</b><small>Más calidad de diseño</small></span></label>
+            </fieldset>
             <p class="vl-video-status" role="status" aria-live="polite"></p>
             <button type="button" class="btn vl-char-btn vl-generate">Generar video</button>
         </form>
