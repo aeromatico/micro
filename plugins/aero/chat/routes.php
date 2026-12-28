@@ -23,6 +23,9 @@ Route::prefix('api/v1/chat')->middleware(['api', ForceJson::class])->group(funct
 
         Route::get('mia', [MiaController::class, 'show']);
         Route::post('mia', [MiaController::class, 'send'])->middleware('throttle:20,1');
+        Route::get('mia/market', [MiaController::class, 'market']);
+        Route::post('mia/hire', [MiaController::class, 'hire'])->middleware('throttle:10,1');
+        Route::post('mia/dismiss', [MiaController::class, 'dismiss'])->middleware('throttle:10,1');
 
         Route::get('accounts', [InboxController::class, 'accounts']);
         Route::get('agents', [InboxController::class, 'agents']);
