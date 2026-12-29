@@ -1,0 +1,5 @@
+Skills usadas por Ads IA (copiadas el 2026-12-29, ambas MIT; ver LICENSE-*).
+- references/prompt-library.md: https://github.com/novoads/agent-skills  5451090
+- references/static-ad-templates.md: https://github.com/coreyhaines31/marketingskills  52e78c7
+Los archivos están sin cambios. classes/ads/Formats.php elige qué plantillas se usan:
+se dejan fuera las que fabrican reseñas, chats, comentarios, prensa o cifras.

@@ -56,3 +56,6 @@
 1.17.0:
     - "La identidad ya no se pide al registrarse: se verifica al cargar tu QR de cobro en Mi panel."
     - add_payout_qr.php
+1.18.0:
+    - "Nuevo: Ads IA. Crea anuncios desde una descripción, la foto de tu producto y tu logo."
+    - create_ads_table.php
