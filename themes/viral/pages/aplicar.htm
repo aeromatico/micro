@@ -6,7 +6,7 @@ is_hidden = 0
 
 [viralApply]
 ==
-{% put head_scripts %}<script defer src="{{ 'assets/js/apply.js'|theme }}?v=15"></script><script defer src="{{ 'assets/js/alpine.min.js'|theme }}?v=3.14.1"></script>{% endput %}
+{% put head_scripts %}<script defer src="{{ 'assets/js/apply.js'|theme }}?v=16"></script><script defer src="{{ 'assets/js/alpine.min.js'|theme }}?v=3.14.1"></script>{% endput %}
 <script type="application/json" id="viral-boot">{{ viralBoot|json_encode|raw }}</script>
 
 <div class="vl-ap" x-data="viralApply()" x-cloak>
@@ -27,9 +27,72 @@ is_hidden = 0
 
     <main class="vl-flow" id="flujo">
 
-        <!-- PASO 1 -->
+        <!-- PASO 1: el video primero -->
         <section x-show="step === 1" aria-labelledby="h1">
-            <h1 id="h1" class="vl-h">¿Qué haces?</h1>
+            <h1 id="h1" class="vl-h">Sube tu video.</h1>
+
+            <fieldset class="vl-fs">
+                <legend>Muéstranos tu trabajo</legend>
+                <div class="vl-methods" role="tablist" aria-label="Cómo quieres mostrarlo" x-show="boot.storage">
+                    <button type="button" role="tab" class="vl-method" :class="{on: method === 'upload'}" :aria-selected="method === 'upload'" @click="method = 'upload'">Sube un archivo</button>
+                    <button type="button" role="tab" class="vl-method" :class="{on: method === 'record'}" :aria-selected="method === 'record'" @click="method = 'record'">Graba ahora</button>
+                    <button type="button" role="tab" class="vl-method" :class="{on: method === 'link'}" :aria-selected="method === 'link'" @click="method = 'link'">Pega un link</button>
+                </div>
+
+                <div x-show="method === 'link'">
+                    <p class="text-muted" x-text="linkHelp"></p>
+                    <template x-for="(l, i) in links" :key="i">
+                        <div class="vl-linkrow">
+                            <label class="vl-sr" :for="'link'+i">Link <span x-text="i+1"></span></label>
+                            <input class="input vl-in" :id="'link'+i" type="url" inputmode="url" autocomplete="off" :placeholder="linkPh" x-model="links[i]">
+                            <span class="tag" :class="platformTag(links[i]).cls" x-show="links[i].trim()" x-text="platformTag(links[i]).label"></span>
+                            <button type="button" class="btn btn-secondary" x-show="links.length > 1" @click="links.splice(i,1)" :aria-label="'Quitar link ' + (i+1)">Quitar</button>
+                        </div>
+                    </template>
+                    <button type="button" class="btn btn-ghost" x-show="links.length < 5" @click="links.push('')">+ Otro link</button>
+                    <p class="text-muted vl-note">Acepta TikTok, Instagram, YouTube y Facebook. Nuestro equipo revisa cada link.</p>
+                </div>
+
+                <div x-show="boot.storage && method === 'upload'">
+                    <p class="text-muted">Sube un video tuyo: MP4, MOV o WebM, hasta 100 MB (o una foto JPG, PNG o WebP). Máximo 3 archivos.</p>
+                    <label class="btn btn-secondary vl-pick" for="vl-file">Elegir archivo</label>
+                    <input id="vl-file" class="vl-sr" type="file" multiple accept="video/mp4,video/quicktime,video/webm,video/x-m4v,image/jpeg,image/png,image/webp" @change="pickFiles($event)">
+                </div>
+
+                <div x-show="boot.storage && method === 'record'">
+                    <p class="text-muted">Grábate ahora mismo: preséntate y muestra qué haces. Hasta 60 segundos.</p>
+                    <video class="vl-live" x-ref="live" muted playsinline x-show="recording"></video>
+                    <p class="vl-rec" x-show="recording" role="status"><span aria-hidden="true">●</span> Grabando <span x-text="secs"></span> s</p>
+                    <div class="vl-actions">
+                        <button type="button" class="btn btn-primary" x-show="!recording" @click="startRecord()">Empezar a grabar</button>
+                        <button type="button" class="btn btn-primary" x-show="recording" @click="stopRecord()">Terminar</button>
+                    </div>
+                    <label class="btn btn-secondary vl-pick" x-show="recFallback" for="vl-cam">Abrir cámara del teléfono</label>
+                    <input id="vl-cam" class="vl-sr" type="file" accept="video/*" capture="user" @change="pickFiles($event, 'recording')">
+                    <p class="vl-err" role="alert" x-show="recError" x-text="recError"></p>
+                </div>
+
+                <ul class="vl-uploads" x-show="uploads.length" aria-live="polite">
+                    <template x-for="u in uploads" :key="u.key">
+                        <li class="vl-upload">
+                            <span class="vl-up-name" x-text="u.name"></span>
+                            <span class="vl-up-state" x-text="u.status === 'done' ? 'Listo ✓' : (u.status === 'error' ? u.err : u.pct + '%')"></span>
+                            <progress max="100" :value="u.pct" x-show="u.status === 'uploading'"></progress>
+                            <button type="button" class="btn btn-ghost" x-show="u.status === 'error'" @click="startUpload(u)">Reintentar</button>
+                            <button type="button" class="btn btn-secondary" @click="removeUpload(u)" :aria-label="'Quitar ' + u.name">Quitar</button>
+                        </li>
+                    </template>
+                </ul>
+                <p class="vl-err" role="alert" x-show="tried2 && !hasSample()">Pega un link, sube un archivo o graba un video.</p>
+                <p class="vl-note" role="status" x-show="uploading()">Tu video se está subiendo. Puedes seguir mientras tanto.</p>
+            </fieldset>
+
+            <div class="vl-actions"><button type="button" class="btn btn-primary vl-big" @click="next1()">Siguiente</button></div>
+        </section>
+
+        <!-- PASO 2 -->
+        <section x-show="step === 2" aria-labelledby="h2">
+            <h1 id="h2" class="vl-h">¿Qué haces?</h1>
             <div class="vl-choices" role="group" aria-label="Camino">
                 <template x-for="t in catalog.tracks" :key="t.k">
                     <button type="button" class="vl-choice" :class="{on: track === t.k}" :aria-pressed="track === t.k" @click="pickTrack(t.k)">
@@ -125,69 +188,7 @@ is_hidden = 0
                 </div>
             </div>
             <p class="vl-err" role="alert" x-show="tried1 && (!track || !level)">Elige tu camino y tu nivel para seguir.</p>
-            <div class="vl-actions"><button type="button" class="btn btn-primary vl-big" @click="next1()">Siguiente</button></div>
-        </section>
-
-        <!-- PASO 2 -->
-        <section x-show="step === 2" aria-labelledby="h2">
-            <h1 id="h2" class="vl-h">Enséñanos lo tuyo.</h1>
-
-            <fieldset class="vl-fs">
-                <legend>Muéstranos tu trabajo</legend>
-                <div class="vl-methods" role="tablist" aria-label="Cómo quieres mostrarlo" x-show="boot.storage">
-                    <button type="button" role="tab" class="vl-method" :class="{on: method === 'link'}" :aria-selected="method === 'link'" @click="method = 'link'">Pega un link</button>
-                    <button type="button" role="tab" class="vl-method" :class="{on: method === 'upload'}" :aria-selected="method === 'upload'" @click="method = 'upload'">Sube un archivo</button>
-                    <button type="button" role="tab" class="vl-method" :class="{on: method === 'record'}" :aria-selected="method === 'record'" @click="method = 'record'">Graba ahora</button>
-                </div>
-
-                <div x-show="method === 'link'">
-                    <p class="text-muted" x-text="linkHelp"></p>
-                    <template x-for="(l, i) in links" :key="i">
-                        <div class="vl-linkrow">
-                            <label class="vl-sr" :for="'link'+i">Link <span x-text="i+1"></span></label>
-                            <input class="input vl-in" :id="'link'+i" type="url" inputmode="url" autocomplete="off" :placeholder="linkPh" x-model="links[i]">
-                            <span class="tag" :class="platformTag(links[i]).cls" x-show="links[i].trim()" x-text="platformTag(links[i]).label"></span>
-                            <button type="button" class="btn btn-secondary" x-show="links.length > 1" @click="links.splice(i,1)" :aria-label="'Quitar link ' + (i+1)">Quitar</button>
-                        </div>
-                    </template>
-                    <button type="button" class="btn btn-ghost" x-show="links.length < 5" @click="links.push('')">+ Otro link</button>
-                    <p class="text-muted vl-note">Acepta TikTok, Instagram, YouTube y Facebook. Nuestro equipo revisa cada link.</p>
-                </div>
-
-                <div x-show="boot.storage && method === 'upload'">
-                    <p class="text-muted">Si no tienes redes, sube un video tuyo: MP4, MOV o WebM, hasta 100 MB (o una foto JPG, PNG o WebP). Máximo 3 archivos.</p>
-                    <label class="btn btn-secondary vl-pick" for="vl-file">Elegir archivo</label>
-                    <input id="vl-file" class="vl-sr" type="file" multiple accept="video/mp4,video/quicktime,video/webm,video/x-m4v,image/jpeg,image/png,image/webp" @change="pickFiles($event)">
-                </div>
-
-                <div x-show="boot.storage && method === 'record'">
-                    <p class="text-muted">Grábate ahora mismo: preséntate y muestra qué haces. Hasta 60 segundos.</p>
-                    <video class="vl-live" x-ref="live" muted playsinline x-show="recording"></video>
-                    <p class="vl-rec" x-show="recording" role="status"><span aria-hidden="true">●</span> Grabando <span x-text="secs"></span> s</p>
-                    <div class="vl-actions">
-                        <button type="button" class="btn btn-primary" x-show="!recording" @click="startRecord()">Empezar a grabar</button>
-                        <button type="button" class="btn btn-primary" x-show="recording" @click="stopRecord()">Terminar</button>
-                    </div>
-                    <label class="btn btn-secondary vl-pick" x-show="recFallback" for="vl-cam">Abrir cámara del teléfono</label>
-                    <input id="vl-cam" class="vl-sr" type="file" accept="video/*" capture="user" @change="pickFiles($event, 'recording')">
-                    <p class="vl-err" role="alert" x-show="recError" x-text="recError"></p>
-                </div>
-
-                <ul class="vl-uploads" x-show="uploads.length" aria-live="polite">
-                    <template x-for="u in uploads" :key="u.key">
-                        <li class="vl-upload">
-                            <span class="vl-up-name" x-text="u.name"></span>
-                            <span class="vl-up-state" x-text="u.status === 'done' ? 'Listo ✓' : (u.status === 'error' ? u.err : u.pct + '%')"></span>
-                            <progress max="100" :value="u.pct" x-show="u.status === 'uploading'"></progress>
-                            <button type="button" class="btn btn-ghost" x-show="u.status === 'error'" @click="startUpload(u)">Reintentar</button>
-                            <button type="button" class="btn btn-secondary" @click="removeUpload(u)" :aria-label="'Quitar ' + u.name">Quitar</button>
-                        </li>
-                    </template>
-                </ul>
-                <p class="vl-err" role="alert" x-show="tried2 && !hasSample()">Pega un link, sube un archivo o graba un video.</p>
-                <p class="vl-err" role="alert" x-show="tried2 && hasSample() && uploading()">Espera a que termine la subida.</p>
-            </fieldset>
-
+            <div x-show="track">
             <fieldset class="vl-fs">
                 <legend>¿Qué se te da bien? <span class="text-muted" x-text="tags.length ? tags.length + ' elegidas' : 'Elige todas las que quieras'"></span></legend>
                 <div class="vl-tags">
@@ -202,6 +203,7 @@ is_hidden = 0
                 <textarea id="desc" class="input vl-in" maxlength="600" rows="4" x-model="desc" :placeholder="descPh"></textarea>
             </div>
 
+            </div>
             <div class="vl-actions">
                 <button type="button" class="btn btn-secondary vl-big" @click="step = 1">← Atrás</button>
                 <button type="button" class="btn btn-primary vl-big" @click="next2()">Siguiente</button>
@@ -294,7 +296,7 @@ is_hidden = 0
 
                 <div class="vl-actions">
                     <button type="button" class="btn btn-secondary vl-big" @click="step = 2">← Atrás</button>
-                    <button type="submit" class="btn btn-primary vl-big" :disabled="busy" x-text="busy ? 'Enviando…' : 'Crear cuenta y enviar'"></button>
+                    <button type="submit" class="btn btn-primary vl-big" :disabled="busy || uploading()" x-text="busy ? 'Enviando…' : (uploading() ? 'Subiendo tu video…' : 'Crear cuenta y enviar')"></button>
                 </div>
                 <p class="text-muted vl-note">Solo usamos tus datos para evaluar tu perfil y contactarte con oportunidades.</p>
             </form>
@@ -310,16 +312,6 @@ is_hidden = 0
                     <li :class="{done: s.done}"><span class="vl-mark" aria-hidden="true" x-text="s.done ? '✓' : ''"></span><span x-text="s.label"></span><em x-text="stageState(s)"></em></li>
                 </template>
             </ol>
-            <div class="vl-kyc" x-show="app && app.kyc_status !== 'verified'">
-                <template x-if="app && app.kyc_available">
-                    <div>
-                        <p><strong>Siguiente paso: verifica tu identidad.</strong> Te pediremos una foto de tu carnet y una selfie. Toma un par de minutos y es obligatorio para aprobar tu perfil.</p>
-                        <p class="vl-err" role="alert" x-show="kycError" x-text="kycError"></p>
-                        <button type="button" class="btn vl-big vl-btn-light" @click="startKyc()" :disabled="busy" x-text="busy ? 'Abriendo…' : kycLabel"></button>
-                    </div>
-                </template>
-                <template x-if="app && !app.kyc_available"><p>La verificación de identidad se activará muy pronto. Te avisaremos por correo.</p></template>
-            </div>
             <p x-show="app && app.notes" class="vl-notes"><strong>Mensaje del equipo:</strong> <span x-text="app && app.notes"></span></p>
         </section>
     </main>

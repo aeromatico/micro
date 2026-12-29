@@ -37,6 +37,25 @@ is_hidden = 0
             {% endif %}
         </section>
 
+        {% if payout %}
+        <section class="vl-vid-list vl-panel-payout" id="cobro" aria-label="Cómo cobras">
+            <h2>Cómo cobras</h2>
+            {% if payout.kyc == 'verified' %}
+                {% if payout.qr %}<p>Este es el QR con el que te pagamos.</p><img class="vl-panel-myqr" src="{{ payout.qr }}" alt="Tu QR de cobro">
+                {% else %}<p>Sube el QR de tu banco para que podamos pagarte.</p>{% endif %}
+                <p><label class="btn vl-char-btn" for="vl-payout-qr">{{ payout.qr ? 'Cambiar mi QR' : 'Subir mi QR' }}</label>
+                <input id="vl-payout-qr" class="vl-sr" type="file" accept="image/jpeg,image/png,image/webp"></p>
+            {% elseif payout.available %}
+                <p>Para agregar tu QR de cobro primero verifica tu identidad: una foto de tu carnet y una selfie. Toma un par de minutos.</p>
+                {% if payout.kyc == 'rejected' %}<p><strong>No pudimos verificarte.</strong> Puedes intentar de nuevo.</p>{% endif %}
+                <p><button type="button" class="btn vl-char-btn" id="vl-kyc">{{ payout.kyc == 'pending' ? 'Continuar verificación' : 'Verificar y agregar mi QR' }}</button></p>
+            {% else %}
+                <p>Pronto podrás agregar tu QR de cobro.</p>
+            {% endif %}
+            <p class="vl-video-status" role="alert"></p>
+        </section>
+        {% endif %}
+
         <section class="vl-vid-list" aria-label="Tus videos">
             <h2>Tus videos</h2>
             <ul>
@@ -62,4 +81,4 @@ is_hidden = 0
 {% partial 'account-dialog' %}
 <script>window.viralCsrf = '{{ csrf }}';</script>
 <script src="{{ 'assets/js/account.js' | theme }}?v=1"></script>
-{% if logged %}<script src="{{ 'assets/js/panel.js' | theme }}?v=1"></script>{% endif %}
+{% if logged %}<script src="{{ 'assets/js/panel.js' | theme }}?v=2"></script>{% endif %}

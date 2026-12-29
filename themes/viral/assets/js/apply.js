@@ -5,7 +5,7 @@ document.addEventListener('alpine:init', () => {
     [/(^|\.)(youtube\.com|youtu\.be)$/, 'YouTube'], [/(^|\.)(facebook\.com|fb\.watch|fb\.com)$/, 'Facebook'],
   ];
   const URL_RE = /^(https?:\/\/)?([\w-]+\.)+[a-z]{2,}(\/\S*)?$/i;
-  const NAMES = ['Perfil', 'Muestra', 'Cuenta'];
+  const NAMES = ['Tu video', 'Perfil', 'Cuenta'];
 
   Alpine.data('viralApply', () => ({
     boot: JSON.parse(document.getElementById('viral-boot').textContent),
@@ -13,16 +13,17 @@ document.addEventListener('alpine:init', () => {
     step: 1, track: null, level: null, rateModel: '', rateAmount: '', tried1: false, tried2: false,
     phoneOk: false, otpSent: false, otp: '', otpBusy: false, otpErr: '', cooldown: 0, _cd: null, _phoneChecked: '',
     photoId: '', photoUrl: '', photoBusy: false, photoErr: '',
-    method: 'link', uploads: [], recording: false, recFallback: false, recError: '', secs: 0, _rec: null, _timer: null, _n: 0,
+    method: 'upload', uploads: [], recording: false, recFallback: false, recError: '', secs: 0, _rec: null, _timer: null, _n: 0,
     links: [''], tags: [], desc: '',
     name: '', email: '', phone: '', department: '', city: '', password: '', showPw: false,
     offer: false, adult: false, terms: false, website: '',
-    busy: false, errors: {}, formError: '', poll: null, kycError: '',
+    busy: false, errors: {}, formError: '', poll: null,
 
     init() {
       this.catalog = this.boot.catalog;
       this.user = this.boot.user;
       this.app = this.boot.application;
+      if (!this.boot.storage) this.method = 'link';
       const q = new URLSearchParams(location.search).get('camino');
       if (this.catalog.tracks.some(t => t.k === q)) { this.track = q; if (q === 'long') this.level = 1; }
       if (this.app) this.showDone();
@@ -40,18 +41,10 @@ document.addEventListener('alpine:init', () => {
         || 'Tu cuenta Viral ya existe. Revisamos tu perfil y te escribimos pronto.';
     },
 
-    get kycLabel() { return { pending: 'Continuar verificación', rejected: 'Intentar de nuevo' }[this.app && this.app.kyc_status] || 'Verificar mi identidad'; },
-    async startKyc() {
-      this.busy = true; this.kycError = '';
-      try { const r = await this.call('viralApply::onStartKyc', {}); window.location.href = r.url; }
-      catch (e) { this.kycError = e.message; this.busy = false; }
-    },
-
     err(f) { return (this.errors[f] || [])[0] || ''; },
     stageState(s) {
       if (s.done) return 'Hecho';
       if (s.state === 'pending') return 'En curso…';
-      if (s.state === 'rejected' && s.label.startsWith('Verificación')) return 'Rechazada';
       return 'Pendiente';
     },
 
@@ -199,8 +192,8 @@ document.addEventListener('alpine:init', () => {
     pickLevel(n) { this.level = n; this.tried1 = false; this.$nextTick(() => document.getElementById("tarifa")?.scrollIntoView({ behavior: "smooth", block: "nearest" })); },
     toggleTag(t) { this.tags = this.tags.includes(t) ? this.tags.filter(x => x !== t) : [...this.tags, t]; },
     go(step) { this.step = step; this.$nextTick(() => document.getElementById('flujo').scrollIntoView({ behavior: 'smooth', block: 'start' })); },
-    next1() { this.tried1 = true; if (this.track && this.level && !this.rateErr()) this.go(2); },
-    next2() { this.tried2 = true; if (this.hasSample() && !this.uploading()) this.go(3); },
+    next1() { this.tried2 = true; if (this.hasSample() || this.uploading()) this.go(2); },
+    next2() { this.tried1 = true; if (this.track && this.level && !this.rateErr()) this.go(3); },
 
     async call(handler, data) {
       const body = new URLSearchParams();
@@ -221,7 +214,8 @@ document.addEventListener('alpine:init', () => {
     },
 
     async submit() {
-      if (this.busy) return;
+      if (this.busy || this.uploading()) return;
+      if (!this.hasSample()) { this.tried2 = true; this.go(1); return; }
       this.busy = true; this.errors = {}; this.formError = '';
       try {
         const res = await this.call('viralApply::onSubmit', {
@@ -237,8 +231,8 @@ document.addEventListener('alpine:init', () => {
       } catch (e) {
         this.errors = e.fields || {};
         this.formError = Object.keys(this.errors).length ? 'Revisa los datos marcados.' : e.message;
-        if (this.errors.links) { this.go(2); }
-        if (this.errors.rate_amount || this.errors.rate_model) { this.go(1); }
+        if (this.errors.rate_amount || this.errors.rate_model) { this.go(2); }
+        if (this.errors.links) { this.go(1); }
       } finally { this.busy = false; }
     },
 
@@ -247,7 +241,7 @@ document.addEventListener('alpine:init', () => {
       clearInterval(this.poll);
       this.poll = setInterval(async () => {
         try { const r = await this.call('viralApply::onStatus', {}); if (r.application) this.app = r.application; } catch (e) {}
-      }, new URLSearchParams(location.search).has('kyc') ? 5000 : 30000);
+      }, 30000);
     },
   }));
 });

@@ -33,6 +33,27 @@
         }, 5000);
     }
 
+    // Cómo cobras: verificar identidad y subir el QR del banco.
+    const payout = document.querySelector('.vl-panel-payout');
+    if (payout) {
+        const note = payout.querySelector('.vl-video-status');
+        const kyc = document.getElementById('vl-kyc');
+        kyc?.addEventListener('click', async () => {
+            kyc.disabled = true; note.textContent = '';
+            try { location.href = (await call('onStartKyc', {})).url; }
+            catch (e) { note.textContent = e.message; kyc.disabled = false; }
+        });
+        document.getElementById('vl-payout-qr')?.addEventListener('change', async e => {
+            const file = e.target.files[0]; e.target.value = '';
+            if (!file) return;
+            note.textContent = 'Subiendo…';
+            try { await call('onPayoutQr', {qr: file}); location.reload(); }
+            catch (err) { note.textContent = err.message; }
+        });
+        // Al volver de la verificación, el resultado llega por webhook unos segundos después.
+        if (kyc && new URLSearchParams(location.search).has('kyc')) setTimeout(() => location.reload(), 8000);
+    }
+
     document.querySelectorAll('[data-videos]').forEach(button => button.addEventListener('click', async () => {
         button.disabled = true;
         status.textContent = '';

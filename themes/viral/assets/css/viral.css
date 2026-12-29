@@ -392,7 +392,7 @@ textarea.vl-in{min-height:120px}
 .vl-panel-big{font-size:clamp(48px,9vw,96px);font-weight:900;line-height:1;margin:8px 0}.vl-panel-big small{font-size:18px;font-weight:700}
 .vl-panel-packs{display:flex;flex-wrap:wrap;gap:12px}.vl-panel-qr img{display:block;width:min(280px,100%);margin-top:16px}.vl-panel-qr[hidden]{display:none}
 .vl-panel-moves{width:100%;border-collapse:collapse}.vl-panel-moves td{border-top:2px solid var(--ink,#14072e);padding:8px 4px}.vl-panel-moves td:last-child{text-align:right;font-weight:800}
-.vl-panel-balance{margin-top:24px}.vl-vid-price{margin-top:16px}
+.vl-panel-balance{margin-top:24px}.vl-panel-myqr{display:block;width:min(240px,100%);border:3px solid var(--ink,#14072e)}.vl-vid-price{margin-top:16px}
 
 /* Logos IA */
 .vl-vid-form .vl-logo-input{width:100%;min-height:46px;padding:10px;border:2px solid var(--ink);background:#fff;color:var(--ink);font:inherit}
