@@ -12,10 +12,8 @@ is_hidden = 0
 <div class="vl-ap" x-data="viralApply()" x-cloak>
   <div class="vl-apband">
     <div class="vl-wrap">
-        <nav class="vl-nav">
-            <a class="vl-logo" href="/" style="color:inherit;text-decoration:none">viral<span>.</span></a>
-            <template x-if="step < 4"><span class="vl-step" aria-live="polite">Paso <span x-text="step"></span> / 3 · <span x-text="stepName"></span></span></template>
-        </nav>
+        {% partial 'navbar' navActive='' %}
+        <div class="vl-substep"><template x-if="step < 4"><span class="vl-step" aria-live="polite">Paso <span x-text="step"></span> / 3 · <span x-text="stepName"></span></span></template></div>
         <template x-if="step < 4">
             <div class="vl-bars" aria-hidden="true">
                 <template x-for="n in 3" :key="n"><i :class="{on: step >= n}"></i></template>

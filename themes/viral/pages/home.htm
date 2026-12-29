@@ -5,14 +5,32 @@ is_hidden = 0
 ==
 <div class="vl-home">
     <div class="vl-band">
+        <video class="vl-herobg" autoplay muted loop playsinline preload="metadata" aria-hidden="true" tabindex="-1" poster="{{ 'videos/misc/hero-bg/hero-loop.jpg'|media }}">
+            <source src="{{ 'videos/misc/hero-bg/hero-loop.webm'|media }}" type="video/webm">
+            <source src="{{ 'videos/misc/hero-bg/hero-loop.mp4'|media }}" type="video/mp4">
+        </video>
         <div class="vl-wrap">
             <nav class="vl-nav">
                 <span class="vl-logo">viral<span>.</span></span>
-                <div class="vl-menu">
-                    <a class="vl-menu-link" href="/personajes">Personajes IA</a>
-                    <a class="vl-menu-link" href="/videos-ia">Videos IA</a>
-                    <a class="vl-menu-link" href="/logos-ia">Logos IA</a>
-                    <a class="btn vl-btn-light" href="/aplicar">Aplicar</a>
+                <a class="btn vl-btn-light" href="/creditos">Crear</a>
+            </nav>
+
+            <nav class="vl-duo" aria-label="Secciones">
+                <div class="vl-duo-group">
+                    <h2>Personajes</h2>
+                    <a class="vl-duo-h" href="/aplicar?camino=shorts"><strong>Humanos</strong><span>Creadores reales</span></a>
+                    <a class="vl-duo-ia" href="/personajes"><strong>IA <i aria-hidden="true">✦</i></strong><span>Presentadores virtuales</span></a>
+                </div>
+                <div class="vl-duo-group">
+                    <h2>Editores</h2>
+                    <a class="vl-duo-h" href="/aplicar?camino=edit"><strong>Humanos</strong><span>Clipmakers y motion</span></a>
+                    <a class="vl-duo-ia" href="/videos-ia"><strong>IA <i aria-hidden="true">✦</i></strong><span>Videos al instante</span></a>
+                </div>
+                <div class="vl-duo-tools">
+                    <a href="/voces-ia">Voces <b>IA ✦</b></a>
+                    <a href="/videos-ia">Videos <b>IA ✦</b></a>
+                    <a href="/logos-ia">Logos <b>IA ✦</b></a>
+                    <a href="/ads-ia">Ads <b>IA ✦</b></a>
                 </div>
             </nav>
 

@@ -9,15 +9,7 @@ is_hidden = 0
 ==
 <div class="vl-cast">
     <div class="vl-wrap">
-        <nav class="vl-nav" aria-label="Principal">
-            <a class="vl-logo" href="/">viral<span>.</span></a>
-            <div class="vl-menu">
-                <a class="vl-menu-link" href="/videos-ia">Crear video</a>
-                <a class="vl-menu-link on" href="/panel" aria-current="page">Mi panel</a>
-                {% if logged %}<span class="vl-vid-who">{{ siteUser }} · <button type="button" id="vl-logout">Salir</button></span>
-                {% else %}<button type="button" class="btn vl-btn-light" id="vl-login">Entrar</button>{% endif %}
-            </div>
-        </nav>
+        {% partial 'navbar' navActive='panel' navWho=(logged ? siteUser : null) navLogout=true navLogin=true %}
 
         {% if not logged %}
         <p class="vl-empty">Entra a tu cuenta para ver tu saldo y tus videos.</p>

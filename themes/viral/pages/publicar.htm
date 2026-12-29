@@ -12,10 +12,8 @@ is_hidden = 0
 <div class="vl-ap" x-data="viralPublish()" x-cloak>
   <div class="vl-apband">
     <div class="vl-wrap">
-        <nav class="vl-nav">
-            <a class="vl-logo" href="/" style="color:inherit;text-decoration:none">viral<span>.</span></a>
-            <span class="vl-step">Para marcas</span>
-        </nav>
+        {% partial 'navbar' navActive='' %}
+        <div class="vl-substep"><span class="vl-step">Para marcas</span></div>
     </div>
   </div>
   <div class="vl-wrap">

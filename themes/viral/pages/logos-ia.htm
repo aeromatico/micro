@@ -8,16 +8,7 @@ is_hidden = 0
 ==
 <div class="vl-cast">
     <div class="vl-wrap">
-        <nav class="vl-nav" aria-label="Principal">
-            <a class="vl-logo" href="/">viral<span>.</span></a>
-            <div class="vl-menu">
-                <a class="vl-menu-link" href="/personajes">Personajes IA</a>
-                <a class="vl-menu-link" href="/videos-ia">Videos IA</a>
-                <a class="vl-menu-link on" href="/logos-ia" aria-current="page">Logos IA</a>
-                {% if account %}<span class="vl-vid-who">{{ account }}{% if canLogout %} · <button type="button" id="vl-logout">Salir</button>{% endif %}</span>
-                {% else %}<button type="button" class="btn vl-btn-light" id="vl-login">Entrar</button>{% endif %}
-            </div>
-        </nav>
+        {% partial 'navbar' navActive='logos' navWho=account navLogout=canLogout navLogin=true %}
         <header class="vl-chead">
             <h1><span class="vl-chead-a">Crea tu</span> <span class="vl-chead-b">logo</span></h1>
             <p><b>Logos IA</b> Describe tu marca, sube un boceto si quieres y elige entre tres propuestas.</p>

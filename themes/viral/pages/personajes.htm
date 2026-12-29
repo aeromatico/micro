@@ -8,15 +8,7 @@ is_hidden = 0
 ==
 <div class="vl-cast">
     <div class="vl-wrap">
-        <nav class="vl-nav" aria-label="Principal">
-            <a class="vl-logo" href="/">viral<span>.</span></a>
-            <div class="vl-menu">
-                <a class="vl-menu-link on" href="/personajes" aria-current="page">Personajes IA</a>
-                <a class="vl-menu-link" href="/videos-ia">Videos IA</a>
-                <a class="vl-menu-link" href="/logos-ia">Logos IA</a>
-                <a class="btn vl-btn-light" href="/aplicar">Aplicar</a>
-            </div>
-        </nav>
+        {% partial 'navbar' navActive='personajes' %}
         <header class="vl-chead">
             <h1><span class="vl-chead-a">Elige tu</span> <span class="vl-chead-b">elenco</span></h1>
             <p><b>Personajes IA</b> Presentadores creados con inteligencia artificial. No son personas reales.</p>

@@ -1,0 +1,86 @@
+title = "Ads IA"
+url = "/ads-ia"
+layout = "main"
+meta_description = "Crea anuncios con IA para tus redes desde una descripción, la foto de tu producto y tu logo."
+is_hidden = 0
+
+[viralAds]
+==
+<div class="vl-cast">
+    <div class="vl-wrap">
+        {% partial 'navbar' navActive='ads' navWho=account navLogout=canLogout navLogin=true %}
+        <header class="vl-chead">
+            <h1><span class="vl-chead-a">Crea tus</span> <span class="vl-chead-b">anuncios</span></h1>
+            <p><b>Ads IA</b> Cuenta qué vendes, sube la foto y tu logo, y recibe tres anuncios distintos.</p>
+        </header>
+
+        <form class="vl-video-form vl-vid-form" id="vl-ad-form" onsubmit="return false">
+            <input type="hidden" name="parent_id"><input type="hidden" name="concept">
+            <p class="vl-logo-adjusting" hidden><span></span> <button type="button">Empezar uno nuevo</button></p>
+            <label for="ad-name">Nombre exacto de la marca</label>
+            <input class="vl-logo-input" id="ad-name" name="name" maxlength="40" required>
+            <label for="ad-prompt">¿Qué vendes u ofreces?</label>
+            <textarea id="ad-prompt" name="prompt" rows="5" maxlength="1200" required placeholder="Ej.: salteñas de carne y pollo en Cochabamba, con entrega a domicilio los fines de semana. Público: familias."></textarea>
+            <div class="vl-ad-new">
+                <label for="ad-text">Titular (opcional: si lo dejas vacío, lo escribe la IA)</label>
+                <input class="vl-logo-input" id="ad-text" name="text" maxlength="120">
+                <label for="ad-contact">WhatsApp, web o dirección que debe aparecer (opcional)</label>
+                <input class="vl-logo-input" id="ad-contact" name="contact" maxlength="80">
+            </div>
+            <label for="ad-photo">Foto del producto o captura (recomendado)</label>
+            <input id="ad-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp">
+            <label for="ad-logo">Tu logo (opcional)</label>
+            <input id="ad-logo" name="logo" type="file" accept="image/jpeg,image/png,image/webp">
+            <p class="vl-vid-hint">¿No tienes logo? <a href="/logos-ia">Créalo en Logos IA</a> y sube el PNG.</p>
+            <fieldset class="vl-pick vl-formats vl-ad-new">
+                <legend>Formato</legend>
+                <label><input type="radio" name="format" value="auto" checked><span><b>Sorpréndeme</b><small>Tres formatos distintos</small></span></label>
+                {% for key, f in formats %}<label{% if f[3] %} data-needs-photo{% endif %}><input type="radio" name="format" value="{{ key }}"><span><b>{{ f[0] }}</b><small>{{ f[1] }}{% if f[3] %} · pide foto{% endif %}</small></span></label>
+                {% endfor %}
+            </fieldset>
+            <fieldset class="vl-pick vl-ratios">
+                <legend>Tamaño</legend>
+                {% for key, r in ratios %}<label><input type="radio" name="ratio" value="{{ key }}"{% if loop.first %} checked{% endif %}><span><b>{{ key }}</b><small>{{ r[0] }}</small></span></label>
+                {% endfor %}
+            </fieldset>
+            <fieldset class="vl-pick vl-palettes">
+                <legend>Colores</legend>
+                <label><input type="radio" name="palette" value="auto" checked><span><i class="vl-swatch vl-swatch-auto"></i><em>Automáticos</em></span></label>
+                {% for key, p in palettes %}<label><input type="radio" name="palette" value="{{ key }}"><span><i class="vl-swatch"><u style="background:{{ p[1] }}"></u><u style="background:{{ p[2] }}"></u><u style="background:{{ p[3] }}"></u></i>{{ p[0] }}</span></label>
+                {% endfor %}
+            </fieldset>
+            <fieldset class="vl-mode">
+                <legend>Modo</legend>
+                <label><input type="radio" name="mode" value="normal" checked><span><b>Normal</b><small>Para la mayoría de los casos</small></span></label>
+                <label><input type="radio" name="mode" value="turbo"><span><b>Turbo ⚡</b><small>Más calidad de diseño</small></span></label>
+            </fieldset>
+            {% if prices.normal and account != 'Administrador' %}<p class="vl-vid-price">Cada pedido cuesta <b>{{ prices.normal.coins }} {{ prices.normal.label }}</b> en modo normal y <b>{{ prices.turbo.coins }}</b> en turbo.{% if balance is not same as(null) %} Tienes {{ balance }}.{% endif %}</p>{% endif %}
+            <p class="vl-video-status" role="status" aria-live="polite"></p>
+            <button type="button" class="btn vl-char-btn vl-generate">Crear anuncios</button>
+            <p class="vl-vid-hint">Revisa el texto de cada anuncio antes de publicarlo: la IA puede equivocarse. Sube solo fotos y logos que puedas usar.</p>
+        </form>
+
+        <section class="vl-vid-list vl-logo-list" aria-label="Tus anuncios">
+            <h2>Tus anuncios</h2>
+            <div class="vl-logo-runs">{% for a in ads %}<article data-ad="{{ a|json_encode }}"></article>{% endfor %}</div>
+            <p class="vl-vid-empty">Todavía no hay anuncios.</p>
+        </section>
+
+        <footer class="vl-foot"><a href="/terminos">Términos</a> · <a href="/privacidad">Privacidad</a></footer>
+    </div>
+</div>
+<dialog class="vl-vid-account" id="vl-account" aria-labelledby="vl-account-title">
+    <form onsubmit="return false">
+        <h2 id="vl-account-title">Crea tu cuenta para diseñar</h2>
+        <p>Lo que escribiste se queda aquí.</p>
+        <label class="vl-acc-name">Nombre<input name="name" autocomplete="name" maxlength="120"></label>
+        <label>Correo<input name="email" type="email" autocomplete="email" required></label>
+        <label>Contraseña (mínimo 8)<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+        <p class="vl-acc-error" role="alert"></p>
+        <button type="submit" class="btn vl-char-btn">Crear cuenta</button>
+        <button type="button" class="vl-acc-switch">Ya tengo cuenta</button>
+        <button type="button" class="vl-acc-close">Cerrar</button>
+    </form>
+</dialog>
+<script>window.viralCsrf = '{{ csrf }}';</script>
+<script src="{{ 'assets/js/ads.js' | theme }}?v=1"></script>

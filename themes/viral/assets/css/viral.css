@@ -497,3 +497,46 @@ body{background:transparent;position:relative;isolation:isolate;min-height:100vh
 .vl-font-batch{display:contents}.vl-font-shuffle{grid-column:1/-1;justify-self:start;min-height:40px;padding:8px 16px;border:2px solid var(--ink);background:#fff;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
 .vl-themes>label>span{min-height:76px}.vl-bg{display:block;width:100%;max-width:96px;border:1px solid var(--ink);font-style:normal;font-size:20px;line-height:1.6}.vl-bg-light{background:#fff;color:#141218}.vl-bg-dark{background:#141218;color:#f4f1ea}
 .vl-logo-art.dark{background:#141218}
+.vl-ad-new[hidden]{display:none}.vl-pick label:has(input:disabled){opacity:.45;cursor:not-allowed}
+.vl-ad-art{align-self:stretch;display:block}.vl-ad-art img{display:block;width:100%;height:auto}
+#vl-ad-form div.vl-ad-new>label{display:block;font-weight:800;margin:14px 0 6px}
+
+/* Video de fondo del hero: en luminosidad, toma los colores del fondo vivo y se funde hacia el texto y la marquesina. */
+.vl-home .vl-band{position:relative}
+.vl-herobg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;mix-blend-mode:luminosity;opacity:.42;
+  -webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.25),#000 70%),linear-gradient(180deg,#000 60%,transparent);-webkit-mask-composite:source-in;
+  mask-image:linear-gradient(90deg,rgba(0,0,0,.25),#000 70%),linear-gradient(180deg,#000 60%,transparent);mask-composite:intersect}
+.vl-home .vl-band>.vl-wrap{position:relative;z-index:1}
+@media (max-width:999px){.vl-herobg{opacity:.3;object-position:68% center}}
+@media (prefers-reduced-motion:reduce){.vl-herobg{display:none}}
+
+/* portada: tablero Personajes / Editores × Humanos / IA */
+.vl-duo{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-6);margin-top:var(--space-2)}
+.vl-duo-group{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--color-text);box-shadow:6px 6px 0 var(--color-text);background:#fff;color:var(--color-text)}
+.vl-duo-group h2{grid-column:1/-1;margin:0;padding:6px 14px;background:var(--color-text);color:#fff;font-size:14px;letter-spacing:.14em;text-transform:uppercase;text-align:center}
+.vl-duo-group a{display:flex;flex-direction:column;align-items:center;text-align:center;padding:12px 8px;text-decoration:none;color:var(--color-text);transition:filter .15s}
+.vl-duo-group a strong{font-family:var(--font-heading);font-size:clamp(22px,2.6vw,34px);line-height:1.05;letter-spacing:-.03em}
+.vl-duo-group a span{font-size:13px;font-weight:700;line-height:1.3}
+.vl-duo-group i{font-style:normal;font-size:.6em;vertical-align:top}
+.vl-duo-h{background:#fff}
+.vl-duo-ia{background:var(--pop);border-left:2px solid var(--color-text)}
+.vl-duo-group a:hover{filter:brightness(.92)}
+.vl-duo-group a:focus-visible{outline:3px solid var(--color-text);outline-offset:-6px}
+@media (max-width:700px){.vl-duo{grid-template-columns:1fr;gap:var(--space-4)}.vl-duo-group{box-shadow:4px 4px 0 var(--color-text)}.vl-duo-group a{padding:8px 6px}.vl-duo-group a span{font-size:12px}}
+
+/* portada: fila de herramientas IA bajo el tablero */
+.vl-duo-tools{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:var(--space-6)}
+.vl-duo-tools a{display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;padding:8px;background:#fff;color:var(--color-text);border:2px solid var(--color-text);box-shadow:6px 6px 0 var(--color-text);font-family:var(--font-heading);font-weight:800;font-size:clamp(17px,1.8vw,22px);text-decoration:none;transition:transform .15s}
+.vl-duo-tools a:hover{transform:translateY(-2px)}
+.vl-duo-tools b{background:var(--pop);padding:0 6px;white-space:nowrap}
+@media (max-width:700px){.vl-duo-tools{grid-template-columns:1fr 1fr;gap:var(--space-3)}.vl-duo-tools a{box-shadow:4px 4px 0 var(--color-text);min-height:44px}}
+@media (min-width:1000px){.vl-home .vl-hero{padding-top:var(--space-8)}.vl-home .vl-hero h1{font-size:clamp(88px,8.5vw,132px)}}
+/* navbar común */
+.vl-menu{flex-wrap:wrap;justify-content:flex-end}
+.vl-menu-login{background:none;border-width:0 0 3px;font-family:inherit;cursor:pointer}
+.vl-substep{display:flex;justify-content:flex-end;padding-bottom:var(--space-2)}
+.vl-legal .vl-menu-link{color:var(--color-text)}
+.vl-legal .vl-logo{color:var(--color-text);text-decoration:none}
+.vl-legal .vl-btn-light{background:var(--color-text);color:#fff}
+.vl-ap .vl-logo{text-decoration:none}
+@media (max-width:700px){.vl-nav .vl-menu{width:100%;justify-content:flex-start}.vl-home .vl-nav{flex-wrap:nowrap}}
