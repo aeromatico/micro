@@ -30,15 +30,30 @@ class SmokeTest extends PluginTestCase
         }
     }
 
-    public function testCannotApproveWithoutVerifiedIdentity(): void
+    public function testApprovalDoesNotRequireIdentity(): void
     {
         $app = $this->makeApp();
         $this->assertNotEmpty($app->uuid);
-        $this->expectException(\RuntimeException::class);
         $app->approve(1);
+        $this->assertSame('approved', $app->fresh()->status);
     }
 
-    public function testKycVerifyUnlocksApprovalAndFiresEvents(): void
+    public function testPayoutQrRequiresVerifiedIdentity(): void
+    {
+        $this->expectException(\October\Rain\Exception\ApplicationException::class);
+        \Aero\Viral\Classes\PayoutQr::store($this->makeApp(), \Illuminate\Http\UploadedFile::fake()->image('qr.png', 200, 200));
+    }
+
+    public function testPayoutQrIsStoredForVerifiedCreator(): void
+    {
+        \Storage::fake('local');
+        $app = $this->makeApp();
+        $app->forceFill(['kyc_status' => 'verified'])->save();
+        \Aero\Viral\Classes\PayoutQr::store($app, \Illuminate\Http\UploadedFile::fake()->image('qr.png', 200, 200));
+        $this->assertStringStartsWith("\x89PNG", (string) \Aero\Viral\Classes\PayoutQr::contents($app->fresh()));
+    }
+
+    public function testKycVerifyAndApprovalFireEvents(): void
     {
         $fired = [];
         \Event::listen('aero.viral.*', function ($event) use (&$fired) { $fired[] = $event; });

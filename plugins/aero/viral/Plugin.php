@@ -6,7 +6,7 @@ use System\Classes\PluginBase;
 /**
  * Viral: postulaciones de creadores de video vertical (shorts, videos largos, lives y edición).
  * Solo de la plataforma (sin tenants). Los postulantes son usuarios de RainLab.User;
- * la identidad se verifica con KYC (driver manual por ahora).
+ * la identidad se verifica (KYC) solo para agregar el QR de cobro.
  */
 class Plugin extends PluginBase
 {

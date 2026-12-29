@@ -183,21 +183,17 @@ class ApplicationService
             return null;
         }
 
-        $kyc = $app->kyc_status;
         $decided = in_array($app->status, ['approved', 'rejected'], true);
 
         return [
             'status' => $app->status,
             'status_label' => $app->status_label,
-            'kyc_status' => $kyc,
-            'kyc_available' => \Aero\Viral\Classes\Kyc\KycService::isAvailable(),
             'track' => $app->track,
             'rate_label' => $app->rate_label,
             'notes' => $app->status === 'changes_requested' ? $app->review_notes : null,
             'stages' => [
                 ['label' => 'Muestra recibida', 'done' => true],
                 ['label' => 'Cuenta creada', 'done' => true],
-                ['label' => 'Verificación de identidad', 'done' => $kyc === 'verified', 'state' => $kyc],
                 ['label' => 'Revisión por nuestro equipo', 'done' => $decided, 'state' => $app->status],
                 ['label' => $app->status === 'rejected' ? 'Resultado: no continúa por ahora' : 'Resultado: te contactamos', 'done' => $decided],
             ],

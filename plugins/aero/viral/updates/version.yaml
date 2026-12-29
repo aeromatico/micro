@@ -53,3 +53,6 @@
 1.16.0:
     - "Logos IA se paga con las mismas monedas que Videos IA."
     - add_logo_billing.php
+1.17.0:
+    - "La identidad ya no se pide al registrarse: se verifica al cargar tu QR de cobro en Mi panel."
+    - add_payout_qr.php

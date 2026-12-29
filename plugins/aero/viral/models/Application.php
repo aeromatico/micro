@@ -48,9 +48,12 @@ class Application extends Model
         if ($this->photo_path) {
             \Illuminate\Support\Facades\Storage::disk('local')->delete($this->photo_path);
         }
+        if ($this->payout_qr_path) {
+            \Illuminate\Support\Facades\Storage::disk('local')->delete($this->payout_qr_path);
+        }
     }
 
-    public $dates = ['phone_verified_at', 'terms_accepted_at', 'adult_confirmed_at', 'reviewed_at'];
+    public $dates = ['payout_qr_at', 'phone_verified_at', 'terms_accepted_at', 'adult_confirmed_at', 'reviewed_at'];
 
     public function beforeCreate(): void
     {
@@ -112,12 +115,9 @@ class Application extends Model
         $this->transition('in_review', $reviewerId);
     }
 
-    /** Solo se aprueba con identidad verificada. */
+    /** La identidad no se exige para aprobar: se verifica al cargar el QR de cobro. */
     public function approve(?int $reviewerId = null, ?string $notes = null): void
     {
-        if ($this->kyc_status !== 'verified') {
-            throw new \RuntimeException('No se puede aprobar sin verificación de identidad.');
-        }
         $this->transition('approved', $reviewerId, $notes, 'applicationApproved');
     }
 

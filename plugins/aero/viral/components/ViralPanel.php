@@ -1,8 +1,12 @@
 <?php namespace Aero\Viral\Components;
 
+use Aero\Viral\Classes\Kyc\KycException;
+use Aero\Viral\Classes\Kyc\KycService;
+use Aero\Viral\Classes\PayoutQr;
 use Aero\Viral\Classes\Video\VideoBilling;
 use Aero\Viral\Classes\Video\VideoFactory;
 use Aero\Viral\Models\AiVideo;
+use Aero\Viral\Models\Application;
 use ApplicationException;
 use Auth;
 use Cms\Classes\ComponentBase;
@@ -21,6 +25,7 @@ class ViralPanel extends ComponentBase
         $user = Auth::user();
         $price = VideoBilling::price();
         $this->page['logged'] = (bool) $user;
+        $this->page['payout'] = $user ? $this->payout() : null;
         $this->page['price'] = $price;
         if (!$user) {
             return;
@@ -75,6 +80,57 @@ class ViralPanel extends ComponentBase
         $purchase = \Aero\Credits\Models\CreditPurchase::where('tenant_id', VideoBilling::walletId((int) $this->user()->id))->find((int) post('id'));
 
         return ['status' => $purchase?->status ?? 'not_found'];
+    }
+
+    /** Inicia o continúa la verificación de identidad (requisito para cargar el QR) y devuelve la URL de Didit. */
+    public function onStartKyc(): array
+    {
+        $app = $this->application();
+        $key = 'viral-kyc:' . $app->id;
+        if (RateLimiter::tooManyAttempts($key, 6)) {
+            throw new ApplicationException('Demasiados intentos. Prueba de nuevo en unos minutos.');
+        }
+        RateLimiter::hit($key, 600);
+
+        try {
+            return ['url' => (new KycService)->start($app, url('/panel') . '?kyc=1')];
+        } catch (KycException $e) {
+            throw new ApplicationException($e->getMessage());
+        }
+    }
+
+    public function onPayoutQr(): array
+    {
+        $app = $this->application();
+        $key = 'viral-payout-qr:' . $app->id;
+        if (RateLimiter::tooManyAttempts($key, 10)) {
+            throw new ApplicationException('Demasiados intentos. Prueba de nuevo en unos minutos.');
+        }
+        RateLimiter::hit($key, 600);
+        PayoutQr::store($app, request()->file('qr'));
+
+        return ['saved' => true];
+    }
+
+    protected function payout(): ?array
+    {
+        $app = Application::where('user_id', $this->user()->id)->latest('id')->first();
+        if (!$app) {
+            return null;
+        }
+        $png = PayoutQr::contents($app);
+
+        return [
+            'kyc'       => $app->kyc_status,
+            'available' => KycService::isAvailable(),
+            'qr'        => $png === null ? null : 'data:image/png;base64,' . base64_encode($png),
+        ];
+    }
+
+    protected function application(): Application
+    {
+        return Application::where('user_id', $this->user()->id)->latest('id')->first()
+            ?? throw new ApplicationException('Primero envía tu postulación.');
     }
 
     protected function packs(): array

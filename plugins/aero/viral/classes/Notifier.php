@@ -35,7 +35,7 @@ class Notifier
     public static function kyc(KycCheck $check, string $code): void
     {
         if ($app = $check->application) {
-            static::toCreator($app, $code, ['reason' => (string) $check->reject_reason]);
+            static::toCreator($app, $code, ['reason' => (string) $check->reject_reason, 'url' => 'https://viral.market.com.bo/panel']);
         }
     }
 

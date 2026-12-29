@@ -131,8 +131,8 @@ class KycTest extends PluginTestCase
             'decision' => ['id_verifications' => [['warnings' => [['short_description' => 'Documento ilegible']]]]]]));
         $this->assertSame('rejected', $app->fresh()->kyc_status);
         $this->assertSame('Documento ilegible', KycCheck::first()->reject_reason);
-        $this->expectException(\RuntimeException::class);
-        $app->fresh()->approve(1);
+        $this->expectException(\October\Rain\Exception\ApplicationException::class);
+        \Aero\Viral\Classes\PayoutQr::store($app->fresh(), null);
     }
 
     public function testApprovedByDiditButUnder18IsRejected(): void

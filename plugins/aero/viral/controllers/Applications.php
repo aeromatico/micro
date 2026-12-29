@@ -31,12 +31,7 @@ class Applications extends Controller
 
     public function update_onApprove($id)
     {
-        try {
-            $this->findApp($id)->approve(BackendAuth::user()?->id, post('review_notes'));
-        } catch (\RuntimeException $e) {
-            Flash::error($e->getMessage());
-            return;
-        }
+        $this->findApp($id)->approve(BackendAuth::user()?->id, post('review_notes'));
         Flash::success('Postulación aprobada.');
         return \Backend::redirect('aero/viral/applications');
     }
@@ -75,5 +70,16 @@ class Applications extends Controller
         }
 
         return response($disk->get($app->photo_path), 200, ['Content-Type' => 'image/jpeg', 'Cache-Control' => 'private, max-age=300', 'X-Content-Type-Options' => 'nosniff']);
+    }
+
+    /** QR de cobro privado. */
+    public function payoutqr($id = null)
+    {
+        $png = \Aero\Viral\Classes\PayoutQr::contents(Application::find((int) $id));
+        if ($png === null) {
+            abort(404);
+        }
+
+        return response($png, 200, ['Content-Type' => 'image/png', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
     }
 }
