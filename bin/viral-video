@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Videos IA desde la terminal (ver plugins/aero/viral/docs/cli.md). Corre artisan como www.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+# www no lee las carpetas de root: los archivos de entrada se copian a una temporal.
+TMP="$(mktemp -d /tmp/viral-video.XXXXXX)"
+trap 'rm -rf "$TMP"' EXIT
+args=(); n=0
+for a in "$@"; do
+    case "$a" in
+        --guion=*|--escenas=*|--logo=*|--audio=*|--recurso=*)
+            key="${a%%=*}"; value="${a#*=}"; path="${value%%::*}"; rest="${value#"$path"}"
+            if [[ -f "$path" ]]; then
+                n=$((n+1)); mkdir "$TMP/$n"; cp -- "$path" "$TMP/$n/"
+                a="$key=$TMP/$n/$(basename -- "$path")$rest"
+            fi ;;
+    esac
+    args+=("$a")
+done
+chown -R www:www "$TMP"
+cd "$ROOT"
+sudo -u www env HOME=/home/www /www/server/php/84/bin/php artisan viral:video "${args[@]}"
