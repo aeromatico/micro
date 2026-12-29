@@ -4,7 +4,6 @@
     if (!form) return;
     const el = form.elements;
     const status = form.querySelector('.vl-video-status');
-    const list = document.querySelector('.vl-logo-runs');
     const adjusting = form.querySelector('.vl-logo-adjusting');
     const generate = form.querySelector('.vl-generate');
     const LABELS = {queued: 'En cola', working: 'Diseñando (1 a 4 minutos)', failed: 'Falló'};
@@ -51,7 +50,7 @@
     adjusting.querySelector('button').addEventListener('click', () => {
         el.parent_id.value = el.concept.value = el.prompt.value = el.name.value = '';
         el.name.readOnly = false;
-        el.prompt.required = !el.image.files.length;
+        el.prompt.required = !hasImage;
         paletteLabel.textContent = 'Automáticos';
         autoLabel.textContent = 'Automática';
         samples();
@@ -59,45 +58,12 @@
         generate.textContent = 'Diseñar logo';
     });
 
-    function paint(box, logo) {
-        box.textContent = '';
-        box.append(node('h3', {textContent: logo.name}),
-            node('p', {textContent: logo.date + ' · ' + (LABELS[logo.status] || 'Listo') + (logo.error ? ': ' + logo.error : '') + (logo.mode === 'turbo' ? ' · Turbo' : '') + (logo.font ? ' · ' + logo.font : '') + ' · ' + logo.prompt}));
-        const grid = node('div', {className: 'vl-logo-grid'});
-        logo.concepts.forEach(c => {
-            const change = node('button', {type: 'button', className: 'btn vl-vid-save', textContent: 'Hacer cambios'});
-            change.addEventListener('click', () => adjust(logo, c));
-            grid.append(node('figure', {},
-                node('div', {className: 'vl-logo-art' + (logo.theme === 'dark' ? ' dark' : '')}, node('img', {src: c.lockup, alt: 'Logo ' + c.name})),
-                node('figcaption', {}, node('b', {textContent: c.name}), node('span', {textContent: c.type + ' · ' + c.idea})),
-                node('a', {href: c.kit, download: '', textContent: 'Descargar kit (SVG y PNG)'}), change));
-        });
-        box.append(grid);
-    }
-
-    function watch(box, logo) {
-        if (['ready', 'failed'].includes(logo.status)) return;
-        setTimeout(async () => {
-            try {
-                const body = new FormData();
-                body.append('logo_id', logo.id);
-                const next = (await call('onStatus', body)).logo;
-                if (next.status !== logo.status) paint(box, next);
-                logo = next;
-            } catch (e) { /* se reintenta en la siguiente vuelta */ }
-            watch(box, logo);
-        }, 5000);
-    }
-
-    list.querySelectorAll('article').forEach(box => {
-        const logo = JSON.parse(box.dataset.logo);
-        paint(box, logo);
-        watch(box, logo);
-    });
-
-    el.image.addEventListener('change', () => {
-        form.querySelector('.vl-logo-use').hidden = !el.image.files.length;
-        el.prompt.required = !el.image.files.length && !el.parent_id.value;
+    // Con una referencia en la carpeta, el texto pasa a ser opcional.
+    let hasImage = false;
+    form.addEventListener('viral:library', e => {
+        hasImage = e.detail.assets.some(a => a.kind === 'image' && (a.role === 'reference' || a.role === 'logo'));
+        form.querySelector('.vl-logo-use').hidden = !hasImage || !!el.parent_id.value;
+        el.prompt.required = !hasImage && !el.parent_id.value;
     });
 
     // ── disposición y tipografía ──
@@ -112,7 +78,6 @@
         form.querySelector('.vl-font-other').hidden = el.font.value !== 'other';
         form.querySelector('.vl-font-upload').hidden = el.font.value !== 'upload';
         el.font_family.required = el.layout.value !== 'icon' && el.font.value === 'other';
-        el.font_file.required = el.layout.value !== 'icon' && el.font.value === 'upload';
         samples();
     }
     // Un grupo al azar de la preselección; la fuente elegida se queda al pedir otras.
@@ -145,54 +110,6 @@
     shuffle();
     syncPick();
 
-    // ── cuenta: se abre encima del formulario para no perder nada ──
-    const dialog = document.getElementById('vl-account');
-    const account = dialog.querySelector('form');
-    let mode = 'register';
-    let resume = false;
-
-    function setMode(next) {
-        mode = next;
-        const register = mode === 'register';
-        dialog.querySelector('h2').textContent = register ? 'Crea tu cuenta para diseñar' : 'Entra a tu cuenta';
-        dialog.querySelector('.vl-acc-name').hidden = !register;
-        dialog.querySelector('[type=submit]').textContent = register ? 'Crear cuenta' : 'Entrar';
-        dialog.querySelector('.vl-acc-switch').textContent = register ? 'Ya tengo cuenta' : 'Crear una cuenta';
-        account.elements.password.autocomplete = register ? 'new-password' : 'current-password';
-        dialog.querySelector('.vl-acc-error').textContent = '';
-    }
-
-    function openAccount(thenGenerate, next) {
-        resume = thenGenerate;
-        setMode(next);
-        dialog.showModal();
-    }
-
-    dialog.querySelector('.vl-acc-switch').addEventListener('click', () => setMode(mode === 'register' ? 'login' : 'register'));
-    dialog.querySelector('.vl-acc-close').addEventListener('click', () => dialog.close());
-    account.addEventListener('submit', async () => {
-        const button = account.querySelector('[type=submit]');
-        button.disabled = true;
-        try {
-            const body = new FormData(account);
-            body.append('mode', mode);
-            const res = await call('onAccount', body);
-            window.viralCsrf = res.csrf;
-            dialog.close();
-            document.getElementById('vl-login')?.replaceWith(node('span', {className: 'vl-vid-who', textContent: res.email}));
-            if (resume) generate.click();
-            else location.reload();
-        } catch (e) {
-            dialog.querySelector('.vl-acc-error').textContent = e.message;
-        }
-        button.disabled = false;
-    });
-    document.getElementById('vl-login')?.addEventListener('click', () => openAccount(false, 'login'));
-    document.getElementById('vl-logout')?.addEventListener('click', async () => {
-        await call('onLogout', new FormData());
-        location.reload();
-    });
-
     generate.addEventListener('click', async () => {
         if (!form.reportValidity()) return;
         generate.disabled = true;
@@ -201,17 +118,17 @@
             const {logo, needsAccount} = await call('onCreate', new FormData(form));
             if (needsAccount) {
                 status.textContent = '';
-                openAccount(true, 'register');
+                window.viralAccount.open(() => generate.click());
             } else {
-                const box = document.createElement('article');
-                paint(box, logo);
-                list.prepend(box);
-                watch(box, logo);
-                status.textContent = 'Diseño en cola: aparecerá abajo. Puedes cerrar la página.';
+                location.href = '/panel#logo-' + logo.id;
+                return;
             }
         } catch (e) {
             status.textContent = e.message;
         }
         generate.disabled = false;
     });
+
+    // Desde el panel: «Corregir o mejorar» abre este formulario en modo cambios.
+    if (window.viralAdjust) adjust(window.viralAdjust.item, window.viralAdjust.concept);
 })();

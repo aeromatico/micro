@@ -1,0 +1,25 @@
+description = "Selector de recursos por carpetas, el mismo en todas las áreas."
+==
+<div class="vl-lib" data-library="{{ library|json_encode }}" data-accept="{{ accept|default('image,video,audio,font') }}" data-manage="{{ manage ? 1 : 0 }}">
+    <div class="vl-lib-bar">
+        <label>Carpeta
+            <select name="folder" class="vl-lib-folder">
+                <option value="">{{ manage ? 'Elige una carpeta' : 'Sin recursos' }}</option>
+                {% for f in library.folders %}<option value="{{ f.id }}">{{ f.name }} ({{ f.count }})</option>{% endfor %}
+            </select>
+        </label>
+        <label>Nueva carpeta
+            <input type="text" class="vl-lib-name" maxlength="60" placeholder="Ej.: Cafetería Aroma">
+        </label>
+        <button type="button" class="btn vl-lib-create">Crear</button>
+        <button type="button" class="vl-lib-remove" hidden>Borrar carpeta</button>
+    </div>
+    <div class="vl-drop">
+        <input type="file" class="vl-lib-input" id="vl-lib-input" multiple>
+        <p>Arrastra aquí tus archivos o <label for="vl-lib-input">elígelos</label></p>
+        <small class="vl-lib-formats"></small>
+    </div>
+    <p class="vl-lib-status" role="status" aria-live="polite"></p>
+    <ul class="vl-files vl-lib-files"></ul>
+</div>
+<script src="{{ 'assets/js/library.js' | theme }}?v=1" defer></script>

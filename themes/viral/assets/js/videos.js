@@ -4,9 +4,6 @@
     if (!form) return;
     const el = form.elements;
     const status = form.querySelector('.vl-video-status');
-    const list = document.querySelector('.vl-vid-list ul');
-    const LABELS = {queued: 'En cola', voice: 'Grabando la voz', storyboard: 'Diseñando las escenas', render: 'Renderizando (unos 5 minutos)', ready: 'Listo', failed: 'Falló'};
-
     async function call(handler, body) {
         const res = await fetch(location.pathname, {
             method: 'POST', body, credentials: 'same-origin',
@@ -19,57 +16,9 @@
         return json;
     }
 
-    function data(values) {
-        const body = new FormData();
-        Object.entries(values).forEach(([k, v]) => body.append(k, v));
-        return body;
-    }
-
     function node(tag, props) {
         return Object.assign(document.createElement(tag), props);
     }
-
-    function paint(li, video) {
-        li.textContent = '';
-        li.append(node('b', {textContent: video.title}), node('span', {textContent: video.date + ' · ' + (LABELS[video.status] || video.status) + (video.error ? ': ' + video.error : '')}));
-        if (video.url) {
-            li.append(node('video', {src: video.url, controls: true, playsInline: true, preload: 'metadata'}), node('a', {href: video.url, download: '', textContent: 'Descargar'}));
-        }
-        if (video.url && window.viralAdmin) {
-            const save = node('button', {type: 'button', className: 'btn vl-vid-save', textContent: 'Guardar como plantilla'});
-            save.addEventListener('click', async () => {
-                const name = prompt('Nombre de la plantilla');
-                if (!name) return;
-                save.disabled = true;
-                try {
-                    await call('onSavePreset', data({video_id: video.id, name}));
-                    location.reload();
-                } catch (e) {
-                    alert(e.message);
-                    save.disabled = false;
-                }
-            });
-            li.append(save);
-        }
-    }
-
-    function watch(li, video) {
-        if (['ready', 'failed'].includes(video.status)) return;
-        setTimeout(async () => {
-            try {
-                const next = (await call('onStatus', data({video_id: video.id}))).video;
-                if (next.status !== video.status) paint(li, next);
-                video = next;
-            } catch (e) { /* se reintenta en la siguiente vuelta */ }
-            watch(li, video);
-        }, 10000);
-    }
-
-    list.querySelectorAll('li').forEach(li => {
-        const video = JSON.parse(li.dataset.video);
-        paint(li, video);
-        watch(li, video);
-    });
 
     const count = form.querySelector('.vl-count');
     const updateCount = () => {
@@ -111,6 +60,10 @@
     }
 
     form.querySelectorAll('input[name="preset"]').forEach(radio => radio.addEventListener('change', () => apply(radio)));
+    // Desde «Estilos» del panel llega con el estilo elegido.
+    const wanted = new URLSearchParams(location.search).get('estilo');
+    const chosen = wanted && form.querySelector('input[name="preset"][value="' + CSS.escape(wanted) + '"]');
+    if (chosen) chosen.checked = true;
     apply(form.querySelector('input[name="preset"]:checked'));
 
     const audio = form.querySelector('audio');
@@ -124,82 +77,13 @@
 
     const generate = form.querySelector('.vl-generate');
 
-    // ── recursos: se guardan aquí y se mandan al generar ──
-    const picker = document.getElementById('vid-resources');
-    const drop = form.querySelector('.vl-drop');
-    const files = form.querySelector('.vl-files');
-    let resources = [];
-
-    function renderFiles() {
-        files.textContent = '';
-        resources.forEach((item, i) => {
-            const video = item.file.type.startsWith('video/');
-            const thumb = node(video ? 'video' : 'img', {src: item.url});
-            if (video) thumb.muted = true;
-            else thumb.alt = '';
-            const about = node('input', {value: item.about, maxLength: 90, placeholder: '¿Qué se ve? Ej.: nuestro local'});
-            about.setAttribute('aria-label', 'Descripción de ' + item.file.name);
-            about.addEventListener('input', () => { item.about = about.value; });
-            const remove = node('button', {type: 'button', textContent: 'Quitar'});
-            remove.addEventListener('click', () => {
-                URL.revokeObjectURL(item.url);
-                resources.splice(i, 1);
-                renderFiles();
-            });
-            const li = node('li', {});
-            li.append(thumb, node('span', {textContent: item.file.name}), about, remove);
-            files.append(li);
-        });
-    }
-
-    function addFiles(list) {
-        const problems = [];
-        Array.from(list).forEach(file => {
-            if (!/^(image\/(jpeg|png|webp)|video\/(mp4|quicktime|webm))$/.test(file.type)) problems.push(file.name + ': formato no admitido.');
-            else if (file.size > 40 * 1048576) problems.push(file.name + ': pasa de 40 MB.');
-            else if (resources.length >= 16) problems.push(file.name + ': ya hay 16 recursos.');
-            else resources.push({file, about: '', url: URL.createObjectURL(file)});
-        });
-        status.textContent = problems.join(' ');
-        renderFiles();
-    }
-
-    picker.addEventListener('change', () => { addFiles(picker.files); picker.value = ''; });
-    ['dragenter', 'dragover'].forEach(name => drop.addEventListener(name, e => { e.preventDefault(); drop.classList.add('over'); }));
-    ['dragleave', 'drop'].forEach(name => drop.addEventListener(name, e => { e.preventDefault(); drop.classList.remove('over'); }));
-    drop.addEventListener('drop', e => addFiles(e.dataTransfer.files));
-
-    const logo = document.getElementById('vid-logo');
-    const logoPreview = form.querySelector('.vl-logo-preview');
-    logo.addEventListener('change', () => {
-        logoPreview.hidden = !logo.files[0];
-        if (logo.files[0]) logoPreview.src = URL.createObjectURL(logo.files[0]);
-    });
-
-    function payload() {
-        const body = new FormData(form);
-        if (!el.logo.files.length) body.delete('logo');
-        if (!el.audio.files.length) body.delete('audio');
-        resources.forEach((item, i) => {
-            body.append('resources[' + i + ']', item.file);
-            body.append('descriptions[' + i + ']', item.about);
-        });
-        return body;
-    }
-
-    function tooBig() {
-        const size = [...resources.map(r => r.file), el.logo.files[0], el.audio.files[0]].reduce((sum, f) => sum + (f ? f.size : 0), 0);
-        return size > 45 * 1048576;
-    }
-
     generate.addEventListener('click', async () => {
         if (!form.reportValidity()) return;
         if (!el.voice.value) { status.textContent = 'Elige una voz.'; return; }
-        if (tooBig()) { status.textContent = 'Los archivos pasan de 45 MB en total. Quita alguno.'; return; }
         generate.disabled = true;
-        status.textContent = 'Subiendo…';
+        status.textContent = 'Enviando…';
         try {
-            const {video, needsAccount, needsCredits} = await call('onCreate', payload());
+            const {video, needsAccount, needsCredits} = await call('onCreate', new FormData(form));
             if (needsAccount) {
                 generate.disabled = false;
                 status.textContent = '';
@@ -213,11 +97,8 @@
                 status.append(node('a', {href: '/panel', target: '_blank', textContent: 'Recargar en mi panel'}));
                 return;
             }
-            const li = document.createElement('li');
-            paint(li, video);
-            list.prepend(li);
-            watch(li, video);
-            status.textContent = 'Video en cola. Puedes cerrar la página: seguirá produciéndose.';
+            location.href = '/panel#video-' + video.id;
+            return;
         } catch (e) {
             status.textContent = e.message;
         }

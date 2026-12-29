@@ -1,69 +1,99 @@
 title = "Mi panel"
 url = "/panel"
 layout = "main"
-meta_description = "Tu saldo y tus videos."
+meta_description = "Todo lo que generas, tus recursos y tu saldo."
 is_hidden = 0
 
 [viralPanel]
 [viralAccount]
+[viralLibrary]
 ==
 <div class="vl-cast">
     <div class="vl-wrap">
-        {% partial 'navbar' navActive='panel' navWho=(logged ? siteUser : null) navLogout=true navLogin=true %}
+        {% partial 'navbar' navActive='panel' navWho=account navLogout=siteAccount navLogin=true %}
 
         {% if not logged %}
-        <p class="vl-empty">Entra a tu cuenta para ver tu saldo y tus videos.</p>
+        <p class="vl-empty">Entra a tu cuenta para ver lo que generaste.</p>
         {% else %}
-        <section class="vl-vid-list vl-panel-balance" aria-label="Saldo">
-            <h2>Saldo</h2>
-            {% if price %}
-                <p class="vl-panel-big">{{ balance }} <small>{{ price.label }}</small></p>
-                <p>Te alcanza para <b>{{ left }}</b> video{{ left == 1 ? '' : 's' }}. Cada uno cuesta {{ price.coins }} (Bs {{ price.bs }}).</p>
-                <div class="vl-panel-packs">
-                    {% for p in packs %}<button type="button" class="btn vl-char-btn" data-videos="{{ p.videos }}">{{ p.videos }} video{{ p.videos == 1 ? '' : 's' }} · Bs {{ p.amount }}</button>{% endfor %}
-                </div>
-                <div class="vl-panel-qr" hidden><img alt="QR para pagar la recarga"><p role="status"></p></div>
-                <p class="vl-video-status" role="alert"></p>
-            {% else %}
-                <p>Las recargas todavía no están disponibles.</p>
-            {% endif %}
-        </section>
+        <div class="vl-tabs" role="tablist">
+            <button type="button" class="btn" role="tab" data-tab="generaciones" aria-selected="true">Generaciones</button>
+            <button type="button" class="btn" role="tab" data-tab="recursos" aria-selected="false">Recursos</button>
+            {% if isAdmin %}<button type="button" class="btn" role="tab" data-tab="estilos" aria-selected="false">Estilos</button>
+            {% else %}<button type="button" class="btn" role="tab" data-tab="saldo" aria-selected="false">Saldo y cobros</button>{% endif %}
+        </div>
 
-        {% if payout %}
-        <section class="vl-vid-list vl-panel-payout" id="cobro" aria-label="Cómo cobras">
-            <h2>Cómo cobras</h2>
-            {% if payout.kyc == 'verified' %}
-                {% if payout.qr %}<p>Este es el QR con el que te pagamos.</p><img class="vl-panel-myqr" src="{{ payout.qr }}" alt="Tu QR de cobro">
-                {% else %}<p>Sube el QR de tu banco para que podamos pagarte.</p>{% endif %}
-                <p><label class="btn vl-char-btn" for="vl-payout-qr">{{ payout.qr ? 'Cambiar mi QR' : 'Subir mi QR' }}</label>
-                <input id="vl-payout-qr" class="vl-sr" type="file" accept="image/jpeg,image/png,image/webp"></p>
-            {% elseif payout.available %}
-                <p>Para agregar tu QR de cobro primero verifica tu identidad: una foto de tu carnet y una selfie. Toma un par de minutos.</p>
-                {% if payout.kyc == 'rejected' %}<p><strong>No pudimos verificarte.</strong> Puedes intentar de nuevo.</p>{% endif %}
-                <p><button type="button" class="btn vl-char-btn" id="vl-kyc">{{ payout.kyc == 'pending' ? 'Continuar verificación' : 'Verificar y agregar mi QR' }}</button></p>
-            {% else %}
-                <p>Pronto podrás agregar tu QR de cobro.</p>
-            {% endif %}
+        <section class="vl-vid-list vl-tab" data-panel="generaciones" aria-label="Generaciones">
+            <h2>{{ isAdmin ? 'Cuenta master' : 'Lo que generaste' }}</h2>
+            <div class="vl-filters">
+                {% for key, label in {'': 'Todo', 'video': 'Videos', 'logo': 'Logos', 'ad': 'Anuncios'} %}<button type="button" class="btn" data-filter="{{ key }}" aria-pressed="{{ key == '' ? 'true' : 'false' }}">{{ label }}</button>{% endfor %}
+                {% if isAdmin %}<button type="button" class="btn" data-filter="character" aria-pressed="false">Personajes</button>{% endif %}
+            </div>
             <p class="vl-video-status" role="alert"></p>
+            <div class="vl-items" data-items="{{ items|json_encode }}" data-music="{{ music|json_encode }}" data-admin="{{ isAdmin ? 1 : 0 }}"></div>
+            <p class="vl-vid-empty" hidden>Todavía no hay nada aquí. Crea un <a href="/videos-ia">video</a>, un <a href="/logos-ia">logo</a> o un <a href="/ads-ia">anuncio</a>.</p>
         </section>
-        {% endif %}
 
-        <section class="vl-vid-list" aria-label="Tus videos">
-            <h2>Tus videos</h2>
+        <section class="vl-vid-list vl-tab" data-panel="recursos" aria-label="Recursos" hidden>
+            <h2>Tus recursos</h2>
+            <p>Ordena logos, fotos, capturas, audios y clips por carpetas. Al crear un video, logo o anuncio solo eliges la carpeta.</p>
+            {% partial 'library' manage=true %}
+        </section>
+
+        {% if isAdmin %}
+        <section class="vl-vid-list vl-tab" data-panel="estilos" aria-label="Estilos" hidden>
+            <h2>Estilos guardados</h2>
             <ul>
-                {% for v in videos %}<li data-running="{{ v.status in ['ready', 'failed'] ? 0 : 1 }}"><b>{{ v.title }}</b><span>{{ v.date }} · {{ v.status == 'ready' ? 'Listo' : (v.status == 'failed' ? 'Falló (saldo devuelto): ' ~ v.error : 'En producción') }}</span>
-                    {% if v.url %}<video src="{{ v.url }}" controls playsinline preload="metadata"></video><a href="{{ v.url }}" download>Descargar</a>{% endif %}</li>{% endfor %}
+                {% for p in presets %}<li><b>{{ p.name }}</b><span>{{ p.voice ? 'voz ' ~ p.voice : '' }}</span>
+                    {% if p.example %}<video src="{{ p.example }}" controls playsinline preload="none"></video>{% endif %}
+                    <div class="vl-item-actions"><a href="/videos-ia?estilo={{ p.id }}">Usar</a><button type="button" class="btn" data-delete-preset="{{ p.id }}" data-name="{{ p.name }}">Borrar</button></div></li>
+                {% else %}<li>Aún no hay estilos. Guarda uno desde un video terminado.</li>{% endfor %}
             </ul>
-            <p class="vl-vid-empty">Todavía no hay videos. <a href="/videos-ia">Crea el primero</a>.</p>
         </section>
+        {% else %}
+        <div class="vl-tab" data-panel="saldo" hidden>
+            <section class="vl-vid-list vl-panel-balance" aria-label="Saldo">
+                <h2>Saldo</h2>
+                {% if price %}
+                    <p class="vl-panel-big">{{ balance }} <small>{{ price.label }}</small></p>
+                    <p>Te alcanza para <b>{{ left }}</b> video{{ left == 1 ? '' : 's' }}. Cada uno cuesta {{ price.coins }} (Bs {{ price.bs }}).</p>
+                    <div class="vl-panel-packs">
+                        {% for p in packs %}<button type="button" class="btn vl-char-btn" data-videos="{{ p.videos }}">{{ p.videos }} video{{ p.videos == 1 ? '' : 's' }} · Bs {{ p.amount }}</button>{% endfor %}
+                    </div>
+                    <div class="vl-panel-qr" hidden><img alt="QR para pagar la recarga"><p role="status"></p></div>
+                    <p class="vl-video-status" role="alert"></p>
+                {% else %}
+                    <p>Las recargas todavía no están disponibles.</p>
+                {% endif %}
+            </section>
 
-        {% if movements %}
-        <section class="vl-vid-list" aria-label="Movimientos">
-            <h2>Movimientos</h2>
-            <table class="vl-panel-moves">
-                {% for m in movements %}<tr><td>{{ m.date }}</td><td>{{ m.what }}</td><td>{{ m.amount > 0 ? '+' : '' }}{{ m.amount }}</td></tr>{% endfor %}
-            </table>
-        </section>
+            {% if payout %}
+            <section class="vl-vid-list vl-panel-payout" id="cobro" aria-label="Cómo cobras">
+                <h2>Cómo cobras</h2>
+                {% if payout.kyc == 'verified' %}
+                    {% if payout.qr %}<p>Este es el QR con el que te pagamos.</p><img class="vl-panel-myqr" src="{{ payout.qr }}" alt="Tu QR de cobro">
+                    {% else %}<p>Sube el QR de tu banco para que podamos pagarte.</p>{% endif %}
+                    <p><label class="btn vl-char-btn" for="vl-payout-qr">{{ payout.qr ? 'Cambiar mi QR' : 'Subir mi QR' }}</label>
+                    <input id="vl-payout-qr" class="vl-sr" type="file" accept="image/jpeg,image/png,image/webp"></p>
+                {% elseif payout.available %}
+                    <p>Para agregar tu QR de cobro primero verifica tu identidad: una foto de tu carnet y una selfie. Toma un par de minutos.</p>
+                    {% if payout.kyc == 'rejected' %}<p><strong>No pudimos verificarte.</strong> Puedes intentar de nuevo.</p>{% endif %}
+                    <p><button type="button" class="btn vl-char-btn" id="vl-kyc">{{ payout.kyc == 'pending' ? 'Continuar verificación' : 'Verificar y agregar mi QR' }}</button></p>
+                {% else %}
+                    <p>Pronto podrás agregar tu QR de cobro.</p>
+                {% endif %}
+                <p class="vl-video-status" role="alert"></p>
+            </section>
+            {% endif %}
+
+            {% if movements %}
+            <section class="vl-vid-list" aria-label="Movimientos">
+                <h2>Movimientos</h2>
+                <table class="vl-panel-moves">
+                    {% for m in movements %}<tr><td>{{ m.date }}</td><td>{{ m.what }}</td><td>{{ m.amount > 0 ? '+' : '' }}{{ m.amount }}</td></tr>{% endfor %}
+                </table>
+            </section>
+            {% endif %}
+        </div>
         {% endif %}
         {% endif %}
 
@@ -73,4 +103,4 @@ is_hidden = 0
 {% partial 'account-dialog' %}
 <script>window.viralCsrf = '{{ csrf }}';</script>
 <script src="{{ 'assets/js/account.js' | theme }}?v=1"></script>
-{% if logged %}<script src="{{ 'assets/js/panel.js' | theme }}?v=2"></script>{% endif %}
+{% if logged %}<script src="{{ 'assets/js/panel.js' | theme }}?v=3"></script>{% endif %}

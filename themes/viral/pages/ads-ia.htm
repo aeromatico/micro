@@ -5,6 +5,8 @@ meta_description = "Crea anuncios con IA para tus redes desde una descripción, 
 is_hidden = 0
 
 [viralAds]
+[viralAccount]
+[viralLibrary]
 ==
 <div class="vl-cast">
     <div class="vl-wrap">
@@ -27,11 +29,11 @@ is_hidden = 0
                 <label for="ad-contact">WhatsApp, web o dirección que debe aparecer (opcional)</label>
                 <input class="vl-logo-input" id="ad-contact" name="contact" maxlength="80">
             </div>
-            <label for="ad-photo">Foto del producto o captura (recomendado)</label>
-            <input id="ad-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp">
-            <label for="ad-logo">Tu logo (opcional)</label>
-            <input id="ad-logo" name="logo" type="file" accept="image/jpeg,image/png,image/webp">
-            <p class="vl-vid-hint">¿No tienes logo? <a href="/logos-ia">Créalo en Logos IA</a> y sube el PNG.</p>
+            <div class="vl-ad-new">
+                <label>Foto del producto y logo: elige una carpeta (recomendado)</label>
+                {% partial 'library' accept='image' %}
+                <p class="vl-vid-hint">Marca la foto como «Producto» y tu logo como «Logo». ¿No tienes logo? <a href="/logos-ia">Créalo en Logos IA</a>.</p>
+            </div>
             <fieldset class="vl-pick vl-formats vl-ad-new">
                 <legend>Formato</legend>
                 <label><input type="radio" name="format" value="auto" checked><span><b>Sorpréndeme</b><small>Tres formatos distintos</small></span></label>
@@ -60,27 +62,10 @@ is_hidden = 0
             <p class="vl-vid-hint">Revisa el texto de cada anuncio antes de publicarlo: la IA puede equivocarse. Sube solo fotos y logos que puedas usar.</p>
         </form>
 
-        <section class="vl-vid-list vl-logo-list" aria-label="Tus anuncios">
-            <h2>Tus anuncios</h2>
-            <div class="vl-logo-runs">{% for a in ads %}<article data-ad="{{ a|json_encode }}"></article>{% endfor %}</div>
-            <p class="vl-vid-empty">Todavía no hay anuncios.</p>
-        </section>
-
         <footer class="vl-foot"><a href="/terminos">Términos</a> · <a href="/privacidad">Privacidad</a></footer>
     </div>
 </div>
-<dialog class="vl-vid-account" id="vl-account" aria-labelledby="vl-account-title">
-    <form onsubmit="return false">
-        <h2 id="vl-account-title">Crea tu cuenta para diseñar</h2>
-        <p>Lo que escribiste se queda aquí.</p>
-        <label class="vl-acc-name">Nombre<input name="name" autocomplete="name" maxlength="120"></label>
-        <label>Correo<input name="email" type="email" autocomplete="email" required></label>
-        <label>Contraseña (mínimo 8)<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
-        <p class="vl-acc-error" role="alert"></p>
-        <button type="submit" class="btn vl-char-btn">Crear cuenta</button>
-        <button type="button" class="vl-acc-switch">Ya tengo cuenta</button>
-        <button type="button" class="vl-acc-close">Cerrar</button>
-    </form>
-</dialog>
-<script>window.viralCsrf = '{{ csrf }}';</script>
-<script src="{{ 'assets/js/ads.js' | theme }}?v=1"></script>
+{% partial 'account-dialog' %}
+<script>window.viralCsrf = '{{ csrf }}'; window.viralAdjust = {{ adjust|json_encode|raw }};</script>
+<script src="{{ 'assets/js/account.js' | theme }}?v=1"></script>
+<script src="{{ 'assets/js/ads.js' | theme }}?v=2"></script>

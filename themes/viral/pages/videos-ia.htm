@@ -6,6 +6,7 @@ is_hidden = 0
 
 [viralVideos]
 [viralAccount]
+[viralLibrary]
 ==
 <div class="vl-cast">
     <div class="vl-wrap">
@@ -34,7 +35,6 @@ is_hidden = 0
             <p class="vl-count" aria-live="polite"></p>
 
             <div class="vl-video-options">
-                <div class="vl-logo-field"><label for="vid-logo">Logo (PNG con fondo transparente, ideal)</label><input id="vid-logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp"><img class="vl-logo-preview" alt="Vista previa del logo" hidden></div>
                 <div><label for="vid-brand">Marca en pantalla</label><input id="vid-brand" name="brand_name" maxlength="14" required></div>
                 <div><label for="vid-say">Cómo se pronuncia (opcional)</label><input id="vid-say" name="brand_say" maxlength="40" placeholder="Ej.: Bolivia Host"></div>
                 <div><label for="vid-url">Dirección del cierre (opcional)</label><input id="vid-url" name="brand_url" maxlength="34"></div>
@@ -42,19 +42,14 @@ is_hidden = 0
                 <div><label for="vid-voice">Voz</label><select id="vid-voice" name="voice"><option value="">Elige una voz</option>{% for v in voices %}<option value="{{ v.id }}" data-preview="{{ v.preview_url }}">{{ v.name }}</option>{% endfor %}</select>
                     <button type="button" class="btn vl-vid-listen">▶ Escuchar</button><audio controls hidden></audio></div>
                 <div><label for="vid-music">Música de fondo</label><select id="vid-music" name="music"><option value="">Sin música</option>{% for m in music %}<option value="{{ m }}">{{ m }}</option>{% endfor %}</select></div>
-                <div><label for="vid-audio">O sube tu propio audio de fondo</label><input id="vid-audio" name="audio" type="file" accept="audio/mpeg,audio/wav,audio/mp4,.m4a"><small>MP3, WAV o M4A, hasta 20 MB. Reemplaza a la lista. Usa música con licencia.</small></div>
             </div>
 
             <label for="vid-instr">3 · Indicaciones de estilo</label>
             <textarea id="vid-instr" name="instructions" rows="4" maxlength="1000" placeholder="Qué mostrar, ritmo, qué evitar…"></textarea>
 
-            <label for="vid-resources">Recursos: imágenes y videos (opcional)</label>
-            <div class="vl-drop">
-                <input id="vid-resources" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" multiple>
-                <p>Arrastra aquí tus archivos o <label for="vid-resources">elígelos</label></p>
-            </div>
-            <ul class="vl-files" aria-live="polite"></ul>
-            <p class="vl-vid-hint">Fotos, productos, capturas, diseños o clips. Hasta 16 archivos y 45 MB en total. Describe cada uno para que aparezca en el momento correcto. De cada video se usan hasta 20 s, sin su sonido. Sube solo material que puedas publicar.</p>
+            <label>4 · Recursos: elige una carpeta (opcional)</label>
+            {% partial 'library' accept='image,video,audio' %}
+            <p class="vl-vid-hint">Marca cuál es el logo y cuál el audio de fondo, y describe el resto para que aparezca en el momento correcto. Hasta 16 imágenes y videos por video; de cada video se usan hasta 20 s, sin su sonido. Sube solo material que puedas publicar.</p>
 
             {% if price and not isAdmin %}<p class="vl-vid-price">Cada video cuesta <b>{{ price.coins }} {{ price.label }}</b> (Bs {{ price.bs }}).{% if left is not same as(null) %} Te alcanza para {{ left }}.{% endif %}</p>{% endif %}
             <fieldset class="vl-mode">
@@ -66,15 +61,10 @@ is_hidden = 0
             <button type="button" class="btn vl-char-btn vl-generate">Generar video</button>
         </form>
 
-        <section class="vl-vid-list" aria-label="Videos generados">
-            <h2>Tus videos</h2>
-            <ul>{% for v in videos %}<li data-video="{{ v|json_encode }}"></li>{% endfor %}</ul>
-            <p class="vl-vid-empty">Todavía no hay videos.</p>
-        </section>
         <footer class="vl-foot"><a href="/terminos">Términos</a> · <a href="/privacidad">Privacidad</a></footer>
     </div>
 </div>
 {% partial 'account-dialog' %}
-<script>window.viralCsrf = '{{ csrf }}'; window.viralAdmin = {{ isAdmin ? 'true' : 'false' }};</script>
+<script>window.viralCsrf = '{{ csrf }}'; </script>
 <script src="{{ 'assets/js/account.js' | theme }}?v=1"></script>
-<script src="{{ 'assets/js/videos.js' | theme }}?v=5"></script>
+<script src="{{ 'assets/js/videos.js' | theme }}?v=6"></script>

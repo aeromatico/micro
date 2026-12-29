@@ -58,10 +58,7 @@ is_hidden = 0
                             {% if not hasHeygen %}<p class="vl-profile-note">Falta la llave de HeyGen (panel → Productor → Llaves de proveedores).</p>{% endif %}
                             <p class="vl-video-status" role="status" aria-live="polite"></p>
                             <button type="button" class="btn vl-char-btn vl-generate" {% if not hasHeygen %}disabled{% endif %}>Generar video</button>
-                            <div class="vl-results">
-                                <h4>Videos generados</h4>
-                                <ul>{% for v in c.videos %}<li data-video="{{ v.id }}" data-status="{{ v.status }}" data-url="{{ v.url }}" data-error="{{ v.error }}" data-label="{{ v.date }} · {{ v.excerpt }}"></li>{% endfor %}</ul>
-                            </div>
+                            <p class="vl-profile-note">Los videos generados están en <a href="/panel">Mi panel</a>.</p>
                         {% else %}
                             <p class="vl-profile-note">La generación aún no está disponible al público.</p>
                             <button type="button" class="btn vl-char-btn" disabled>Generar video próximamente</button>
@@ -175,5 +172,5 @@ document.querySelectorAll('dialog.vl-profile').forEach(function (profile) {
 </script>
 {% if canGenerate %}
 <script>window.viralCsrf = '{{ csrf }}';</script>
-<script src="{{ 'assets/js/studio.js' | theme }}?v=3"></script>
+<script src="{{ 'assets/js/studio.js' | theme }}?v=4"></script>
 {% endif %}

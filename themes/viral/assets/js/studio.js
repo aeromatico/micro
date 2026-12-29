@@ -14,37 +14,10 @@
         return json;
     }
 
-    const LABELS = {queued: 'En cola', producing: 'Produciendo (tarda unos minutos)', ready: 'Listo', failed: 'Falló'};
-
-    function paint(li, video) {
-        li.dataset.status = video.status;
-        li.textContent = video.date + ' · ' + video.excerpt + ' — ' + (LABELS[video.status] || video.status);
-        if (video.error) li.append(': ' + video.error);
-        if (video.url) {
-            const player = document.createElement('video');
-            Object.assign(player, {src: video.url, controls: true, playsInline: true, preload: 'metadata'});
-            const link = document.createElement('a');
-            Object.assign(link, {href: video.url, download: '', textContent: 'Descargar'});
-            li.append(player, link);
-        }
-    }
-
-    function watch(li) {
-        if (!['queued', 'producing'].includes(li.dataset.status)) return;
-        setTimeout(async () => {
-            try {
-                const {video} = await call('onVideoStatus', {video_id: li.dataset.video});
-                if (video.status !== li.dataset.status) paint(li, video);
-            } catch (e) { /* se reintenta en la siguiente vuelta */ }
-            watch(li);
-        }, 15000);
-    }
-
     document.querySelectorAll('.vl-video-form').forEach(form => {
         const audio = form.querySelector('.vl-voice-test audio');
         if (!audio) return;
         const status = form.querySelector('.vl-video-status');
-        const list = form.querySelector('.vl-results ul');
         const script = form.elements.script;
         const count = form.querySelector('.vl-count');
         const data = () => {
@@ -53,12 +26,6 @@
             out.character_id = form.dataset.character;
             return out;
         };
-
-        list.querySelectorAll('li').forEach(li => {
-            const [date, ...rest] = li.dataset.label.split(' · ');
-            paint(li, {status: li.dataset.status, url: li.dataset.url, error: li.dataset.error, date, excerpt: rest.join(' · ')});
-            watch(li);
-        });
 
         const updateCount = () => {
             const words = script.value.trim().split(/\s+/).filter(Boolean).length;
@@ -104,12 +71,7 @@
             if (!confirm('Se generará un video de ' + form.dataset.name + ' y se descontará saldo de HeyGen. ¿Continuar?')) return;
             busy(generate, async () => {
                 const {video} = await call('onGenerate', data());
-                const li = document.createElement('li');
-                li.dataset.video = video.id;
-                paint(li, video);
-                list.prepend(li);
-                watch(li);
-                status.textContent = 'Video en cola. Puedes cerrar la página: seguirá produciéndose.';
+                location.href = '/panel#character-' + video.id;
             });
         });
     });
