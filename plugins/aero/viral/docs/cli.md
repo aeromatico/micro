@@ -10,6 +10,16 @@ El usuario conversa y la sesión ejecuta. Todo lo que se crea aquí aparece en h
 4. Ajustar con `escenas <id>` + editar el JSON + `corregir <id> --escenas=…` (no gasta voz).
 5. Cuando guste: `plantilla <id> --nombre="…"`.
 
+## Cuenta y recursos
+Lo que crea el CLI (y el administrador en pantalla) queda en la cuenta del tenant **master** y se ve en
+`/panel`. Los recursos van en carpetas de la biblioteca:
+
+    bin/viral-video carpetas
+    bin/viral-video subir --folder="HOST" --recurso="/ruta/clip.mp4::presentación" --rol=presenter
+    bin/viral-video recursos --folder="HOST"
+    bin/viral-video crear --folder="HOST" --brand_name=ACME --voice=<id> --guion=/ruta/guion.txt
+    bin/viral-video borrar 5
+
 ## Comandos (desde la raíz del proyecto)
     bin/viral-video lista
     bin/viral-video ver 5
@@ -37,7 +47,9 @@ tiene un campo que el CLI no. Orden acordado: se resuelve por CLI, luego GUI, lu
 | Crear (plantilla o desde cero) | sí | sí | no |
 | Ver estado y descargar | sí | sí | no |
 | Guardar plantilla | sí | sí (admin) | no |
-| Corregir sin pagar voz | sí | **no** | no |
+| Corregir sin pagar voz | sí | sí (panel, admin) | no |
+| Carpetas de recursos | sí | sí | no |
+| Borrar | sí | sí | no |
 | Editar o traer escenas propias | sí | **no** | no |
 | Hoja de cuadros | sí | no (se ve el video) | no |
 

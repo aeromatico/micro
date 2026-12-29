@@ -27,7 +27,7 @@ class ViralAds extends ComponentBase
         $user = Auth::user();
         $this->page['account'] = $admin ? 'Administrador' : $user?->email;
         $this->page['canLogout'] = !$admin && $user;
-        $this->page['ads'] = $this->mine()?->latest('id')->limit(10)->get()->map(fn ($a) => AdFactory::present($a))->all() ?? [];
+        $this->page['adjust'] = $this->adjusting();
         $this->page['prices'] = ['normal' => AdBilling::price('normal'), 'turbo' => AdBilling::price('turbo')];
         $this->page['balance'] = !$admin && $user ? AdBilling::balance((int) $user->id) : null;
         $this->page['formats'] = Formats::ALL;
@@ -55,9 +55,17 @@ class ViralAds extends ComponentBase
         ))];
     }
 
-    public function onStatus(): array
+    /** Diseño que se va a corregir (llega desde el panel). */
+    protected function adjusting(): ?array
     {
-        return ['ad' => AdFactory::present($this->ad((int) post('ad_id')))];
+        $item = $this->mine()?->where('id', (int) get('ajustar'))->where('status', 'ready')->first();
+        if (!$item) {
+            return null;
+        }
+        $data = AdFactory::present($item);
+        $concept = $data['concepts'][(int) get('concepto')] ?? null;
+
+        return $concept ? ['item' => $data, 'concept' => $concept] : null;
     }
 
     protected function mine()

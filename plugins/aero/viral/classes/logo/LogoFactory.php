@@ -1,5 +1,7 @@
 <?php namespace Aero\Viral\Classes\Logo;
 
+use Aero\Viral\Classes\Account;
+use Aero\Viral\Classes\Library\Library;
 use Aero\Viral\Models\Logo;
 use ApplicationException;
 use Illuminate\Http\UploadedFile;
@@ -22,6 +24,13 @@ class LogoFactory
 
     public static function request(int $userId, string $requester, array $input, $image, ?Logo $parent = null, bool $charge = false, $fontFile = null): Logo
     {
+        if (!empty($input['folder']) && !$parent) {
+            $from = Library::forLogo(new Account($requester, $userId), $input['folder']);
+            $image ??= $from['image'];
+            if (($input['font'] ?? '') === 'upload') {
+                $fontFile ??= $from['font'];
+            }
+        }
         $name = trim(mb_substr((string) ($input['name'] ?? ''), 0, 40));
         $prompt = trim(mb_substr((string) ($input['prompt'] ?? ''), 0, 1200));
         $base = null;

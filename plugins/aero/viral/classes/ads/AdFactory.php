@@ -1,5 +1,7 @@
 <?php namespace Aero\Viral\Classes\Ads;
 
+use Aero\Viral\Classes\Account;
+use Aero\Viral\Classes\Library\Library;
 use Aero\Viral\Classes\Logo\Palette;
 use Aero\Viral\Classes\ViralAi;
 use Aero\Viral\Models\Ad;
@@ -21,6 +23,14 @@ class AdFactory
 
     public static function request(int $userId, string $requester, array $input, $photo, $logo, ?Ad $parent = null, bool $charge = false): Ad
     {
+        if (!empty($input['folder'])) {
+            $from = Library::forAd(new Account($requester, $userId), $input['folder']);
+            // Al ajustar se conservan la foto y el logo del anuncio.
+            if (!$parent) {
+                $photo ??= $from['photo'];
+                $logo ??= $from['logo'];
+            }
+        }
         $clean = static fn ($key, int $max) => trim(mb_substr((string) ($input[$key] ?? ''), 0, $max));
         $base = null;
         if ($parent) {

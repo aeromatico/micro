@@ -26,13 +26,10 @@ class ViralCharacters extends ComponentBase
         $voices = $canGenerate ? VideoStudio::voices() : [];
 
         if ($canGenerate) {
-            $videos = CharacterVideo::whereIn('character_id', array_column($characters, 'id'))->latest('id')->limit(100)->get()->groupBy('character_id');
-
             foreach ($characters as &$c) {
                 $name = mb_strtolower($c['name']);
                 // Primero las voces que llevan el nombre del personaje.
                 $c['voices'] = collect($voices)->sortByDesc(fn ($v) => preg_match('/\b' . preg_quote($name, '/') . '\b/u', mb_strtolower($v['name'])))->values()->all();
-                $c['videos'] = ($videos[$c['id']] ?? collect())->take(5)->map(fn ($v) => VideoStudio::present($v))->all();
             }
             unset($c);
         }

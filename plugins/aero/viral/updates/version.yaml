@@ -59,3 +59,6 @@
 1.18.0:
     - "Nuevo: Ads IA. Crea anuncios desde una descripción, la foto de tu producto y tu logo."
     - create_ads_table.php
+1.19.0:
+    - "Biblioteca de recursos por carpetas y un solo panel para todo lo que se genera."
+    - create_library_tables.php

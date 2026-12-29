@@ -7,7 +7,7 @@ class VideoPreset extends Model
 {
     public $table = 'aero_viral_video_presets';
 
-    public $fillable = ['name', 'slug', 'config'];
+    public $fillable = ['name', 'slug', 'config', 'account'];
 
     protected $jsonable = ['config'];
 }

@@ -55,6 +55,7 @@ class Plugin extends PluginBase
             \Aero\Viral\Components\ViralAds::class => 'viralAds',
             \Aero\Viral\Components\ViralAccount::class => 'viralAccount',
             \Aero\Viral\Components\ViralPanel::class => 'viralPanel',
+            \Aero\Viral\Components\ViralLibrary::class => 'viralLibrary',
         ];
     }
 

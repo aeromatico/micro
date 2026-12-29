@@ -1,10 +1,14 @@
 <?php namespace Aero\Viral\Console;
 
+use Aero\Viral\Classes\Account;
+use Aero\Viral\Classes\Generations;
+use Aero\Viral\Classes\Library\Library;
 use Aero\Viral\Classes\Video\Storyboard;
 use Aero\Viral\Classes\Video\VideoFactory;
 use Aero\Viral\Classes\Video\VideoPresets;
 use Aero\Viral\Classes\VideoStudio;
 use Aero\Viral\Models\AiVideo;
+use Aero\Viral\Models\Folder;
 use Aero\Viral\Models\VideoPreset;
 use ApplicationException;
 use Backend\Models\User;
@@ -21,9 +25,12 @@ use Illuminate\Support\Facades\Process;
 class VideoCli extends Command
 {
     protected $signature = 'viral:video
-        {accion : opciones | lista | ver | crear | escenas | corregir | cuadros | plantilla}
+        {accion : opciones | lista | ver | crear | escenas | corregir | cuadros | plantilla | carpetas | recursos | subir | borrar}
         {id? : id del video}
         {--preset= : id o slug de la plantilla}
+        {--folder= : carpeta de recursos de la cuenta master (id o nombre)}
+        {--rol= : para subir: logo | product | screenshot | background | reference | music | presenter | broll}
+        {--descripcion= : para subir: qué se ve en el archivo}
         {--script= : guion (texto)}
         {--guion= : archivo con el guion}
         {--brand_name=} {--brand_say=} {--brand_url=} {--accent=} {--voice=} {--music=} {--instructions=}
@@ -41,7 +48,7 @@ class VideoCli extends Command
         try {
             $action = 'do' . ucfirst((string) $this->argument('accion'));
             if (!method_exists($this, $action)) {
-                throw new ApplicationException('Acción desconocida. Usa: opciones, lista, ver, crear, escenas, corregir, cuadros o plantilla.');
+                throw new ApplicationException('Acción desconocida. Usa: opciones, lista, ver, crear, escenas, corregir, cuadros, plantilla, carpetas, recursos, subir o borrar.');
             }
             $this->{$action}();
 
@@ -96,6 +103,9 @@ class VideoCli extends Command
             $input['script'] = File::get($this->option('guion'));
         }
         $input['storyboard'] = $this->scenes();
+        if ($this->option('folder')) {
+            $input['folder'] = $this->folder()->id;
+        }
 
         $files = ['resources' => [], 'logo' => $this->upload($this->option('logo')), 'audio' => $this->upload($this->option('audio'))];
         foreach ($this->option('recurso') as $i => $item) {
@@ -149,6 +159,52 @@ class VideoCli extends Command
     {
         $preset = VideoPresets::fromVideo($this->video(), (string) $this->option('nombre'));
         $this->json(['id' => $preset->id, 'slug' => $preset->slug, 'nombre' => $preset->name]);
+    }
+
+    protected function doCarpetas(): void
+    {
+        $this->json(Library::folders($this->account()));
+    }
+
+    protected function doRecursos(): void
+    {
+        $this->json(Library::assets($this->account(), $this->folder()->id));
+    }
+
+    /** Guarda archivos (--recurso=ruta::descripción) en una carpeta; si no existe, se crea. */
+    protected function doSubir(): void
+    {
+        $folder = $this->folder(true);
+        $saved = [];
+        foreach ($this->option('recurso') as $item) {
+            [$path, $about] = explode('::', $item, 2) + [1 => ''];
+            $this->upload($path);
+            $saved[] = Library::present(Library::import($this->account(), $folder, $path, basename($path), $this->option('rol'), $about ?: (string) $this->option('descripcion')));
+        }
+        $this->json(['carpeta' => ['id' => $folder->id, 'nombre' => $folder->name], 'guardados' => $saved]);
+    }
+
+    protected function doBorrar(): void
+    {
+        Generations::delete($this->account(), 'video', $this->video()->id);
+        $this->line('Borrado.');
+    }
+
+    protected function account(): Account
+    {
+        return new Account('admin', $this->owner());
+    }
+
+    protected function folder(bool $create = false): Folder
+    {
+        $key = trim((string) $this->option('folder'));
+        if ($key === '') {
+            throw new ApplicationException('Indica --folder=<id o nombre>.');
+        }
+        $folder = Folder::where('account', $this->account()->key())->where(ctype_digit($key) ? 'id' : 'name', $key)->first();
+
+        return $folder ?? ($create && !ctype_digit($key) ? Library::createFolder($this->account(), $key)
+            : throw new ApplicationException('Esa carpeta no existe (mira «carpetas»).'));
     }
 
     protected function finish(AiVideo $video): void

@@ -41,6 +41,27 @@ class AiVideoTest extends PluginTestCase
         $this->assertNull($other->config['storyboard']);
     }
 
+    public function testAFolderBringsResourcesAndLogoToTheVideo(): void
+    {
+        $account = new \Aero\Viral\Classes\Account('admin', 1);
+        \DB::table('aero_viral_folders')->insert(['id' => $id = random_int(800000000, 900000000), 'account' => $account->key(), 'name' => 'Carpeta video']);
+        $folder = \Aero\Viral\Classes\Library\Library::folder($account, $id);
+        foreach (['logo.png', 'local.png'] as $name) {
+            $path = sys_get_temp_dir() . '/' . uniqid() . $name;
+            imagepng(imagecreatetruecolor(40, 80), $path);
+            \Aero\Viral\Classes\Library\Library::import($account, $folder, $path, $name);
+        }
+        try {
+            $this->made[] = $video = VideoFactory::request(1, $this->input(['folder' => $id]));
+        } finally {
+            \Aero\Viral\Classes\Library\Library::deleteFolder($account, $id);
+        }
+
+        $this->assertSame('logo.png', $video->config['logo']);
+        $this->assertSame(['imagen1'], array_keys($video->config['images']));
+        $this->assertNull($video->config['storyboard'], 'Con recursos nuevos las escenas se diseñan de nuevo.');
+    }
+
     public function testRejectsBadInput(): void
     {
         $this->expectException(ApplicationException::class);

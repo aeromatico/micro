@@ -25,7 +25,7 @@ class ViralLogos extends ComponentBase
         $user = Auth::user();
         $this->page['account'] = $admin ? 'Administrador' : $user?->email;
         $this->page['canLogout'] = !$admin && $user;
-        $this->page['logos'] = $this->mine()?->latest('id')->limit(10)->get()->map(fn ($l) => LogoFactory::present($l))->all() ?? [];
+        $this->page['adjust'] = $this->adjusting();
         $this->page['prices'] = ['normal' => LogoBilling::price('normal'), 'turbo' => LogoBilling::price('turbo')];
         $this->page['balance'] = !$admin && $user ? LogoBilling::balance((int) $user->id) : null;
         $this->page['fonts'] = \Aero\Viral\Classes\Logo\Fonts::GOOGLE;
@@ -52,9 +52,17 @@ class ViralLogos extends ComponentBase
         ))];
     }
 
-    public function onStatus(): array
+    /** Diseño que se va a corregir (llega desde el panel). */
+    protected function adjusting(): ?array
     {
-        return ['logo' => LogoFactory::present($this->logo((int) post('logo_id')))];
+        $item = $this->mine()?->where('id', (int) get('ajustar'))->where('status', 'ready')->first();
+        if (!$item) {
+            return null;
+        }
+        $data = LogoFactory::present($item);
+        $concept = $data['concepts'][(int) get('concepto')] ?? null;
+
+        return $concept ? ['item' => $data, 'concept' => $concept] : null;
     }
 
     protected function mine()

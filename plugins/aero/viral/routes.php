@@ -1,5 +1,7 @@
 <?php
 
+use Aero\Viral\Classes\Account;
+use Aero\Viral\Classes\Library\Library;
 use Aero\Viral\Classes\Kyc\DiditWebhook;
 use Aero\Viral\Classes\Kyc\KycService;
 use Illuminate\Http\Request;
@@ -23,3 +25,17 @@ Route::post('viral/webhooks/didit', function (Request $request) {
 
     return response()->json(['ok' => true, 'applied' => $applied]);
 })->middleware(['web', 'throttle:120,1'])->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class]);
+
+/** Archivos de la biblioteca: privados, solo para su cuenta. */
+Route::get('viral/asset/{uuid}', function (string $uuid) {
+    $account = Account::current();
+    abort_unless($account, 404);
+    try {
+        $asset = Library::asset($account, $uuid);
+    } catch (\ApplicationException $e) {
+        abort(404);
+    }
+    abort_unless(is_file($asset->path()), 404);
+
+    return response()->file($asset->path(), ['Content-Type' => $asset->mime, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, max-age=3600']);
+})->middleware('web');

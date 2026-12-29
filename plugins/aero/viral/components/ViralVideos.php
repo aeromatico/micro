@@ -4,7 +4,6 @@ use Aero\Viral\Classes\Video\VideoBilling;
 use Aero\Viral\Classes\Video\VideoFactory;
 use Aero\Viral\Classes\Video\VideoPresets;
 use Aero\Viral\Classes\VideoStudio;
-use Aero\Viral\Models\AiVideo;
 use Aero\Viral\Models\VideoPreset;
 use ApplicationException;
 use Auth;
@@ -46,7 +45,6 @@ class ViralVideos extends ComponentBase
         })->all();
         $this->page['voices'] = self::voices($admin);
         $this->page['music'] = VideoFactory::music();
-        $this->page['videos'] = $this->mine()?->latest('id')->limit(20)->get()->map(fn ($v) => VideoFactory::present($v))->all() ?? [];
         $this->page['maxScript'] = VideoFactory::MAX_SCRIPT;
     }
 
@@ -74,35 +72,6 @@ class ViralVideos extends ComponentBase
         return ['video' => VideoFactory::present(VideoFactory::request(
             (int) ($admin ?: $user)->id, post(), $files, (bool) $admin
         ))];
-    }
-
-    public function onStatus(): array
-    {
-        return ['video' => VideoFactory::present($this->video())];
-    }
-
-    public function onSavePreset(): array
-    {
-        self::admin() ?? throw new ApplicationException('Solo el administrador puede guardar plantillas.');
-        $preset = VideoPresets::fromVideo($this->video(), (string) post('name'));
-
-        return ['preset' => ['id' => $preset->id, 'name' => $preset->name]];
-    }
-
-    /** Videos que puede ver quien está navegando: el admin todos, cada cuenta los suyos. */
-    protected function mine()
-    {
-        if (self::admin()) {
-            return AiVideo::query();
-        }
-        $user = Auth::user();
-
-        return $user ? AiVideo::where('requester_type', 'user')->where('requested_by', $user->id) : null;
-    }
-
-    protected function video(): AiVideo
-    {
-        return $this->mine()?->where('id', (int) post('video_id'))->first() ?? throw new ApplicationException('Ese video no existe.');
     }
 
     /** El público no ve las voces clonadas. */

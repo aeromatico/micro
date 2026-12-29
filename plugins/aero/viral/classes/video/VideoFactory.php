@@ -1,5 +1,7 @@
 <?php namespace Aero\Viral\Classes\Video;
 
+use Aero\Viral\Classes\Account;
+use Aero\Viral\Classes\Library\Library;
 use Aero\Viral\Models\AiVideo;
 use Aero\Viral\Models\VideoPreset;
 use ApplicationException;
@@ -49,6 +51,18 @@ class VideoFactory
         $preset = !empty($input['preset']) ? VideoPreset::find((int) $input['preset']) : null;
         $base = (array) ($preset?->config ?? []);
 
+        // Carpeta de la biblioteca: aporta recursos, logo y audio (lo subido aparte manda).
+        $library = !empty($input['folder']);
+        if ($library) {
+            $from = Library::forVideo(new Account($admin ? 'admin' : 'user', $userId), $input['folder']);
+            if (empty($files['resources'])) {
+                $files['resources'] = $from['resources'];
+                $input['descriptions'] = $from['descriptions'];
+            }
+            $files['logo'] ??= $from['logo'];
+            $files['audio'] ??= $from['audio'];
+        }
+
         $script = trim(str_replace("\r", '', (string) ($input['script'] ?? '')));
         if (mb_strlen($script) < 20 || mb_strlen($script) > self::MAX_SCRIPT) {
             throw new ApplicationException('El guion debe tener entre 20 y ' . self::MAX_SCRIPT . ' caracteres.');
@@ -80,13 +94,14 @@ class VideoFactory
         $total = 0;
         $types = [];
         foreach ($resources as $i => $file) {
-            $types[$i] = self::check($file, self::RESOURCE_TYPES, 40, 'Los recursos deben ser imágenes (JPG, PNG, WebP) o videos (MP4, MOV, WebM).');
+            $types[$i] = self::check($file, self::RESOURCE_TYPES, $library ? Library::LIMITS['video'] : 40, 'Los recursos deben ser imágenes (JPG, PNG, WebP) o videos (MP4, MOV, WebM).');
             $total += $file->getSize();
         }
-        $logoType = $logo ? self::check($logo, array_slice(self::RESOURCE_TYPES, 0, 3), 3, 'El logo debe ser PNG, JPG o WebP de hasta 3 MB.') : null;
+        $logoType = $logo ? self::check($logo, array_slice(self::RESOURCE_TYPES, 0, 3), $library ? 8 : 3, 'El logo debe ser PNG, JPG o WebP de hasta 3 MB.') : null;
         $audioType = $audio ? self::check($audio, self::AUDIO_TYPES, 20, 'El audio debe ser MP3, WAV o M4A de hasta 20 MB.') : null;
         $total += ($logo?->getSize() ?? 0) + ($audio?->getSize() ?? 0);
-        if ($total > self::MAX_TOTAL_MB * 1024 * 1024) {
+        // Lo de la biblioteca ya está en el servidor: el límite por envío no aplica.
+        if (!$library && $total > self::MAX_TOTAL_MB * 1024 * 1024) {
             throw new ApplicationException('En total los archivos no pueden pasar de ' . self::MAX_TOTAL_MB . ' MB.');
         }
 

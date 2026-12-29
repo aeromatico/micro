@@ -20,6 +20,9 @@ class VideoPresets
         $source = plugins_path('aero/viral/presets/' . $slug);
         $preset = VideoPreset::firstOrNew(['slug' => $slug]);
         $preset->name = $name;
+        if (\Schema::hasColumn($preset->getTable(), 'account')) {
+            $preset->account = \Aero\Viral\Classes\Account::masterKey();
+        }
         $preset->config = json_decode(File::get($source . '/preset.json'), true);
         $preset->save();
         File::ensureDirectoryExists(self::path($preset));
@@ -41,6 +44,7 @@ class VideoPresets
 
         $preset = VideoPreset::create([
             'name'   => $name,
+            'account' => \Aero\Viral\Classes\Account::masterKey(),
             'slug'   => Str::slug($name) . '-' . Str::lower(Str::random(5)),
             'config' => array_diff_key((array) $video->config, ['words' => 1, 'example' => 1]),
         ]);
