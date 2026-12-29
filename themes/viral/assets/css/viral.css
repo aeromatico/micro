@@ -480,9 +480,9 @@ body{background:transparent;position:relative;isolation:isolate;min-height:100vh
 .vl-opcol1 header{background:linear-gradient(135deg,#c6021a,#720738);color:#fff}
 .vl-t3 .vl-tbtn{background:#c6021a;color:#fff;border-color:#c6021a}
 .vl-pick{border:0;padding:0;margin:18px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;min-width:0}.vl-pick[hidden]{display:none}.vl-pick legend{font-weight:800;margin-bottom:8px}
-.vl-pick>label{display:block;position:relative;cursor:pointer;min-width:0}.vl-pick input[type=radio]{position:absolute;opacity:0;pointer-events:none}
-.vl-pick>label>span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:100%;min-height:84px;padding:10px 6px;border:2px solid var(--ink);background:#fff;color:var(--ink);text-align:center;font-size:13px;font-weight:700}
-.vl-pick>label:has(input:checked)>span{background:var(--lime);box-shadow:4px 4px 0 var(--ink)}.vl-pick>label:has(input:focus-visible)>span{outline:3px solid var(--color-accent);outline-offset:2px}
+.vl-pick label{display:block;position:relative;cursor:pointer;min-width:0}.vl-pick input[type=radio]{position:absolute;opacity:0;pointer-events:none}
+.vl-pick label>span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:100%;min-height:84px;padding:10px 6px;border:2px solid var(--ink);background:#fff;color:var(--ink);text-align:center;font-size:13px;font-weight:700}
+.vl-pick label:has(input:checked)>span{background:var(--lime);box-shadow:4px 4px 0 var(--ink)}.vl-pick label:has(input:focus-visible)>span{outline:3px solid var(--color-accent);outline-offset:2px}
 .vl-layouts svg{width:96px;height:56px;fill:currentColor}.vl-layouts svg .i{fill:#d0562b}
 .vl-fonts b{font-size:20px;line-height:1.2;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.vl-fonts small{font-weight:400}
 .vl-font-other,.vl-font-upload{grid-column:1/-1}.vl-font-other[hidden],.vl-font-upload[hidden]{display:none}
@@ -494,3 +494,6 @@ body{background:transparent;position:relative;isolation:isolate;min-height:100vh
 .vl-vid-example figcaption{margin-top:10px;font-size:14px}
 .vl-palettes>label>span{min-height:66px}.vl-palettes em{font-style:normal}.vl-swatch{display:flex;width:100%;max-width:96px;height:22px;border:1px solid var(--ink)}.vl-swatch u{flex:1;text-decoration:none}
 .vl-swatch-auto{background:linear-gradient(90deg,#e8590c,#f59f00,#37b24d,#1c7ed6,#7048e8)}
+.vl-font-batch{display:contents}.vl-font-shuffle{grid-column:1/-1;justify-self:start;min-height:40px;padding:8px 16px;border:2px solid var(--ink);background:#fff;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.vl-themes>label>span{min-height:76px}.vl-bg{display:block;width:100%;max-width:96px;border:1px solid var(--ink);font-style:normal;font-size:20px;line-height:1.6}.vl-bg-light{background:#fff;color:#141218}.vl-bg-dark{background:#141218;color:#f4f1ea}
+.vl-logo-art.dark{background:#141218}

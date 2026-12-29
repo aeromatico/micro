@@ -48,9 +48,10 @@ is_hidden = 0
             <fieldset class="vl-pick vl-fonts">
                 <legend>Tipografía del nombre</legend>
                 <label><input type="radio" name="font" value="auto" checked><span><b>Automática</b><small>La decide la IA</small></span></label>
-                {% for family, weight in fonts %}<label><input type="radio" name="font" value="{{ family }}"><span><b class="vl-sample" style="font-family:'{{ family }}';font-weight:{{ weight }}">Tu marca</b><small>{{ family }}</small></span></label>
-                {% endfor %}<label><input type="radio" name="font" value="other"><span><b>Otra</b><small>De Google Fonts</small></span></label>
+                <div class="vl-font-batch"></div>
+                <label><input type="radio" name="font" value="other"><span><b>Otra</b><small>De Google Fonts</small></span></label>
                 <label><input type="radio" name="font" value="upload"><span><b>La mía</b><small>Subir TTF u OTF</small></span></label>
+                <button type="button" class="vl-font-shuffle">↻ Ver otras fuentes</button>
                 <div class="vl-font-other" hidden><label for="logo-font-family">Nombre en <a href="https://fonts.google.com" target="_blank" rel="noopener">Google Fonts</a></label><input class="vl-logo-input" id="logo-font-family" name="font_family" maxlength="40" placeholder="Ej.: Lobster"></div>
                 <div class="vl-font-upload" hidden><label for="logo-font-file">Tu fuente (TTF u OTF, hasta 5 MB)</label><input id="logo-font-file" name="font_file" type="file" accept=".ttf,.otf"><p class="vl-vid-hint">Sube solo fuentes que tengas permiso de usar en un logo.</p></div>
             </fieldset>
@@ -59,6 +60,11 @@ is_hidden = 0
                 <label><input type="radio" name="palette" value="auto" checked><span><i class="vl-swatch vl-swatch-auto"></i><em>Automáticos</em></span></label>
                 {% for key, p in palettes %}<label><input type="radio" name="palette" value="{{ key }}"><span><i class="vl-swatch"><u style="background:{{ p[1] }}"></u><u style="background:{{ p[2] }}"></u><u style="background:{{ p[3] }}"></u></i>{{ p[0] }}</span></label>
                 {% endfor %}
+            </fieldset>
+            <fieldset class="vl-pick vl-themes">
+                <legend>Diseñar sobre fondo</legend>
+                <label><input type="radio" name="theme" value="light" checked><span><i class="vl-bg vl-bg-light">Aa</i>Claro</span></label>
+                <label><input type="radio" name="theme" value="dark"><span><i class="vl-bg vl-bg-dark">Aa</i>Oscuro</span></label>
             </fieldset>
             <fieldset class="vl-mode">
                 <legend>Modo</legend>
@@ -93,6 +99,5 @@ is_hidden = 0
         <button type="button" class="vl-acc-close">Cerrar</button>
     </form>
 </dialog>
-<script>window.viralCsrf = '{{ csrf }}';</script>
-<script src="{{ 'assets/js/logos.js' | theme }}?v=4"></script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?{% for family, weight in fonts %}family={{ family|replace({' ': '+'}) }}:wght@{{ weight }}&{% endfor %}display=swap">
+<script>window.viralCsrf = '{{ csrf }}'; window.viralFonts = {{ fonts|json_encode|raw }};</script>
+<script src="{{ 'assets/js/logos.js' | theme }}?v=5"></script>

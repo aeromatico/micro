@@ -36,6 +36,7 @@
         el.layout.value = logo.layout;
         el.font.value = 'auto';
         el.palette.value = 'auto';
+        el.theme.value = logo.theme;
         paletteLabel.textContent = 'Los mismos';
         el.prompt.required = false;
         autoLabel.textContent = logo.font ? 'La misma' : 'Automática';
@@ -67,7 +68,7 @@
             const change = node('button', {type: 'button', className: 'btn vl-vid-save', textContent: 'Hacer cambios'});
             change.addEventListener('click', () => adjust(logo, c));
             grid.append(node('figure', {},
-                node('div', {className: 'vl-logo-art'}, node('img', {src: c.lockup, alt: 'Logo ' + c.name})),
+                node('div', {className: 'vl-logo-art' + (logo.theme === 'dark' ? ' dark' : '')}, node('img', {src: c.lockup, alt: 'Logo ' + c.name})),
                 node('figcaption', {}, node('b', {textContent: c.name}), node('span', {textContent: c.type + ' · ' + c.idea})),
                 node('a', {href: c.kit, download: '', textContent: 'Descargar kit (SVG y PNG)'}), change));
         });
@@ -114,8 +115,34 @@
         el.font_file.required = el.layout.value !== 'icon' && el.font.value === 'upload';
         samples();
     }
+    // Un grupo al azar de la preselección; la fuente elegida se queda al pedir otras.
+    const batch = form.querySelector('.vl-font-batch');
+    const FAMILIES = Object.keys(window.viralFonts);
+    let queue = [];
+    function shuffle() {
+        const kept = batch.querySelector('input:checked')?.value;
+        const next = kept ? [kept] : [];
+        while (next.length < 12) {
+            if (!queue.length) queue = FAMILIES.slice().sort(() => Math.random() - 0.5);
+            const family = queue.pop();
+            if (!next.includes(family)) next.push(family);
+        }
+        batch.textContent = '';
+        next.forEach(family => {
+            const sample = node('b', {className: 'vl-sample'});
+            sample.style.fontFamily = "'" + family + "'";
+            sample.style.fontWeight = window.viralFonts[family];
+            batch.append(node('label', {}, node('input', {type: 'radio', name: 'font', value: family, checked: family === kept}),
+                node('span', {}, sample, node('small', {textContent: family}))));
+        });
+        const query = next.map(f => 'family=' + encodeURIComponent(f) + ':wght@' + window.viralFonts[f]).join('&');
+        document.head.append(node('link', {rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?' + query + '&display=swap'}));
+        samples();
+    }
+    form.querySelector('.vl-font-shuffle').addEventListener('click', shuffle);
     el.name.addEventListener('input', samples);
-    form.querySelectorAll('.vl-pick input[type=radio]').forEach(r => r.addEventListener('change', syncPick));
+    form.addEventListener('change', syncPick);
+    shuffle();
     syncPick();
 
     // ── cuenta: se abre encima del formulario para no perder nada ──
