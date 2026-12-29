@@ -59,4 +59,14 @@ class AiVideoTest extends PluginTestCase
         $scenes = Storyboard::parse('```json {"scenes":[{"type":"brand"},{"type":"inventada"},{"type":"end"}]} ```');
         $this->assertSame(['brand', 'end'], array_column($scenes, 'type'));
     }
+
+    /** La pantalla y la terminal van a la par: todo campo del formulario existe como opción del CLI. */
+    public function testElCliTieneTodosLosCamposDelFormulario(): void
+    {
+        preg_match_all('/<(?:input|textarea|select)[^>]*\bname="([a-z_]+)"/', file_get_contents(themes_path('viral/pages/videos-ia.htm')), $m);
+        $options = (new \Aero\Viral\Console\VideoCli)->getDefinition()->getOptions();
+
+        $this->assertContains('script', $m[1]);
+        $this->assertSame([], array_values(array_diff(array_unique($m[1]), array_keys($options))));
+    }
 }

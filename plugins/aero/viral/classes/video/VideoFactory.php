@@ -167,7 +167,8 @@ class VideoFactory
             'instructions' => $instructions,
             'mode'         => \Aero\Viral\Classes\ViralAi::mode($input['mode'] ?? null),
             'images'       => $images,
-            'storyboard'   => $same ? ($base['storyboard'] ?? null) : null,
+            // El administrador puede traer el suyo (CLI).
+            'storyboard'   => $admin && !empty($input['storyboard']) ? $input['storyboard'] : ($same ? ($base['storyboard'] ?? null) : null),
         ];
         // Se cobra al final, cuando el pedido ya es válido; si no se guarda, se devuelve.
         try {
@@ -183,6 +184,50 @@ class VideoFactory
             }
             throw $e;
         }
+
+        return $video;
+    }
+
+    /**
+     * Versión nueva de un video con la misma voz (no se paga otra vez): cambia escenas, indicaciones,
+     * música, color, cierre o modo. Solo administrador; para cambiar el guion hay que crear otro.
+     */
+    public static function revise(AiVideo $source, array $changes, int $userId): AiVideo
+    {
+        $config = (array) $source->config;
+        $voice = self::workPath($source) . '/assets/voz.mp3';
+        if (empty($config['words']) || !is_file($voice) || in_array($source->status, ['queued', ...AiVideo::RUNNING], true)) {
+            throw new ApplicationException('Ese video no tiene una voz terminada que reutilizar.');
+        }
+        foreach (['brand_say' => 'say', 'brand_url' => 'url', 'accent' => 'accent'] as $input => $key) {
+            if (isset($changes[$input])) {
+                $config['brand'][$key] = $changes[$input];
+            }
+        }
+        if (isset($changes['music'])) {
+            if ($changes['music'] !== '' && !in_array($changes['music'], self::music(), true)) {
+                throw new ApplicationException('Esa música no está en la lista.');
+            }
+            $config['music'] = $changes['music'] ?: null;
+            $config['music_file'] = null;
+        }
+        // Si cambia lo que se le pide a la IA, se diseña de nuevo.
+        foreach (['instructions', 'mode'] as $key) {
+            if (isset($changes[$key])) {
+                $config[$key] = $changes[$key];
+                $config['storyboard'] = null;
+            }
+        }
+        $config['storyboard'] = $changes['storyboard'] ?? $config['storyboard'];
+
+        $video = new AiVideo(['preset_id' => $source->preset_id, 'requested_by' => $userId, 'title' => Str::limit($source->title, 70, '') . ' · corregido']);
+        $video->uuid = (string) Str::uuid();
+        $video->requester_type = 'admin';
+        File::ensureDirectoryExists(self::workPath($video) . '/assets');
+        File::copyDirectory(self::workPath($source) . '/assets/img', self::workPath($video) . '/assets/img');
+        File::copy($voice, self::workPath($video) . '/assets/voz.mp3');
+        $video->config = $config;
+        $video->save();
 
         return $video;
     }

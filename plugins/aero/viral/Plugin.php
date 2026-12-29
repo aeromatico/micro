@@ -28,6 +28,7 @@ class Plugin extends PluginBase
         $this->registerConsoleCommand('viral.designlogos', \Aero\Viral\Console\DesignLogos::class);
         $this->registerConsoleCommand('viral.designads', \Aero\Viral\Console\DesignAds::class);
         $this->registerConsoleCommand('viral.rendervideos', \Aero\Viral\Console\RenderVideos::class);
+        $this->registerConsoleCommand('viral.video', \Aero\Viral\Console\VideoCli::class);
     }
 
     public function boot(): void
