@@ -82,7 +82,7 @@ class SvgSanitizer
             foreach (['fill', 'stroke', 'stop-color'] as $name) {
                 if ($node->hasAttribute($name) && $node->getAttribute($name) !== 'none') {
                     // Un blanco sobre color es un hueco: en una tinta se invierte.
-                    $light = preg_match('/^(#fff(fff)?|white)$/i', $node->getAttribute($name)) && $node !== $root;
+                    $light = preg_match('/^(#fff(fff)?|white|rgb\(\s*2[45]\d\s*,\s*2[45]\d\s*,\s*2[45]\d\s*\))$/i', $node->getAttribute($name)) && $node !== $root;
                     $node->setAttribute($name, $light ? ($color === '#ffffff' ? '#000000' : '#ffffff') : $color);
                 }
             }

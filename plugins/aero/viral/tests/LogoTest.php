@@ -63,4 +63,14 @@ class LogoTest extends PluginTestCase
         $this->assertStringContainsString('#1c7ed6', $out);
         $this->assertStringContainsString('#ffffff', $out);
     }
+
+    public function testDarkThemeInvertsNeutrals(): void
+    {
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path d="M0 0h1z" fill="#101010"/><path d="M1 1h1z" fill="rgb(254,254,254)"/></svg>';
+        $out = \Aero\Viral\Classes\Logo\Palette::apply($svg, null, 'dark');
+
+        $this->assertStringContainsString('#f4f1ea', $out);
+        $this->assertStringContainsString('#141218', $out);
+        $this->assertStringContainsString('fill="#ffffff"', SvgSanitizer::mono($svg, '#000000'));
+    }
 }

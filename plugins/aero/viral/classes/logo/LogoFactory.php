@@ -34,9 +34,10 @@ class LogoFactory
             throw new ApplicationException('Escribe el nombre exacto de la marca.');
         }
         $palette = Palette::key($input['palette'] ?? null);
+        $theme = Palette::theme($input['theme'] ?? $parent?->config['theme'] ?? null);
         // En «Hacer cambios» el texto sobra si lo que cambia es el color, la fuente o la disposición.
         $restyle = $parent && $prompt === '' && $image === null && (($palette && $palette !== ($parent->config['palette'] ?? null))
-            || !in_array($input['font'] ?? '', ['', 'auto'], true) || Layout::key($input['layout']) !== ($parent->config['layout'] ?? 'left'));
+            || !in_array($input['font'] ?? '', ['', 'auto'], true) || $theme !== ($parent->config['theme'] ?? 'light') || Layout::key($input['layout']) !== ($parent->config['layout'] ?? 'left'));
         $palette ??= $parent?->config['palette'] ?? null;
         if (!$restyle && mb_strlen($prompt) < ($parent || $image ? 3 : 10)) {
             throw new ApplicationException($parent ? 'Escribe qué quieres cambiar, o elige otro color, fuente o disposición.' : 'Cuenta qué hace la marca y cómo la imaginas.');
@@ -77,6 +78,7 @@ class LogoFactory
             'layout'    => Layout::key($input['layout'] ?? null),
             'font'      => $font,
             'palette'   => $palette,
+            'theme'     => $theme,
             'has_image' => $image !== null,
             'image_use' => in_array($input['image_use'] ?? '', self::USES, true) ? $input['image_use'] : 'sketch',
             'base'      => $base,
@@ -146,27 +148,31 @@ class LogoFactory
             throw new RuntimeException('No se pudo crear el kit.');
         }
         $pngs = [];
-        // El kit trae todas las disposiciones que permiten las piezas, no solo la elegida.
+        // El kit trae todas las disposiciones, a color para fondo claro y oscuro, y a una tinta.
         foreach (Layout::ALL as $layout => [, $label]) {
-            $svg = Layout::compose($layout, $concept['symbol'] ?? null, $concept['wordmark'] ?? null);
-            if (!$svg) {
+            $light = Layout::compose($layout, $concept['versions']['light']['symbol'], $concept['versions']['light']['wordmark']);
+            $dark = Layout::compose($layout, $concept['versions']['dark']['symbol'], $concept['versions']['dark']['wordmark']);
+            if (!$light || !$dark) {
                 continue;
             }
-            $zip->addFromString("svg/{$slug}-{$label}.svg", $svg);
-            $zip->addFromString("svg/{$slug}-{$label}-negro.svg", SvgSanitizer::mono($svg, '#000000'));
-            $zip->addFromString("svg/{$slug}-{$label}-blanco.svg", SvgSanitizer::mono($svg, '#ffffff'));
+            $zip->addFromString("svg/{$slug}-{$label}.svg", $light);
+            $zip->addFromString("svg/{$slug}-{$label}-fondo-oscuro.svg", $dark);
+            $zip->addFromString("svg/{$slug}-{$label}-negro.svg", SvgSanitizer::mono($light, '#000000'));
+            $zip->addFromString("svg/{$slug}-{$label}-blanco.svg", SvgSanitizer::mono($light, '#ffffff'));
 
-            preg_match('/viewBox="([^"]+)"/', $svg, $m);
-            $box = preg_split('/[\s,]+/', trim($m[1]));
-            $ratio = max(0.2, min(10, ((float) $box[2] ?: 1) / ((float) $box[3] ?: 1)));
-            foreach ($layout === 'icon' ? [1024, 512, 180, 32] : [1600, 800] as $width) {
-                $height = max(1, (int) round($width / $ratio));
-                $png = "{$dir}/c{$i}-{$label}-{$width}.png";
-                // Chrome no abre ventanas diminutas: los tamaños chicos se dibujan en una mayor y se recortan.
-                LogoRender::page(LogoRender::img($svg, $width, $height), $png, max($width, 500), max($height, 500));
-                self::crop($png, $width, $height);
-                $zip->addFile($png, "png/{$slug}-{$label}-{$width}.png");
-                $pngs[] = $png;
+            foreach (['' => $light, '-fondo-oscuro' => $dark] as $suffix => $svg) {
+                preg_match('/viewBox="([^"]+)"/', $svg, $m);
+                $box = preg_split('/[\s,]+/', trim($m[1]));
+                $ratio = max(0.2, min(10, ((float) $box[2] ?: 1) / ((float) $box[3] ?: 1)));
+                foreach ($layout === 'icon' ? [1024, 512, 180, 32] : [1600, 800] as $width) {
+                    $height = max(1, (int) round($width / $ratio));
+                    $png = "{$dir}/c{$i}-{$label}{$suffix}-{$width}.png";
+                    // Chrome no abre ventanas diminutas: los tamaños chicos se dibujan en una mayor y se recortan.
+                    LogoRender::page(LogoRender::img($svg, $width, $height), $png, max($width, 500), max($height, 500));
+                    self::crop($png, $width, $height);
+                    $zip->addFile($png, "png/{$slug}-{$label}{$suffix}-{$width}.png");
+                    $pngs[] = $png;
+                }
             }
         }
         $zip->close();
@@ -212,6 +218,7 @@ class LogoFactory
             'prompt'   => $logo->config['prompt'] ?? '',
             'layout'   => $logo->config['layout'] ?? 'left',
             'font'     => $logo->config['font']['family'] ?? null,
+            'theme'    => $logo->config['theme'] ?? 'light',
             'mode'     => $logo->config['mode'] ?? 'normal',
             'status'   => $logo->status,
             'error'    => $logo->error_message,

@@ -16,8 +16,26 @@ class Palette
         'turquesa'  => ['Turquesa', '#0d3b3e', '#0ca5a0', '#8ce0d5'],
         'dorado'    => ['Dorado', '#1f1a12', '#b08a3e', '#dcc48a'],
         'neon'      => ['Neón', '#14102b', '#ff2e88', '#19d3da'],
-        'mono'      => ['Blanco y negro', '#141414', '#4a4a4a', '#9a9a9a'],
+        'grises'    => ['Grises', '#212529', '#6c757d', '#adb5bd'],
+        'mono'      => ['Blanco y negro', '#000000', '#000000', '#6b6b6b'],
     ];
+
+    /** Fondo para el que se diseña. */
+    public const THEMES = ['light' => '#ffffff', 'dark' => '#141218'];
+    protected const PAPER = '#f4f1ea';
+
+    public static function theme($value): string
+    {
+        return isset(self::THEMES[(string) $value]) ? (string) $value : 'light';
+    }
+
+    /** El color del nombre sobre ese fondo: lo oscuro pasa a claro sobre oscuro. */
+    public static function ink(string $color, string $theme): string
+    {
+        $l = self::luma($color);
+
+        return $theme === 'dark' && $l !== null && $l < 100 ? self::PAPER : $color;
+    }
 
     public static function key($value): ?string
     {
@@ -30,18 +48,28 @@ class Palette
         return array_slice(self::ALL[$key], 1);
     }
 
-    /** Sustituye los colores del símbolo por los de la escala según su claridad; el blanco se respeta. */
-    public static function apply(string $svg, string $key): string
+    /**
+     * Colorea el símbolo original: con escala, por claridad; sobre fondo oscuro, los tonos oscuros pasan
+     * a claros y el blanco (huecos) toma el color del fondo.
+     */
+    public static function apply(string $svg, ?string $key, string $theme = 'light'): string
     {
-        [$dark, $accent, $light] = self::colors($key);
+        $dark = $theme === 'dark';
+        if (!$key && !$dark) {
+            return $svg;
+        }
         $doc = new DOMDocument();
         $doc->loadXML($svg, LIBXML_NONET);
         $found = [];
+        $white = [];
         foreach ($doc->getElementsByTagName('*') as $node) {
             foreach (['fill', 'stroke', 'stop-color'] as $name) {
-                $luma = self::luma($node->getAttribute($name));
+                $value = $node->getAttribute($name);
+                $luma = self::luma($value);
                 if ($luma !== null) {
                     $found[] = [$node, $name, $luma];
+                } elseif ($value !== '' && $value !== 'none' && !str_starts_with($value, 'url(')) {
+                    $white[] = [$node, $name];
                 }
             }
         }
@@ -54,10 +82,23 @@ class Palette
                 $groups[] = $l;
             }
         }
-        $targets = count($groups) === 1 ? [$accent] : [$dark, $accent, $light];
+        if ($key) {
+            [$main, $accent, $light] = self::colors($key);
+            $targets = count($groups) === 1 ? [$accent] : [$main, $accent, $light];
+            $targets = array_map(static fn ($c) => self::ink($c, $theme), $targets);
+        }
         foreach ($found as [$node, $name, $l]) {
-            $rank = count(array_filter($groups, static fn ($g) => $g <= $l)) - 1;
-            $node->setAttribute($name, $targets[min($rank, count($targets) - 1)]);
+            if ($key) {
+                $rank = count(array_filter($groups, static fn ($g) => $g <= $l)) - 1;
+                $node->setAttribute($name, $targets[min($rank, count($targets) - 1)]);
+            } elseif ($l < 100) {
+                $node->setAttribute($name, self::PAPER);
+            }
+        }
+        if ($dark) {
+            foreach ($white as [$node, $name]) {
+                $node->setAttribute($name, self::THEMES['dark']);
+            }
         }
 
         return $doc->saveXML($doc->documentElement);
