@@ -276,6 +276,28 @@ class CreditNodesTest extends PluginTestCase
         $this->assertSame('review', CreditNodes::purchaseStatus(['reference' => $ref], [], 7)['handle']);
     }
 
+    public function testFreeAmountHasItsOwnLimitsAndLosesNothing(): void
+    {
+        Settings::set('recharge_amounts', '20,1000');
+        $q = \Aero\Credits\Classes\Recharges::quoteFree(37, 'oro', 10);
+
+        $this->assertSame(7, $q['coins']); // 37 / 5
+        $this->assertSame(20000, $q['wallet_units']); // Bs 2 de cambio
+        foreach ([9, 0, -5, 10001] as $amount) {
+            try {
+                \Aero\Credits\Classes\Recharges::quoteFree($amount, 'oro', 10);
+                $this->fail("Bs {$amount} no debía aceptarse");
+            } catch (\InvalidArgumentException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+        $this->assertSame(2, \Aero\Credits\Classes\Recharges::quoteFree(10, 'oro', 10)['coins']);
+
+        // La lista cerrada del portal no cambia.
+        $this->expectException(\InvalidArgumentException::class);
+        \Aero\Credits\Classes\Recharges::quote(37, 'oro');
+    }
+
     public function testNodesRefuseToRunWithoutATenant(): void
     {
         $this->expectException(\RuntimeException::class);

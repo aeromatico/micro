@@ -38,6 +38,31 @@ class Recharges
             throw new \InvalidArgumentException('Elige uno de los montos de recarga disponibles.');
         }
 
+        return static::split($amount, $coin);
+    }
+
+    /**
+     * Monto libre en Bs enteros para una pantalla con sus propios montos (p. ej. viral):
+     * mismas cuentas que quote(), pero con el mínimo de esa pantalla en vez de la lista de Ajustes.
+     *
+     * @throws \InvalidArgumentException
+     */
+    public static function quoteFree(int $amount, string $coin, int $min): array
+    {
+        $max = static::maximumAmount();
+        if ($amount < $min) {
+            throw new \InvalidArgumentException("El mínimo de recarga es Bs {$min}.");
+        }
+        if ($amount > $max) {
+            throw new \InvalidArgumentException("El máximo por recarga es Bs {$max}. Divide tu compra en varias.");
+        }
+
+        return static::split($amount, $coin);
+    }
+
+    /** Reparte un monto ya validado: monedas enteras y el cambio a la billetera. */
+    protected static function split(int $amount, ?string $coin): array
+    {
         $amountUnits = Money::units($amount);
         $lines = [];
         $costUnits = 0;
@@ -143,6 +168,12 @@ class Recharges
     public static function create(int $tenantId, int $amount, ?string $coin, ?int $userId = null): CreditPurchase
     {
         return static::issue($tenantId, static::quote($amount, $coin), $userId);
+    }
+
+    /** Compra por un monto libre en Bs (ver quoteFree). */
+    public static function createFree(int $tenantId, int $amount, string $coin, int $min, ?int $userId = null): CreditPurchase
+    {
+        return static::issue($tenantId, static::quoteFree($amount, $coin, $min), $userId);
     }
 
     /** Compra de una cantidad exacta de monedas de UNA moneda (ver quoteExact). */
