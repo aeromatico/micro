@@ -27,7 +27,7 @@ area = "avatares"
 
     <div class="vl-wrap">
         {% if characters %}
-        {% partial 'mia' dialogs='dialog.vl-profile' about='.vl-char h2, .vl-char-desc' %}
+        {% partial 'mia' dialogs='dialog.vl-profile' about='.vl-char h2, .vl-char-desc' only=true %}
         <section class="vl-profiles" aria-label="Perfil del avatar">
             {% for c in characters %}
             <dialog class="vl-profile" id="avatar-{{ c.id }}" aria-labelledby="nombre-avatar-{{ c.id }}">
@@ -100,7 +100,7 @@ area = "avatares"
             {% endfor %}
             <aside class="vl-char-cta">
                 <p>¿Quién va a presentar tu marca?</p>
-                <a class="btn" href="/publicar">Publica tu oportunidad <span aria-hidden="true">→</span></a>
+                <a class="btn" href="/contratar">Contratar talento <span aria-hidden="true">→</span></a>
             </aside>
         </section>
         {% else %}

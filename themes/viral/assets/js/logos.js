@@ -60,8 +60,14 @@
 
     // Con una referencia en la carpeta, el texto pasa a ser opcional.
     let hasImage = false;
+    let usePicked = false;
+    form.querySelector('.vl-logo-use').addEventListener('change', () => { usePicked = true; });
     form.addEventListener('viral:library', e => {
-        hasImage = e.detail.assets.some(a => a.kind === 'image' && (a.role === 'reference' || a.role === 'logo'));
+        const images = e.detail.assets.filter(a => a.kind === 'image');
+        const used = images.find(a => a.role === 'reference') || images.find(a => a.role === 'logo') || images[0];
+        hasImage = !!used;
+        // Si es su logo actual se propone modernizarlo; la persona puede cambiarlo.
+        if (used && !usePicked) el.image_use.value = used.role === 'logo' ? 'redesign' : 'sketch';
         form.querySelector('.vl-logo-use').hidden = !hasImage || !!el.parent_id.value;
         el.prompt.required = !hasImage && !el.parent_id.value;
     });
@@ -115,6 +121,7 @@
         generate.disabled = true;
         status.textContent = 'Enviando…';
         try {
+            await window.viralLibraryReady?.();
             const {logo, needsAccount} = await call('onCreate', new FormData(form));
             if (needsAccount) {
                 status.textContent = '';

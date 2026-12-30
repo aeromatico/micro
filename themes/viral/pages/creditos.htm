@@ -17,8 +17,6 @@ area = "creditos"
             <p><b>Con QR</b> Recarga desde cualquier banco y crea videos, logos, anuncios y voces con IA.</p>
         </header>
 
-        {% partial 'mia' form='#vl-topup-form' %}
-
         {% if coin %}
         <form class="vl-vid-form vl-topup" id="vl-topup-form" novalidate data-units="{{ coin.units }}" data-uses="{{ uses|json_encode }}" data-pending="{{ pending|json_encode }}">
             {% if balance is not same as(null) %}
@@ -77,7 +75,6 @@ area = "creditos"
         <footer class="vl-foot"><a href="/terminos">Términos</a> · <a href="/privacidad">Privacidad</a></footer>
     </div>
 </div>
-{% partial 'account-dialog' %}
 <script>window.viralCsrf = '{{ csrf }}';</script>
-<script src="{{ 'assets/js/account.js' | theme }}?v=1"></script>
+{% partial 'mia' form='#vl-topup-form' only=true %}
 {% if coin %}<script src="{{ 'assets/js/credits.js' | theme }}?v=1"></script>{% endif %}

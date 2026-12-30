@@ -99,6 +99,22 @@
         audio.play().catch(() => {});
     });
 
+    // Que se sepa antes de generar si los recursos van a salir.
+    let shown = 0;
+    const uses = form.querySelector('.vl-vid-uses');
+    function syncUses() {
+        const radio = form.querySelector('input[name="preset"]:checked');
+        const textOnly = JSON.parse(radio.dataset.preset || '{}').look === 'tipografia' && el.layout.value !== 'split';
+        uses.textContent = !shown ? '' : textOnly
+            ? 'Este estilo es solo texto y no muestra tus recursos: elige otro estilo o la pantalla dividida.'
+            : shown === 1 ? 'Vamos a usar tu recurso.' : 'Vamos a usar tus ' + shown + ' recursos.';
+    }
+    form.addEventListener('viral:library', e => {
+        shown = e.detail.assets.filter(a => ['image', 'video'].includes(a.kind) && !['logo', 'reference'].includes(a.role)).length;
+        syncUses();
+    });
+    form.addEventListener('change', syncUses);
+
     const generate = form.querySelector('.vl-generate');
 
     generate.addEventListener('click', async () => {
@@ -107,6 +123,7 @@
         generate.disabled = true;
         status.textContent = 'Enviando…';
         try {
+            await window.viralLibraryReady?.();
             const {video, needsAccount, needsCredits} = await call('onCreate', new FormData(form));
             if (needsAccount) {
                 generate.disabled = false;

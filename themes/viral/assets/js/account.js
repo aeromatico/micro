@@ -54,8 +54,10 @@
         }
         button.disabled = false;
     });
-    document.getElementById('vl-login')?.addEventListener('click', () => open(null, 'login'));
-    document.getElementById('vl-logout')?.addEventListener('click', async () => {
+    // La cabecera viene después de este script: se escucha desde el documento.
+    document.addEventListener('click', async (event) => {
+        if (event.target.closest('[data-vl-login]')) return open(null, 'login');
+        if (!event.target.closest('[data-vl-logout]')) return;
         await call('onLogout', new FormData());
         location.reload();
     });

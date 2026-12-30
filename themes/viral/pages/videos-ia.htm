@@ -61,7 +61,7 @@ area = "videos"
 
             <label>4 · Recursos: elige una carpeta (opcional)</label>
             {% partial 'library' accept='image,video,audio' %}
-            <p class="vl-vid-hint">Marca cuál es el logo y cuál el audio de fondo, y describe el resto para que aparezca en el momento correcto. Hasta 16 imágenes y videos por video; de cada video se usan hasta 20 s, sin su sonido. Sube solo material que puedas publicar.</p>
+            <p class="vl-vid-hint"><b class="vl-vid-uses" role="status"></b> Marca cuál es el logo y cuál el audio de fondo, y describe el resto para que aparezca en el momento correcto. Hasta 16 imágenes y videos por video; de cada video se usan hasta 20 s, sin su sonido. Sube solo material que puedas publicar.</p>
 
             {% if price and not isAdmin %}<p class="vl-vid-price">Cada video cuesta <b>{{ price.coins }} {{ price.label }}</b> (Bs {{ price.bs }}).{% if left is not same as(null) %} Te alcanza para {{ left }}.{% endif %}</p>{% endif %}
             <fieldset class="vl-mode">
@@ -100,7 +100,5 @@ area = "videos"
     </ul>
     <button type="button" class="btn vl-char-btn vl-vid-info-close">Entendido</button>
 </dialog>
-{% partial 'account-dialog' %}
 <script>window.viralCsrf = '{{ csrf }}'; </script>
-<script src="{{ 'assets/js/account.js' | theme }}?v=1"></script>
-<script src="{{ 'assets/js/videos.js' | theme }}?v=11"></script>
+<script src="{{ 'assets/js/videos.js' | theme }}?v=12"></script>

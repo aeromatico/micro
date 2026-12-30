@@ -34,9 +34,9 @@ area = "ads"
                 <input class="vl-logo-input" id="ad-contact" name="contact" maxlength="80">
             </div>
             <div class="vl-ad-new">
-                <label>Foto del producto y logo: elige una carpeta (recomendado)</label>
+                <label>Tus imágenes (foto, ilustración, logo): elige una carpeta</label>
                 {% partial 'library' accept='image' %}
-                <p class="vl-vid-hint">Marca la foto como «Producto» y tu logo como «Logo». ¿No tienes logo? <a href="/logos-ia">Créalo en Logos IA</a>.</p>
+                <p class="vl-vid-hint"><b class="vl-ad-uses" role="status"></b> Marca para qué es cada una y anota cómo usarla. ¿No tienes logo? <a href="/logos-ia">Créalo en Logos IA</a>.</p>
             </div>
             <fieldset class="vl-pick vl-formats vl-ad-new">
                 <legend>Formato</legend>
@@ -46,7 +46,7 @@ area = "ads"
             </fieldset>
             <fieldset class="vl-pick vl-ratios">
                 <legend>Tamaño</legend>
-                {% for key, r in ratios %}<label><input type="radio" name="ratio" value="{{ key }}"{% if loop.first %} checked{% endif %}><span><b>{{ key }}</b><small>{{ r[0] }}</small></span></label>
+                {% for key, r in ratios %}<label><input type="radio" name="ratio" value="{{ key }}"{% if loop.first %} checked{% endif %}><span><i class="vl-ratio" style="aspect-ratio:{{ key|replace({':': '/'}) }}"></i><b>{{ key }}</b><small>{{ r[0] }}</small></span></label>
                 {% endfor %}
             </fieldset>
             <fieldset class="vl-pick vl-palettes">
@@ -70,7 +70,5 @@ area = "ads"
         <footer class="vl-foot"><a href="/terminos">Términos</a> · <a href="/privacidad">Privacidad</a></footer>
     </div>
 </div>
-{% partial 'account-dialog' %}
 <script>window.viralCsrf = '{{ csrf }}'; window.viralAdjust = {{ adjust|json_encode|raw }};</script>
-<script src="{{ 'assets/js/account.js' | theme }}?v=1"></script>
-<script src="{{ 'assets/js/ads.js' | theme }}?v=2"></script>
+<script src="{{ 'assets/js/ads.js' | theme }}?v=4"></script>

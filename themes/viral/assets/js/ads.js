@@ -63,7 +63,10 @@
         });
     }
     form.addEventListener('viral:library', e => {
-        hasPhoto = e.detail.assets.some(a => a.kind === 'image' && [null, 'product', 'screenshot'].includes(a.role));
+        hasPhoto = e.detail.assets.some(a => a.kind === 'image' && [null, 'product', 'photo', 'screenshot'].includes(a.role));
+        // Que se sepa antes de pagar qué imágenes entran.
+        const images = e.detail.assets.filter(a => a.kind === 'image').length;
+        form.querySelector('.vl-ad-uses').textContent = !images ? '' : images === 1 ? 'Vamos a usar tu imagen.' : 'Vamos a usar tus ' + Math.min(images, 5) + ' imágenes' + (images > 5 ? ' (el máximo es 5).' : '.');
         syncFormats();
     });
     syncFormats();
@@ -73,6 +76,7 @@
         generate.disabled = true;
         status.textContent = 'Enviando…';
         try {
+            await window.viralLibraryReady?.();
             const {ad, needsAccount} = await call('onCreate', new FormData(form));
             if (needsAccount) {
                 status.textContent = '';
@@ -87,6 +91,6 @@
         generate.disabled = false;
     });
 
-    // Desde el panel: «Corregir o mejorar» abre este formulario en modo cambios.
+    // Desde el panel: «Corregir» abre este formulario en modo cambios.
     if (window.viralAdjust) adjust(window.viralAdjust.item, window.viralAdjust.concept);
 })();

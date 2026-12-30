@@ -1,7 +1,7 @@
-description = "Mia, la asistente, a la cabeza de un formulario. La página declara [viralMia] con su área. form: qué formulario lee; dialogs: ventanas a las que se muda al abrirse; about: texto de la página que también lee; only: página sin formulario, solo flotante (la pone el layout)."
+description = "Mia, la asistente, a la cabeza de un formulario. La página declara [viralMia] con su área. form: qué formulario lee; dialogs: ventanas a las que se muda al abrirse; about: texto de la página que también lee; only: solo flotante, sin chat arriba (el layout la pone así en las páginas sin formulario)."
 ==
 {% if mia %}
-<section class="vl-mia{{ only ? ' only' }}" id="vl-mia" data-alias="{{ only ? 'miaSite' : 'viralMia' }}" data-mia="{{ mia|json_encode }}" data-form="{{ form }}" data-dialogs="{{ dialogs }}" data-about="{{ about }}" aria-label="Mia, tu asistente">
+<section class="vl-mia{{ only ? ' only' }}" id="vl-mia" data-alias="{{ mia.area == 'sitio' ? 'miaSite' : 'viralMia' }}" data-mia="{{ mia|json_encode }}" data-form="{{ form }}" data-dialogs="{{ dialogs }}" data-about="{{ about }}" aria-label="Mia, tu asistente">
     <header class="vl-mia-head">
         <span class="vl-mia-face" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg></span>
         <p><b>Mia</b><small>Te ayudo gratis, sin gastar monedas</small></p>
@@ -22,5 +22,5 @@ description = "Mia, la asistente, a la cabeza de un formulario. La página decla
     </div>
 </section>
 <script>window.viralCsrf = window.viralCsrf || '{{ miaCsrf }}';</script>
-<script src="{{ 'assets/js/mia.js' | theme }}?v=3" defer></script>
+<script src="{{ 'assets/js/mia.js' | theme }}?v=4" defer></script>
 {% endif %}

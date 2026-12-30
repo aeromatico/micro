@@ -76,7 +76,5 @@ area = "logos"
         <footer class="vl-foot"><a href="/terminos">Términos</a> · <a href="/privacidad">Privacidad</a></footer>
     </div>
 </div>
-{% partial 'account-dialog' %}
 <script>window.viralCsrf = '{{ csrf }}'; window.viralAdjust = {{ adjust|json_encode|raw }}; window.viralFonts = {{ fonts|json_encode|raw }};</script>
-<script src="{{ 'assets/js/account.js' | theme }}?v=1"></script>
-<script src="{{ 'assets/js/logos.js' | theme }}?v=6"></script>
+<script src="{{ 'assets/js/logos.js' | theme }}?v=7"></script>

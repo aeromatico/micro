@@ -274,7 +274,7 @@
 
     const payload = extra => ({
         area: card.area, session, fields: read(), note: about(),
-        resources: resources.map(a => ({name: a.name, kind: a.kind, role: a.role, description: a.description})), ...extra,
+        resources: resources.map(a => ({name: a.name, kind: a.kind, role: a.role, description: a.description, seen: a.seen})), ...extra,
     });
 
     async function send(text) {

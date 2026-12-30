@@ -26,8 +26,6 @@ area = "aplicar"
   <div class="vl-wrap">
 
     <main class="vl-flow" id="flujo">
-        {% partial 'mia' form='#flujo' %}
-
         <!-- PASO 1: el video primero -->
         <section x-show="step === 1" aria-labelledby="h1">
             <h1 id="h1" class="vl-h">Sube tu video.</h1>
@@ -320,4 +318,4 @@ area = "aplicar"
     <footer class="vl-foot"><a href="/terminos">Términos</a> · <a href="/privacidad">Privacidad</a></footer>
   </div>
 </div>
-
+{% partial 'mia' form='#flujo' only=true %}

@@ -2,18 +2,18 @@
 <nav class="vl-nav" aria-label="Principal">
     <a class="vl-logo" href="/">viral<span>.</span></a>
     <div class="vl-menu">
+        <div class="vl-links">
         {% for key, item in {
-            'avatares': ['/avatares', 'Avatares IA'],
-            'voces': ['/voces-ia', 'Voces IA'],
-            'videos': ['/videos-ia', 'Videos IA'],
-            'logos': ['/logos-ia', 'Logos IA'],
-            'ads': ['/ads-ia', 'Ads IA']
+            'avatares': ['/avatares', 'Avatares'],
+            'voces': ['/voces-ia', 'Voces'],
+            'videos': ['/videos-ia', 'Videos'],
+            'logos': ['/logos-ia', 'Logos'],
+            'ads': ['/ads-ia', 'Ads']
         } %}
-        <a class="vl-menu-link{{ navActive == key ? ' on' }}" href="{{ item[0] }}" {% if navActive == key %}aria-current="page"{% endif %}>{{ item[1] }}</a>
+        <a class="vl-menu-link{{ navActive == key ? ' on' }}" href="{{ item[0] }}" {% if navActive == key %}aria-current="page"{% endif %}>{{ item[1] }}<span> IA</span></a>
         {% endfor %}
-        {% if navWho or navActive == 'panel' %}<a class="vl-menu-link{{ navActive == 'panel' ? ' on' }}" href="/panel">Mi panel</a>{% endif %}
-        {% if navWho %}<span class="vl-vid-who">{{ navWho }}{% if navLogout %} · <button type="button" id="vl-logout">Salir</button>{% endif %}</span>
-        {% elseif navLogin %}<button type="button" class="vl-menu-link vl-menu-login" id="vl-login">Entrar</button>{% endif %}
-        <a class="btn vl-btn-light" href="/creditos">Crear</a>
+        {% if viralUser or navActive == 'panel' %}<a class="vl-menu-link vl-menu-panel{{ navActive == 'panel' ? ' on' }}" href="/panel">Mi panel</a>{% endif %}
+        </div>
+        {% partial 'navaccount' %}
     </div>
 </nav>

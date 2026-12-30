@@ -26,6 +26,15 @@
         return json;
     }
 
+    // Los formularios esperan aquí antes de enviar: una descripción recién escrita tiene que estar guardada.
+    let pending = Promise.resolve();
+    let failed = '';
+    const hold = p => { pending = Promise.all([pending, p]); return p; };
+    window.viralLibraryReady = async () => {
+        await pending;
+        if (failed) { const message = failed; failed = ''; throw new Error('No se guardó la descripción de un recurso: ' + message); }
+    };
+
     document.querySelectorAll('.vl-lib').forEach(root => {
         const config = JSON.parse(root.dataset.library);
         const kinds = root.dataset.accept.split(',');
@@ -80,17 +89,17 @@
                 .forEach(([key, r]) => role.append(node('option', {value: key, textContent: r.label})));
             role.value = asset.role || '';
             role.setAttribute('aria-label', 'Uso de ' + asset.name);
-            const about = node('input', {value: asset.description, maxLength: 90, placeholder: '¿Qué se ve o qué suena?'});
+            const about = node('textarea', {value: asset.description, maxLength: 300, rows: 2, placeholder: asset.kind === 'image' ? '¿Qué es o cómo usarla?' : '¿Qué se ve o qué suena?'});
             about.setAttribute('aria-label', 'Descripción de ' + asset.name);
             const save = async data => {
                 try {
                     Object.assign(asset, (await call('onUpdateAsset', {asset: asset.id, ...data})).asset);
                     say('');
                     announce();
-                } catch (e) { say(e.message); }
+                } catch (e) { say(e.message); failed = e.message; }
             };
-            role.addEventListener('change', () => save({role: role.value}));
-            about.addEventListener('change', () => save({description: about.value}));
+            role.addEventListener('change', () => hold(save({role: role.value})));
+            about.addEventListener('change', () => hold(save({description: about.value})));
             const remove = node('button', {type: 'button', textContent: 'Borrar'});
             remove.addEventListener('click', async () => {
                 if (!confirm('¿Borrar «' + asset.name + '»?')) return;
@@ -100,7 +109,7 @@
                     await refresh();
                 } catch (e) { say(e.message); }
             });
-            return node('li', {}, preview, node('span', {textContent: asset.name, title: asset.name}), role, about, remove);
+            return node('li', {}, preview, node('span', {textContent: asset.name, title: asset.name}), ...(asset.seen ? [node('small', {className: 'vl-lib-seen', textContent: 'Vemos: ' + asset.seen})] : []), role, about, remove);
         }
 
         function paint() {
@@ -132,7 +141,7 @@
         function upload(files) {
             const picked = Array.from(files);
             if (!picked.length || needAccount(() => upload(picked))) return;
-            busy = busy.then(async () => {
+            busy = hold(busy.then(async () => {
                 const problems = [];
                 try {
                     // Sin carpeta elegida se crea una al vuelo.
@@ -150,7 +159,7 @@
                     await load();
                 } catch (e) { problems.push(e.message); }
                 say(problems.join(' '));
-            });
+            }));
         }
 
         input.addEventListener('change', () => { upload(input.files); input.value = ''; });

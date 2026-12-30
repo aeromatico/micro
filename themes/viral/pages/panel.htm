@@ -13,23 +13,23 @@ is_hidden = 0
         {% partial 'navbar' navActive='panel' navWho=account navLogout=siteAccount navLogin=true %}
 
         {% if not logged %}
-        <p class="vl-empty">Entra a tu cuenta para ver lo que generaste.</p>
+        <p class="vl-empty">Entra a tu cuenta para ver tus proyectos.</p>
         {% else %}
         <div class="vl-tabs" role="tablist">
-            <button type="button" class="btn" role="tab" data-tab="generaciones" aria-selected="true">Generaciones</button>
+            <button type="button" class="btn" role="tab" data-tab="proyectos" aria-selected="true">Proyectos</button>
             <button type="button" class="btn" role="tab" data-tab="recursos" aria-selected="false">Recursos</button>
             {% if isAdmin %}<button type="button" class="btn" role="tab" data-tab="estilos" aria-selected="false">Estilos</button>
             {% else %}<button type="button" class="btn" role="tab" data-tab="saldo" aria-selected="false">Saldo y cobros</button>{% endif %}
         </div>
 
-        <section class="vl-vid-list vl-tab" data-panel="generaciones" aria-label="Generaciones">
-            <h2>{{ isAdmin ? 'Cuenta master' : 'Lo que generaste' }}</h2>
+        <section class="vl-vid-list vl-tab" data-panel="proyectos" aria-label="Proyectos">
+            <h2>{{ isAdmin ? 'Cuenta master' : 'Tus proyectos' }}</h2>
             <div class="vl-filters">
                 {% for key, label in {'': 'Todo', 'video': 'Videos', 'logo': 'Logos', 'ad': 'Anuncios', 'voice': 'Voces'} %}<button type="button" class="btn" data-filter="{{ key }}" aria-pressed="{{ key == '' ? 'true' : 'false' }}">{{ label }}</button>{% endfor %}
                 {% if isAdmin %}<button type="button" class="btn" data-filter="character" aria-pressed="false">Avatares</button>{% endif %}
             </div>
             <p class="vl-video-status" role="alert"></p>
-            <div class="vl-items" data-items="{{ items|json_encode }}" data-music="{{ music|json_encode }}" data-admin="{{ isAdmin ? 1 : 0 }}"></div>
+            <div class="vl-gens" data-items="{{ items|json_encode }}" data-music="{{ music|json_encode }}" data-admin="{{ isAdmin ? 1 : 0 }}"></div>
             <p class="vl-vid-empty" hidden>Todavía no hay nada aquí. Crea un <a href="/videos-ia">video</a>, un <a href="/logos-ia">logo</a> o un <a href="/ads-ia">anuncio</a>.</p>
         </section>
 
@@ -101,7 +101,5 @@ is_hidden = 0
         <footer class="vl-foot"><a href="/terminos">Términos</a> · <a href="/privacidad">Privacidad</a></footer>
     </div>
 </div>
-{% partial 'account-dialog' %}
 <script>window.viralCsrf = '{{ csrf }}';</script>
-<script src="{{ 'assets/js/account.js' | theme }}?v=1"></script>
-{% if logged %}<script src="{{ 'assets/js/panel.js' | theme }}?v=5"></script>{% endif %}
+{% if logged %}<script src="{{ 'assets/js/panel.js' | theme }}?v=8"></script>{% endif %}

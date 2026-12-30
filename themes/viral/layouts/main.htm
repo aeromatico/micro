@@ -1,5 +1,6 @@
 description = "Estructura base de viral."
 
+[viralAccount]
 [viralMia miaSite]
 area = "sitio"
 ==
@@ -22,7 +23,7 @@ function onInit()
     <link rel="icon" href="{{ 'assets/img/favicon.svg' | theme }}?v=2" type="image/svg+xml">
     <link rel="preload" href="{{ 'assets/fonts/archivo-latin.woff2' | theme }}" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="{{ 'assets/fonts/cherrycreamsoda-latin.woff2' | theme }}" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="{{ 'assets/css/viral.css' | theme }}?v=87">
+    <link rel="stylesheet" href="{{ 'assets/css/viral.css' | theme }}?v=97">
     {% if metaPixelId %}
     <script>
         !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
@@ -42,6 +43,10 @@ function onInit()
     <style>[x-cloak]{display:none!important}@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}</style>
 </head>
 <body>
+{# Antes de la página: sus scripts usan window.viralAccount. #}
+{% partial 'account-dialog' %}
+<script>window.viralCsrf = '{{ csrf }}';</script>
+<script src="{{ 'assets/js/account.js' | theme }}?v=2"></script>
 {% page %}
 {# Las páginas con formulario ya traen a su Mia; en las demás, solo flotante. #}
 {% if mia.area == 'sitio' %}{% partial 'mia' only=true %}{% endif %}
