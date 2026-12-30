@@ -7,6 +7,8 @@ is_hidden = 0
 [viralLogos]
 [viralAccount]
 [viralLibrary]
+[viralMia]
+area = "logos"
 ==
 <div class="vl-cast">
     <div class="vl-wrap">
@@ -16,6 +18,7 @@ is_hidden = 0
             <p><b>Logos IA</b> Describe tu marca, sube un boceto si quieres y elige entre tres propuestas.</p>
         </header>
 
+        {% partial 'mia' form='#vl-logo-form' %}
         <form class="vl-video-form vl-vid-form" id="vl-logo-form" onsubmit="return false">
             <input type="hidden" name="parent_id"><input type="hidden" name="concept">
             <p class="vl-logo-adjusting" hidden><span></span> <button type="button">Empezar uno nuevo</button></p>

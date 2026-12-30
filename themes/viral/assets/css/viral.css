@@ -586,3 +586,53 @@ body{background:transparent;position:relative;isolation:isolate;min-height:100vh
 .vl-voice-tune{border:2px solid var(--ink);margin:18px 0 0;padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;min-width:0}.vl-voice-tune legend{font-weight:800;padding:0 6px}
 .vl-voice-engine{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:16px}.vl-voice-range{font-weight:700}.vl-voice-range input{display:block;width:100%;min-height:32px;accent-color:var(--ink)}.vl-voice-range small{display:block;font-weight:400}
 .vl-voice-tags[hidden],.vl-voice-tune[hidden],.vl-voice-tune [hidden]{display:none}
+
+/* Mia: asistente a la cabeza de cada formulario; en Videos y Ads queda acoplada a la izquierda al empezar un proyecto */
+.vl-mia{--ink:#14072e;--mia:linear-gradient(135deg,#ec4899,#7c3aed);display:flex;flex-direction:column;min-width:0;background:#fff;color:var(--ink);border:3px solid var(--ink);margin-bottom:24px;font-size:15px;scroll-margin-top:12px}
+.vl-mia [hidden]{display:none!important}
+.vl-mia button{font:inherit;color:inherit;cursor:pointer}
+.vl-mia button:focus-visible,.vl-mia textarea:focus-visible,.vl-mia-beacon:focus-visible{outline:3px solid #7c3aed;outline-offset:2px}
+.vl-mia-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:2px solid var(--ink)}
+.vl-mia-face{flex:none;display:grid;place-items:center;width:44px;height:44px;background:linear-gradient(135deg,#ec4899,#7c3aed);color:#fff}.vl-mia-face svg{width:26px;height:26px}
+.vl-mia-head p{flex:1;min-width:0;margin:0;line-height:1.25}.vl-mia-head b{display:block;font-size:19px;font-weight:800}.vl-mia-head small{display:block;font-size:13px}
+.vl-mia.on .vl-mia-head small{line-height:1.2}
+@media (max-width:480px){.vl-mia-head{flex-wrap:wrap}.vl-mia-head p{flex-basis:calc(100% - 60px)}}
+.vl-mia-head button{flex:none;min-height:36px;padding:4px 10px;border:2px solid var(--ink);background:#fff;font-size:13px;font-weight:700}
+.vl-mia-plan{border-bottom:2px solid var(--ink);background:var(--lime,#ffc9d4)}.vl-mia-plan summary{padding:10px 14px;font-weight:800;cursor:pointer}
+.vl-mia-plan>div{max-height:42vh;overflow:auto;padding:4px 14px 14px;background:#fff;border-top:2px solid var(--ink)}
+.vl-mia-feed,.vl-mia-list{padding:14px;min-width:0;overflow-wrap:anywhere}
+.vl-mia-hello{margin:0 0 12px;font-size:17px;font-weight:700;line-height:1.4}
+.vl-mia.on .vl-mia-hello{font-size:15px;font-weight:400}
+.vl-mia-chips{display:flex;flex-wrap:wrap;gap:8px}.vl-mia-chips+.vl-mia-chips,.vl-mia-error+.vl-mia-chips{margin-top:8px}
+.vl-mia-chips button{min-height:40px;padding:6px 14px;border:2px solid var(--ink);background:#fff;font-size:14px;font-weight:700;text-align:left}.vl-mia-chips button:hover{background:var(--lime,#ffc9d4)}
+.vl-mia-chips button.alt{background:var(--ink);color:#fff}
+.vl-mia-msg{margin:0 0 14px;line-height:1.5}
+.vl-mia-msg.me{width:fit-content;max-width:88%;margin-left:auto;padding:8px 12px;background:var(--ink);color:#fff;white-space:pre-wrap}
+.vl-mia-msg.note{border-left:4px solid #7c3aed;padding-left:12px}.vl-mia-msg.note>small{display:block;font-weight:700;color:#6d28d9}
+.vl-mia-text p{margin:0 0 8px}.vl-mia-text ul,.vl-mia-text ol{margin:0 0 8px;padding-left:20px}.vl-mia-text a{color:#6d28d9;font-weight:700}
+.vl-mia-sketch{border:2px solid var(--ink);padding:12px 14px;margin:10px 0;background:#faf7ff}
+.vl-mia h4{margin:0 0 10px;font-size:16px;line-height:1.3}
+.vl-mia-sketch ol,.vl-mia-plan ol{padding-left:0;list-style:none}.vl-mia-sketch ol>li,.vl-mia-plan ol>li{border-top:1px solid color-mix(in srgb,var(--ink) 25%,transparent);padding:8px 0}
+.vl-mia-sketch ul,.vl-mia-plan ul{margin:4px 0 0;padding-left:18px}.vl-mia-sketch p:last-child,.vl-mia-plan p:last-child{margin-bottom:0}
+.vl-mia-fields{border:2px solid var(--ink);padding:12px 14px;margin-top:10px}
+.vl-mia-fields dl{margin:8px 0 12px;font-size:14px;max-height:220px;overflow:auto}.vl-mia-fields dt{font-weight:800}.vl-mia-fields dd{margin:0 0 8px;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.vl-mia-apply{min-height:44px;padding:8px 16px;border:2px solid var(--ink);background:var(--ink);color:#fff!important;font-weight:800!important}.vl-mia-fields span{display:block;margin-top:8px;font-size:13px}.vl-mia-fields span:empty{display:none}
+.vl-mia-error{margin:0;color:#c0122f;font-weight:700}
+.vl-mia-write{display:flex;gap:8px;align-items:flex-end;padding:12px 14px;border-top:2px solid var(--ink)}
+.vl-mia-write textarea{flex:1;min-width:0;min-height:46px;max-height:140px;padding:10px;border:2px solid var(--ink);background:#fff;color:var(--ink);font:inherit;font-size:16px;resize:none}
+.vl-mia-send{flex:none;display:grid;place-items:center;width:46px;height:46px;border:2px solid var(--ink);background:linear-gradient(135deg,#ec4899,#7c3aed);color:#fff!important}.vl-mia-send svg{width:22px;height:22px}.vl-mia-send:disabled{opacity:.5;cursor:default}
+.vl-mia-list>div{display:flex;gap:8px;align-items:center;border-top:2px solid var(--ink)}.vl-mia-list button{border:0;background:none;min-height:44px;text-decoration:underline}.vl-mia-list .vl-mia-open{flex:1;min-width:0;padding:10px 0;text-align:left;text-decoration:none}.vl-mia-open b,.vl-mia-open small{display:block}
+.vl-mia-dots{display:flex;gap:5px;padding:8px 0}.vl-mia-dots i{width:8px;height:8px;background:#7c3aed;animation:vl-mia-dot 1s infinite alternate}.vl-mia-dots i:nth-child(2){animation-delay:.2s}.vl-mia-dots i:nth-child(3){animation-delay:.4s}
+@keyframes vl-mia-dot{from{opacity:.25}to{opacity:1}}
+.vl-mia-filled{animation:vl-mia-filled 1.8s ease-out}@keyframes vl-mia-filled{0%{box-shadow:0 0 0 4px #7c3aed}100%{box-shadow:0 0 0 4px rgba(124,58,237,0)}}
+.vl-mia.on .vl-mia-feed{max-height:min(64vh,560px);overflow:auto;overscroll-behavior:contain;position:relative}
+.vl-mia-beacon{position:fixed;right:16px;bottom:16px;z-index:20;padding:0;border:2px solid #fff;background:none;cursor:pointer;box-shadow:0 4px 16px rgba(20,7,46,.45)}.vl-mia-beacon[hidden]{display:none}.vl-mia-beacon .vl-mia-face{width:52px;height:52px}
+.vl-mia-beacon.news::after{content:"";position:absolute;top:-7px;right:-7px;width:16px;height:16px;border-radius:50%;background:#e3010d;border:2px solid #fff}
+.vl-ap .vl-mia{margin-bottom:28px}
+@media (min-width:1080px){
+  .vl-cast.vl-has-mia{overflow:clip}
+  .vl-work.docked{display:grid;grid-template-columns:minmax(360px,5fr) minmax(0,8fr);gap:24px;align-items:start}
+  .vl-work.docked>.vl-mia{position:sticky;top:12px;height:calc(100vh - 24px);margin:0 0 32px}
+  .vl-work.docked>.vl-mia .vl-mia-feed,.vl-work.docked>.vl-mia .vl-mia-list{flex:1;min-height:0;max-height:none;overflow:auto}
+  .vl-work.docked>.vl-mia-beacon{display:none}
+}

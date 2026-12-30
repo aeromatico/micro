@@ -6,6 +6,8 @@ is_hidden = 0
 
 [viralVoices]
 [viralAccount]
+[viralMia]
+area = "voces"
 ==
 <div class="vl-cast">
     <div class="vl-wrap">
@@ -16,6 +18,7 @@ is_hidden = 0
         </header>
 
         {% if voices %}
+        {% partial 'mia' form='#vl-voice-form' %}
         <form class="vl-video-form vl-vid-form" id="vl-voice-form" onsubmit="return false">
             <label for="voice-text">Tu texto</label>
             {% for set, tags in {

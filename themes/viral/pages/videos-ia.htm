@@ -7,6 +7,8 @@ is_hidden = 0
 [viralVideos]
 [viralAccount]
 [viralLibrary]
+[viralMia]
+area = "videos"
 ==
 <div class="vl-cast">
     <div class="vl-wrap">
@@ -17,6 +19,8 @@ is_hidden = 0
             <button type="button" class="btn vl-vid-info-open" aria-haspopup="dialog">ⓘ Cómo lograr un buen resultado</button>
         </header>
 
+        <div class="vl-work">
+        {% partial 'mia' form='#vl-vid' %}
         <form class="vl-video-form vl-vid-form" id="vl-vid" onsubmit="return false">
             <fieldset class="vl-vid-presets">
                 <legend>1 · Estilo</legend>
@@ -68,6 +72,7 @@ is_hidden = 0
             <p class="vl-video-status" role="status" aria-live="polite"></p>
             <button type="button" class="btn vl-char-btn vl-generate">Generar video</button>
         </form>
+        </div>
 
         <footer class="vl-foot"><a href="/terminos">Términos</a> · <a href="/privacidad">Privacidad</a></footer>
     </div>

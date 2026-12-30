@@ -5,6 +5,8 @@ meta_description = "Avatares creados con inteligencia artificial para tus videos
 is_hidden = 0
 
 [viralCharacters]
+[viralMia]
+area = "avatares"
 ==
 <div class="vl-cast">
     <div class="vl-wrap">
@@ -25,6 +27,7 @@ is_hidden = 0
 
     <div class="vl-wrap">
         {% if characters %}
+        {% partial 'mia' dialogs='dialog.vl-profile' about='.vl-char h2, .vl-char-desc' %}
         <section class="vl-profiles" aria-label="Perfil del avatar">
             {% for c in characters %}
             <dialog class="vl-profile" id="avatar-{{ c.id }}" aria-labelledby="nombre-avatar-{{ c.id }}">

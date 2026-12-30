@@ -5,6 +5,8 @@ meta_description = "Postula como creador de shorts, lives o edición en tres pas
 is_hidden = 0
 
 [viralApply]
+[viralMia]
+area = "aplicar"
 ==
 {% put head_scripts %}<script defer src="{{ 'assets/js/apply.js'|theme }}?v=16"></script><script defer src="{{ 'assets/js/alpine.min.js'|theme }}?v=3.14.1"></script>{% endput %}
 <script type="application/json" id="viral-boot">{{ viralBoot|json_encode|raw }}</script>
@@ -24,6 +26,7 @@ is_hidden = 0
   <div class="vl-wrap">
 
     <main class="vl-flow" id="flujo">
+        {% partial 'mia' form='#flujo' %}
 
         <!-- PASO 1: el video primero -->
         <section x-show="step === 1" aria-labelledby="h1">

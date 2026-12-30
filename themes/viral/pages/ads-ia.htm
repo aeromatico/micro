@@ -7,6 +7,8 @@ is_hidden = 0
 [viralAds]
 [viralAccount]
 [viralLibrary]
+[viralMia]
+area = "ads"
 ==
 <div class="vl-cast">
     <div class="vl-wrap">
@@ -16,6 +18,8 @@ is_hidden = 0
             <p><b>Ads IA</b> Cuenta qué vendes, sube la foto y tu logo, y recibe tres anuncios distintos.</p>
         </header>
 
+        <div class="vl-work">
+        {% partial 'mia' form='#vl-ad-form' %}
         <form class="vl-video-form vl-vid-form" id="vl-ad-form" onsubmit="return false">
             <input type="hidden" name="parent_id"><input type="hidden" name="concept">
             <p class="vl-logo-adjusting" hidden><span></span> <button type="button">Empezar uno nuevo</button></p>
@@ -61,6 +65,7 @@ is_hidden = 0
             <button type="button" class="btn vl-char-btn vl-generate">Crear anuncios</button>
             <p class="vl-vid-hint">Revisa el texto de cada anuncio antes de publicarlo: la IA puede equivocarse. Sube solo fotos y logos que puedas usar.</p>
         </form>
+        </div>
 
         <footer class="vl-foot"><a href="/terminos">Términos</a> · <a href="/privacidad">Privacidad</a></footer>
     </div>
