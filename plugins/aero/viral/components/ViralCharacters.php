@@ -8,7 +8,7 @@ use BackendAuth;
 use Cms\Classes\ComponentBase;
 
 /**
- * Página /personajes de viral.: catálogo público de los personajes IA activos.
+ * Página /avatares de viral.: catálogo público de los avatares IA activos.
  * Generar videos y probar voces cuesta dinero real: solo el administrador de la
  * plataforma (sesión del panel abierta en este mismo dominio).
  */
@@ -16,7 +16,7 @@ class ViralCharacters extends ComponentBase
 {
     public function componentDetails(): array
     {
-        return ['name' => 'Viral · personajes IA', 'description' => 'Catálogo de los personajes IA activos.'];
+        return ['name' => 'Viral · avatares IA', 'description' => 'Catálogo de los avatares IA activos.'];
     }
 
     public function onRun(): void

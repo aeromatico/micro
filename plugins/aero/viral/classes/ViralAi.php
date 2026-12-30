@@ -19,9 +19,10 @@ class ViralAi
         return in_array($value, self::MODES, true) ? $value : 'normal';
     }
 
-    public static function ask(string $mode, array $messages, int $maxTokens = 24000, int $timeout = 280): string
+    /** @param callable|null $onText recibe el texto acumulado mientras la IA escribe */
+    public static function ask(string $mode, array $messages, int $maxTokens = 24000, int $timeout = 280, ?callable $onText = null): string
     {
-        $payload = ['messages' => $messages, 'max_tokens' => $maxTokens, 'timeout' => $timeout];
+        $payload = ['messages' => $messages, 'max_tokens' => $maxTokens, 'timeout' => $timeout] + ($onText ? ['on_text' => $onText] : []);
         if (self::mode($mode) === 'turbo') {
             $connector = self::platform()->find((int) config('aero.viral::ai.turbo_connector_id'))
                 ?? throw new RuntimeException('El modo turbo no está disponible.');

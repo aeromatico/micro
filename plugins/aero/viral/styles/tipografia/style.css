@@ -9,3 +9,4 @@
 .tipografia .claim{position:absolute;left:60px;right:60px;top:700px;text-align:center;font-size:150px;line-height:1.12;text-transform:uppercase}
 .tipografia .ask{position:absolute;left:0;right:0;margin:0 auto;width:max-content;top:1200px;background:#101114;color:#fff;border:4px solid #fff;border-radius:0;font-size:80px}
 .tipografia .url{position:absolute;left:0;right:0;top:1400px;text-align:center}
+#root.tipografia.split .cap{top:90px !important;height:850px}

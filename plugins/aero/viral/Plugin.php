@@ -42,6 +42,7 @@ class Plugin extends PluginBase
         $schedule->command('viral:design-logos')->everyMinute()->withoutOverlapping(20)->runInBackground();
         $schedule->command('viral:design-ads')->everyMinute()->withoutOverlapping(20)->runInBackground();
         $schedule->command('viral:render-videos')->everyMinute()->withoutOverlapping(60)->runInBackground();
+        $schedule->call(static fn () => \Aero\Viral\Classes\Mia\Mia::purge())->daily()->name('viral-mia-purge');
     }
 
     public function registerComponents(): array
@@ -53,9 +54,12 @@ class Plugin extends PluginBase
             \Aero\Viral\Components\ViralVideos::class => 'viralVideos',
             \Aero\Viral\Components\ViralLogos::class => 'viralLogos',
             \Aero\Viral\Components\ViralAds::class => 'viralAds',
+            \Aero\Viral\Components\ViralVoices::class => 'viralVoices',
             \Aero\Viral\Components\ViralAccount::class => 'viralAccount',
             \Aero\Viral\Components\ViralPanel::class => 'viralPanel',
+            \Aero\Viral\Components\ViralCredits::class => 'viralCredits',
             \Aero\Viral\Components\ViralLibrary::class => 'viralLibrary',
+            \Aero\Viral\Components\ViralMia::class => 'viralMia',
         ];
     }
 

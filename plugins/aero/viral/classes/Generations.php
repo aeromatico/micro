@@ -3,10 +3,12 @@
 use Aero\Viral\Classes\Ads\AdFactory;
 use Aero\Viral\Classes\Logo\LogoFactory;
 use Aero\Viral\Classes\Video\VideoFactory;
+use Aero\Viral\Classes\Voice\VoiceoverFactory;
 use Aero\Viral\Models\Ad;
 use Aero\Viral\Models\AiVideo;
 use Aero\Viral\Models\CharacterVideo;
 use Aero\Viral\Models\Logo;
+use Aero\Viral\Models\Voiceover;
 use ApplicationException;
 use Illuminate\Support\Facades\File;
 use Media\Classes\MediaLibrary;
@@ -40,10 +42,13 @@ class Generations
         foreach ($account->scope(Ad::query())->latest('id')->limit(self::PER_TYPE)->get() as $ad) {
             $add($ad, 'ad', AdFactory::present($ad));
         }
+        foreach ($account->scope(Voiceover::query())->latest('id')->limit(self::PER_TYPE)->get() as $voiceover) {
+            $add($voiceover, 'voice', VoiceoverFactory::present($voiceover));
+        }
         // Videos de personajes (HeyGen): solo los genera la plataforma.
         if ($account->isMaster()) {
             foreach (CharacterVideo::with('character')->latest('id')->limit(self::PER_TYPE)->get() as $video) {
-                $add($video, 'character', VideoStudio::present($video) + ['title' => ($video->character?->name ?: 'Personaje') . ' · ' . \Str::limit($video->script, 50)]);
+                $add($video, 'character', VideoStudio::present($video) + ['title' => ($video->character?->name ?: 'Avatar') . ' · ' . \Str::limit($video->script, 50)]);
             }
         }
         usort($items, static fn ($a, $b) => $b['sort'] <=> $a['sort']);
@@ -58,6 +63,7 @@ class Generations
             'video' => $account->scope(AiVideo::query()),
             'logo' => $account->scope(Logo::query()),
             'ad' => $account->scope(Ad::query()),
+            'voice' => $account->scope(Voiceover::query()),
             'character' => $account->isMaster() ? CharacterVideo::query() : null,
             default => null,
         };
@@ -70,7 +76,7 @@ class Generations
         }
 
         $media = MediaLibrary::instance();
-        if (in_array($type, ['video', 'character'], true)) {
+        if (in_array($type, ['video', 'character', 'voice'], true)) {
             $item->output_path && $media->deleteFiles([$item->output_path]);
             $type === 'video' && File::deleteDirectory(VideoFactory::workPath($item));
         } else {

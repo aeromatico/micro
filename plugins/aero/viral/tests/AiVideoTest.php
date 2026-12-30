@@ -105,4 +105,10 @@ class AiVideoTest extends PluginTestCase
             $this->assertFileExists(plugins_path("aero/viral/styles/{$look}/catalog.txt"));
         }
     }
+
+    public function testLaPantallaDivididaPideAlMenosUnaFoto(): void
+    {
+        $this->expectExceptionMessage('necesita al menos una foto');
+        VideoFactory::request(1, $this->input(['layout' => 'split']));
+    }
 }

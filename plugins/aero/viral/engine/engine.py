@@ -47,6 +47,49 @@ class Build:
         self.brand = spec.get("brand") or {}
         self.images = spec.get("images") or {}
         self.js, self.scenes, self.sfx = [], [], []
+        self.split = spec.get("layout") == "split"
+        self.job = pathlib.Path(".")
+
+    # ── pantalla dividida ──
+    def size(self, src):
+        r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0",
+                            str(self.job / src)], capture_output=True, text=True, timeout=30, check=True)
+        return tuple(int(x) for x in r.stdout.strip().split(",")[:2])
+
+    def bottom_photos(self, s, i):
+        """Fotos de la mitad de abajo: las que pida la escena o, si no, se van rotando las del usuario."""
+        asked = [n for n in s.get("fotos") or [] if self.img(n)]
+        if asked:
+            return asked[:3]
+        used = set()
+        for x in self.spec.get("scenes", []):
+            if isinstance(x, dict):
+                used.update(str(n) for n in [x.get("image"), *(x.get("images") or [])] if isinstance(n, str))
+        mine = [n for n in self.images if self.img(n)]
+        pool = [n for n in mine if n not in used] or mine
+        take = min(2, len(pool))
+        return [pool[(i * take + k) % len(pool)] for k in range(take)]
+
+    def collage(self, sid, names, a, b):
+        """Fotos pegadas una tras otra en la mitad de abajo (y = 950 a 1920)."""
+        photos = [x for x in (self.img(n) for n in names) if x][:3]
+        room, pics, y = 800, [], 1085
+        sizes = [self.size(x) for x in photos]
+        each = room / max(1, len(photos))
+        widths = [min(1000, (each + 30) * pw / ph) for pw, ph in sizes]
+        heights = [wd * ph / pw for wd, (pw, ph) in zip(widths, sizes)]
+        step = min(each, (room - heights[-1]) / max(1, len(photos) - 1)) if len(photos) > 1 else 0
+        if len(photos) == 1:
+            y += (room - heights[0]) / 2
+        for i, (x, wd) in enumerate(zip(photos, widths)):
+            lx = (1080 - wd) / 2 if len(photos) == 1 else (24 if i % 2 == 0 else 1056 - wd)
+            turn = (-3, 2.5, -1.5)[i]
+            pt = a + .12 + i * min(.45, (b - a) / 6)
+            self.js.append(f"tl.set('#{sid} .ph{i}',{{opacity:0}},0);")
+            self.js.append(f"tl.fromTo('#{sid} .ph{i}',{{opacity:1,scale:1.6,rotation:{turn + 12}}},{{opacity:1,scale:1,rotation:{turn},duration:.24,ease:'steps(4)',immediateRender:false}},{pt:.3f});")
+            self.js.append(f"tl.fromTo('#{sid} .ph{i} img',{{scale:1}},{{scale:1.12,duration:{max(.3, b - pt):.3f},ease:'none',immediateRender:false}},{pt:.3f});")
+            pics.append(f'<div class="ph ph{i}" style="left:{lx:.0f}px;top:{y + i * step - 950:.0f}px;width:{wd:.0f}px;height:{heights[i]:.0f}px"><img src="{x}"></div>')
+        return f'<div class="lower">{"".join(pics)}</div>'
 
     # ── tiempos ──
     def find(self, phrase, after):
@@ -353,7 +396,13 @@ class Build:
             sid = f"s{i}"
             inner = getattr(self, "s_" + s["type"])(sid, s, a, min(b, self.total))
             title = self.heading(sid, s, a)
-            self.scenes.append(f'<div class="scene" id="{sid}">{title}{inner}</div>')
+            scene = f'<div class="scene" id="{sid}">{title}{inner}</div>'
+            if self.split and s["type"] != "split":
+                # El estilo se dibuja igual y se encoge arriba; las fotos van en su propia capa, abajo.
+                end = min(b, self.total)
+                scene = f'<div class="stage">{scene}</div><div class="half" id="h{i}">{self.collage(f"h{i}", self.bottom_photos(s, i), a, end)}</div>'
+                self.js.append(f"tl.set('#h{i}',{{opacity:1}},{a:.3f});tl.set('#h{i}',{{opacity:0}},{b:.3f});")
+            self.scenes.append(scene)
             self.js.append(f"tl.set('#{sid}',{{opacity:1}},{a:.3f});tl.set('#{sid}',{{opacity:0}},{b:.3f});")
             self.enter(sid, i, s, a, min(b, self.total))
         self.music_at = [(a, min(b, self.total)) for s, a, b in tl if s.get("music") is True] or [tl[-1][1:]]
@@ -385,7 +434,7 @@ class Build:
 {faces}
 :root{{--accent:{accent};--soft:{soft};--brandfont:'{font}'}}
 {css}</style></head><body>
-<div id="root" class="{self.look if self.look == "lamina" or self.look in LOOKS else ""}" data-composition-id="main" data-start="0" data-duration="{self.total}" data-width="1080" data-height="1920">
+<div id="root" class="{self.look if self.look == "lamina" or self.look in LOOKS else ""}{" split" if self.split else ""}" data-composition-id="main" data-start="0" data-duration="{self.total}" data-width="1080" data-height="1920">
 <div class="brandtag">{self.tag()}</div>
 {"".join(self.scenes)}
 {"".join(caps)}
@@ -427,7 +476,15 @@ def mix(job, b):
         f += f"{inputs}amix=inputs={count}:normalize=0:duration=longest,alimiter=limit=0.84:level=false"
         subprocess.run(cmd + ["-filter_complex", f, "-t", str(total), "-b:a", "192k", str(job / "assets/mezcla.mp3")], check=True, timeout=300)
         return
-    if music:
+    start = getattr(b, "music_from", None)
+    if music and start is not None:
+        # La música entra recién aquí y va creciendo hasta el final.
+        cmd += ["-stream_loop", "-1", "-i", music]
+        d = total - start
+        f += f"[{len(b.sfx) + 1}:a]atrim=0:{d:.2f},{fm},volume=volume='pow(10,(-17+11*min(t/{d:.2f},1))/20)':eval=frame"
+        f += f",afade=t=out:st={max(0, d - .6):.2f}:d=0.6,adelay={int(start * 1000)}:all=1[d];"
+        base = "[voice][d]"
+    elif music:
         cmd += ["-stream_loop", "-1", "-i", music]
         n = len(b.sfx) + 1
         f += (f"[{n}:a]atrim=0:{total},{fm},volume=-18dB,afade=t=in:d=0.4,afade=t=out:st={total - 2.5:.2f}:d=2.5[m];"
@@ -455,6 +512,7 @@ def main():
     spec = json.loads((job / "spec.json").read_text())
     b = load(spec.get("look"))(spec)
     shutil.copytree(ENGINE / "fonts", job / "assets/fonts", dirs_exist_ok=True)
+    b.job = job
     (job / "index.html").write_text(b.build())
     mix(job, b)
     (job / "meta.json").write_text('{"id":"video","name":"video"}')

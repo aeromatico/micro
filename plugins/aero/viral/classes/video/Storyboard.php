@@ -11,7 +11,7 @@ class Storyboard
 {
     public const TYPES = ['photo', 'clip', 'brand', 'desktop', 'phone', 'records', 'steps', 'chat', 'stack', 'counter', 'network', 'grow', 'bars', 'wall', 'end', 'lamina',
         // Pizarra, collage y monigote (styles/<estilo>/catalog.txt)
-        'titulo', 'idea', 'flujo', 'comparar', 'lista', 'cifra', 'foto', 'cierre', 'titular', 'recorte', 'mosaico', 'dato', 'cita', 'escena', 'dos', 'reaccion', 'hilo', 'tono', 'portada', 'puesto'];
+        'titulo', 'idea', 'flujo', 'comparar', 'lista', 'cifra', 'foto', 'cierre', 'titular', 'recorte', 'mosaico', 'dato', 'cita', 'escena', 'dos', 'reaccion', 'hilo', 'tono', 'portada', 'puesto', 'split'];
 
     /** Estilos con carpeta propia. */
     public const LOOKS = ['pizarra', 'collage', 'monigote', 'chat', 'tipografia', 'top3'];
@@ -58,6 +58,11 @@ TXT;
 
         if (in_array($config['look'] ?? null, self::LOOKS, true)) {
             $system = file_get_contents(plugins_path('aero/viral/styles/' . $config['look'] . '/catalog.txt'));
+        }
+
+        if (($config['layout'] ?? null) === 'split') {
+            $system .= "\nFormato de pantalla dividida: la mitad de abajo muestra las fotos del usuario y tus escenas se ven encogidas arriba. "
+                . "Añade a cada escena \"fotos\": [1 a 3 nombres de imágenes de la lista] que acompañen lo que se dice; no hagas escenas solo para mostrar fotos; textos aún más cortos.";
         }
 
         $text = ViralAi::ask($config['mode'] ?? 'normal', [['role' => 'system', 'content' => $system], ['role' => 'user', 'content' => $user]], 8000, 150);

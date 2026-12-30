@@ -97,7 +97,7 @@ class HeyGen
             }
         }
 
-        throw new RuntimeException('HeyGen no encontró la voz de este personaje.');
+        throw new RuntimeException('HeyGen no encontró la voz de este avatar.');
     }
 
     /** Crea el video y devuelve su id. Con clave de idempotencia un reintento no se cobra dos veces. */

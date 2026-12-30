@@ -1,5 +1,8 @@
 """Monigote: un personaje propio de palitos («Tito», cabeza redonda y un rulo) actúa lo que dice la voz."""
+import math
+
 from doodles import svg
+from lion import lion
 
 HEAD = "M200 62 C258 58 296 98 294 152 C292 208 252 242 198 242 C142 242 104 206 106 150 C108 96 146 64 200 62"
 CURL = "M204 62 C196 30 222 12 240 26 C252 40 232 54 224 40"
@@ -27,6 +30,122 @@ def make(engine):
     class Look(engine.Build):
         cap_on = ("#ffffff", "var(--accent)")
         cap_off = ("#16171a", "#ffffff")
+
+        def __init__(self, spec):
+            super().__init__(spec)
+            self.outro = any(isinstance(s, dict) and s.get("outro") == "leon" for s in spec.get("scenes", []))
+            if self.outro:  # tiempo para el león después de la última palabra
+                self.total = round(self.total + 1.5, 2)
+
+        def s_split(self, sid, s, a, b):
+            """Pantalla dividida: arriba tu dibujo, abajo un collage de fotos."""
+            src = self.img(s.get("image"))
+            if not src:
+                return ""
+            w, h = self.size(src)
+            k = min(1040 / w, 850 / h)
+            left, top = (1080 - w * k) / 2, 90 + (850 - h * k)
+            art = f'<img src="{src}">'
+
+            def part(cls, box):
+                """Tapa un trozo del dibujo y devuelve ese mismo trozo suelto, para moverlo."""
+                x, y, x2, y2 = box
+                pos = f"left:{x * k:.0f}px;top:{y * k:.0f}px;width:{(x2 - x) * k:.0f}px;height:{(y2 - y) * k:.0f}px"
+                return (f'<div class="patch" style="{pos}"></div>',
+                        f'<div class="cut {cls}" style="{pos};background-image:url({src});background-size:{w * k:.0f}px {h * k:.0f}px;'
+                        f'background-position:{-x * k:.0f}px {-y * k:.0f}px"></div>')
+
+            def move(sel, frm, to, at, d, ease="power2.out"):
+                self.js.append(f"tl.fromTo('#{sid} {sel}',{frm},{{...{to},duration:{d:.3f},ease:'{ease}',immediateRender:false}},{at:.3f});")
+
+            fx = s.get("fx")
+            if fx == "podium":
+                move(".art", "{y:-900,scale:1}", "{y:0,scale:1}", a, .35, "power4.in")
+                self.sound("pop", a + .35, -8)
+            else:
+                move(".art", "{scale:1.45,y:0}", "{scale:1,y:0}", a, .28, "back.out(2)")
+                self.sound("pop", a, -12)
+            move(".zoom", "{scale:1}", "{scale:1.07}", a + .3, max(.2, b - a - .3), "none")
+            # sacudidas enérgicas cada tanto
+            t = a + .45
+            while t < b - .3:
+                for n, (dx, dr) in enumerate(((-16, -1.6), (13, 1.3), (-8, -.8), (0, 0))):
+                    self.js.append(f"tl.set('#{sid} .shake',{{x:{dx},rotation:{dr}}},{t + n * .055:.3f});")
+                t += 1.15
+            if fx == "orbit":
+                cover = part("none", (420, 0, w, 505))[0]
+                art += cover
+                cx, cy, r = 668, 262, 172
+                heads = ((540, 25, 740, 210), (668, 262, 912, 462), (428, 262, 592, 452))
+                art += (f'<svg class="ring" viewBox="0 0 {w} {h}" style="width:{w * k:.0f}px;height:{h * k:.0f}px">'
+                        f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="#111" stroke-width="14" stroke-dasharray="270 90"/></svg>')
+                self.js.append(f"tl.fromTo('#{sid} .ring circle',{{strokeDashoffset:0}},{{strokeDashoffset:-{int(2 * math.pi * r * 2)},duration:{b - a:.2f},ease:'none',immediateRender:false}},{a:.3f});")
+                for i, box in enumerate(heads):
+                    piece = part(f"h{i}", box)[1]
+                    art += piece
+                    hx, hy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+                    steps = int((b - a) / .1) + 1
+                    for n in range(steps):
+                        ang = -math.pi / 2 + i * 2 * math.pi / 3 + n * .1 * 2 * math.pi / 2.4
+                        self.js.append(f"tl.set('#{sid} .h{i}',{{x:{(cx + r * math.cos(ang) - hx) * k:.1f},y:{(cy + r * math.sin(ang) - hy) * k:.1f},scale:.82}},{a + n * .1:.3f});")
+            elif fx == "run":
+                # contorno de los tres que corren: esquiva el pelo del protagonista e incluye la mano en la puerta
+                poly = ((395, 95), (752, 95), (752, 255), (826, 255), (826, 298), (754, 318), (754, 480),
+                        (318, 480), (318, 395), (345, 350), (380, 340), (382, 200), (378, 130))
+                clip = "clip-path:polygon(" + ",".join(f"{x * k:.1f}px {y * k:.1f}px" for x, y in poly) + ")"
+                size = f"left:0;top:0;width:{w * k:.0f}px;height:{h * k:.0f}px;{clip}"
+                art += (f'<div class="patch" style="{size}"></div>'
+                        f'<div class="cut runners" style="{size};background-image:url({src});background-size:100% 100%"></div>')
+                move(".runners", f"{{x:{-35 * k:.0f}}}", "{x:0}", a + .1, .9, "power2.out")
+                t, n = a + .1, 0
+                while t < b:
+                    self.js.append(f"tl.set('#{sid} .runners',{{y:{-10 if n % 2 else 0}}},{t:.3f});")
+                    t, n = t + .12, n + 1
+            elif fx == "rise":
+                at = self.cue(s.get("fx_at"), a, b, 1, 2)
+                for i, (x, y) in enumerate(((880, 620), (965, 520), (905, 400))):  # flechas que suben sin parar
+                    art_up = f'<div class="up u{i}" style="left:{x - left:.0f}px;top:{y - top:.0f}px">▲</div>'
+                    art += art_up
+                    self.js.append(f"tl.set('#{sid} .u{i}',{{opacity:0}},0);")
+                    t, n = at + i * .16, 0
+                    while t < b - .3:
+                        move(f".u{i}", "{y:80,opacity:1,scale:.6}", "{y:-220,opacity:0,scale:1.25}", t, .55, "power1.out")
+                        t += .6
+                self.sound("ping", at, -10)
+
+            out = (f'<div class="upper"><div class="shake"><div class="zoom"><div class="art" style="left:{left:.0f}px;top:{top:.0f}px;width:{w * k:.0f}px;height:{h * k:.0f}px">{art}</div></div></div></div>'
+                   + self.collage(sid, s.get("fotos", []), a, b))
+            if s.get("outro") == "leon":
+                out += self.leon(sid, b)
+            return out
+
+        def leon(self, sid, b):
+            """Remate: desde «¡Es la marcha del león!» entra el león y ruge cada vez más fuerte."""
+            end = self.total
+            clean = [w["w"].lower().strip("¡!¿?.,…\"«» ") for w in self.words]
+            calls = [i for i, w in enumerate(clean) if w == "marcha"]  # cada vez que se dice la frase
+            if calls:
+                t = self.words[max(0, calls[0] - 2)]["s"] + OFF - .1
+                hits = [self.words[min(len(clean) - 1, i + 2)]["s"] + OFF for i in calls]
+            else:
+                t = self.words[-1]["e"] + 1.7
+                hits = [t + .1]
+            hits.append(min(self.words[-1]["e"] + OFF + .15, end - 1.2))  # rugido final
+            self.music_from = t
+            self.js.append(f"tl.set('#leon',{{display:'none'}},0);tl.set('#leon',{{display:'block'}},{t:.3f});")
+            self.js.append(f"tl.fromTo('#leon .beast',{{scale:.05,rotation:-25}},{{scale:.62,rotation:0,duration:.4,ease:'back.out(2.2)',immediateRender:false}},{t:.3f});")
+            self.js.append(f"tl.fromTo('#leon .rays',{{rotation:0}},{{rotation:150,duration:{end - t:.2f},ease:'power1.in',immediateRender:false}},{t:.3f});")
+            for n, at in enumerate(hits):
+                k = (n + 1) / len(hits)
+                self.sound("roar", at, round(-17 + 15 * k, 1))
+                big = .62 + .5 * k
+                self.js.append(f"tl.to('#leon .beast',{{scale:{big:.2f},duration:.18,ease:'back.out(3)'}},{max(at, t + .4):.3f});")
+                self.js.append(f"tl.fromTo('#leon .shout',{{scale:{.6 + .3 * k:.2f}}},{{scale:{.8 + .35 * k:.2f},duration:.2,ease:'back.out(3)',immediateRender:false}},{at:.3f});")
+                for j in range(8):  # sacudida del rugido
+                    self.js.append(f"tl.set('#leon .quake',{{x:{(-1) ** j * 34 * k:.0f},y:{(-1) ** (j // 2) * 18 * k:.0f}}},{at + .2 + j * .06:.3f});")
+                self.js.append(f"tl.set('#leon .quake',{{x:0,y:0}},{at + .7:.3f});")
+            return (f'<div id="leon"><div class="rays"></div><div class="quake">{lion("beast")}</div>'
+                    '<div class="shout">¡ES LA MARCHA<br>DEL LEÓN!</div></div>')
 
         def figure(self, uid, pose, a, b, cls="", talk=True):
             """El monigote en una pose; respira, parpadea y mueve la boca mientras se habla."""
@@ -65,13 +184,15 @@ def make(engine):
             return f'<div class="prop">{svg(name, size=260, width=10)}</div>'
 
         def heading(self, sid, s, a):
-            if not s.get("title") or s["type"] == "cierre":
+            if not s.get("title") or s["type"] in ("cierre", "split"):
                 return ""
             self.pop(f"#{sid} .head", a + .05, .3, y=-40)
             return f'<div class="head">{e(s["title"], 30)}</div>'
 
         def enter(self, sid, i, s, a, b):
             self.js.append(f"tl.set('.brandtag',{{opacity:{0 if s['type'] == 'cierre' else 1}}},{a:.3f});")
+            if s["type"] == "split":
+                return
             if s.get("pose") in SOUND:
                 self.sound(SOUND[s["pose"]], a + .05, -20)
             elif i:

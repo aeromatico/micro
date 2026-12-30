@@ -64,6 +64,7 @@ Al añadir algo, actualizar esta tabla.
 `styles/<estilo>/` = `look.py` (dibujo), `style.css`, `catalog.txt` (instrucciones para la IA) y `GUIDE.md`.
 La plantilla está en `presets/<slug>/` y se instala con `VideoPresets::install(slug, nombre)`.
 - `bin/viral-video guia --preset=pizarra|collage|monigote`
+- `--layout=split` (o `--layout=""` para completa) en cualquier estilo: el contenido arriba y tus fotos abajo. Cada escena puede pedir `"fotos": ["imagen1"]` (1 a 3); si no, se van rotando. Necesita al menos una foto.
 - `--sfx=1|0` efectos de sonido (`engine/sfx/`, licencia Pixabay en `CREDITS.md`).
 - `--music=gen:calma|alegre|suspenso|energia|8bit` música propia (`engine/music.py`), sin costo; `--music=""` sin música.
 - Fuentes manuscritas y de titular: Caveat, Patrick Hand, Anton (OFL) y Special Elite (Apache 2.0), de Google Fonts.

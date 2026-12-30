@@ -71,3 +71,13 @@
     - "Nuevos estilos en Videos IA: Pizarra, Collage y Monigote, cada uno con su guía. Efectos de sonido y música generada opcionales."
 1.23.0:
     - "Nuevos estilos en Videos IA: Chat, Tipografía en movimiento y Top 3, cada uno con su guía."
+1.24.0:
+    - "Nuevo: Voces IA. Texto a voz con voces latinas de ElevenLabs y voces nativas y de personajes de Fish Audio."
+    - create_voices_tables.php
+1.25.0:
+    - "Voces IA: emociones, expresividad, velocidad y estilo según lo que admite cada voz."
+1.26.0:
+    - "Nuevo: Mia te ayuda en cada formulario. Arma el bosquejo contigo y propone cómo llenarlo, sin gastar monedas."
+    - create_mia_sessions_table.php
+1.27.0:
+    - "Nuevo: página de créditos. Recarga con QR desde Bs 10, con montos fijos o el que tú elijas."

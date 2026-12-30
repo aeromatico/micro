@@ -36,7 +36,7 @@ class VideoFactory
     }
 
     /** Música del generador propio (engine/music.py): se crea a la medida de cada video. */
-    public const GENERATED = ['gen:calma', 'gen:alegre', 'gen:suspenso', 'gen:energia', 'gen:8bit'];
+    public const GENERATED = ['gen:calma', 'gen:alegre', 'gen:suspenso', 'gen:energia', 'gen:8bit', 'gen:marcha', 'gen:marcha8'];
 
     /** Pistas disponibles: las generadas y los archivos de media/audio-backgrounds. */
     public static function music(): array
@@ -157,6 +157,12 @@ class VideoFactory
             $images = (array) ($base['images'] ?? []);
         }
 
+        $layout = (string) ($input['layout'] ?? $base['layout'] ?? '') === 'split' ? 'split' : null;
+        if ($layout && !array_filter(array_keys($images), static fn ($n) => str_starts_with($n, 'imagen'))) {
+            File::deleteDirectory(self::workPath($video));
+            throw new ApplicationException('La pantalla dividida necesita al menos una foto en los recursos.');
+        }
+
         // Logo y audio: el subido ahora o, para el administrador, el que traiga la plantilla.
         $kept = static function (?string $name) use ($admin, $preset, $dir): ?string {
             if (!$name || !$admin || !$preset || !is_file(VideoPresets::path($preset) . '/' . $name)) {
@@ -192,6 +198,7 @@ class VideoFactory
             'voice_id'     => $voice,
             'voice2_id'    => $voice2 ?: null,
             'look'         => $look,
+            'layout'       => $layout,
             'speed'        => min(1.5, max(0.8, (float) ($base['speed'] ?? 1))),
             'music'        => $audio ? null : $music,
             'music_file'   => $musicFile,
@@ -243,6 +250,12 @@ class VideoFactory
             }
             $config['music'] = $changes['music'] ?: null;
             $config['music_file'] = null;
+        }
+        if (isset($changes['layout'])) {
+            $config['layout'] = $changes['layout'] === 'split' ? 'split' : null;
+            if ($config['layout'] && !array_filter(array_keys((array) $config['images']), static fn ($n) => str_starts_with($n, 'imagen'))) {
+                throw new ApplicationException('La pantalla dividida necesita al menos una foto.');
+            }
         }
         if (isset($changes['sfx'])) {
             $config['sfx'] = (bool) $changes['sfx'];
@@ -345,6 +358,7 @@ class VideoFactory
             : (in_array($track, self::GENERATED, true) ? $track : ($track !== '' ? storage_path('app/media/audio-backgrounds/' . $track) : null));
         File::put($dir . '/spec.json', json_encode([
             'look'   => $config['look'] ?? null,
+            'layout' => $config['layout'] ?? null,
             'card'   => self::card($config['script']),
             'words'  => $config['words'],
             'scenes' => $config['storyboard'],

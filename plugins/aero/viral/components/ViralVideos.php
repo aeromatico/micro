@@ -33,7 +33,7 @@ class ViralVideos extends ComponentBase
         $this->page['price'] = VideoBilling::price();
         $this->page['left'] = !$admin && $user && VideoBilling::price() ? intdiv(VideoBilling::balance((int) $user->id), VideoBilling::price()['coins']) : null;
         $this->page['presets'] = VideoPreset::orderBy('id')->get()->map(function ($p) use ($admin) {
-            $keys = $admin ? ['brand', 'voice_id', 'voice_name', 'voice2_id', 'voice2_name', 'music', 'sfx', 'instructions', 'script', 'example'] : ['voice_id', 'voice_name', 'voice2_id', 'voice2_name', 'music', 'sfx', 'instructions', 'example'];
+            $keys = $admin ? ['brand', 'voice_id', 'voice_name', 'voice2_id', 'voice2_name', 'music', 'sfx', 'layout', 'instructions', 'script', 'example'] : ['voice_id', 'voice_name', 'voice2_id', 'voice2_name', 'music', 'sfx', 'layout', 'instructions', 'example'];
             $data = array_intersect_key((array) $p->config, array_flip($keys));
             if (!$admin) {
                 $data['brand'] = ['accent' => $p->config['brand']['accent'] ?? '#6ee7b7'];
@@ -87,7 +87,10 @@ class ViralVideos extends ComponentBase
     /** El público no ve las voces clonadas. */
     protected static function voices(bool $admin): array
     {
-        return array_values(array_filter(VideoStudio::voices(), static fn ($v) => $admin || ($v['category'] ?? null) !== 'cloned'));
+        $eleven = array_values(array_filter(VideoStudio::voices(), static fn ($v) => $admin || ($v['category'] ?? null) !== 'cloned'));
+        $fish = array_values(array_filter(\Aero\Viral\Classes\Voice\Voices::catalog($admin), static fn ($v) => str_starts_with($v['id'], 'fish:')));
+
+        return array_merge($fish, $eleven);
     }
 
     protected static function admin()

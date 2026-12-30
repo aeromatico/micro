@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generador propio de música de fondo (sin licencias ni costo). Sale de videos/pago-qr-explicado/musica.py.
-Uso: python3 music.py ESTADO SEGUNDOS salida.wav    (ESTADO: calma | alegre | suspenso | energia | 8bit)"""
+Uso: python3 music.py ESTADO SEGUNDOS salida.wav    (ESTADO: calma | alegre | suspenso | energia | 8bit | marcha)"""
 import array
 import math
 import random
@@ -56,7 +56,62 @@ def save(buf, out):
         w.writeframes(array.array("h", [int(x / peak * 20000) for x in buf]).tobytes())
 
 
+def march(seconds, out, chip=False):
+    """Marcha enérgica original: bombo, redoble de caja y metales."""
+    bpm, total = 122, int(seconds * SR)
+    beat = 60 / bpm
+    bar = 4 * beat
+    buf = array.array("f", [0.0]) * total
+    rnd = random.Random(11)
+
+    def add(start, length, fn):
+        first = int(start * SR)
+        for i in range(max(first, 0), min(first + int(length * SR), total)):
+            buf[i] += fn((i - first) / SR)
+
+    def brass(midi, start, length, vol):
+        f = NOTE(midi)
+        if chip:  # onda cuadrada, como consola de 8 bits
+            add(start, length, lambda t: vol * .9 * min(max((length - t) / .03, 0), 1) * (1 if (f * t) % 1 < .5 else -1))
+            return
+        add(start, length, lambda t: vol * min(t / .03, 1) * min(max((length - t) / .06, 0), 1) * sum(
+            math.sin(6.2832 * f * h * t + .02 * math.sin(31 * t) * h) / h for h in (1, 2, 3, 4, 5)))
+
+    # progresión y fanfarria (nota, pulsos) por compás
+    chords = [[45, 52, 57, 60], [41, 48, 53, 57], [43, 50, 55, 59], [40, 47, 52, 56]]
+    tune = [[(69, 1.5), (69, .5), (72, 1), (76, 1)], [(77, 1.5), (76, .5), (72, 1), (69, 1)],
+            [(71, 1), (74, 1), (79, 1.5), (77, .5)], [(76, 1), (71, .5), (71, .5), (76, 2)]]
+    for b in range(int(seconds / bar) + 1):
+        t0, chord = b * bar, chords[b % 4]
+        at = 0.0
+        for midi, beats in tune[b % 4]:
+            brass(midi - 12, t0 + at * beat, beats * beat * .9, .055)
+            brass(midi, t0 + at * beat, beats * beat * .9, .03)
+            at += beats
+        for n in range(4):
+            for m in chord[1:]:
+                brass(m, t0 + n * beat, beat * .35, .018)
+            add(t0 + n * beat, .3, lambda t, v=.34 if n % 2 == 0 else .22: v * math.exp(-t * 14) * math.sin(6.2832 * (50 + 80 * math.exp(-t * 28)) * t))
+            f = NOTE(chord[0] - 12 + (7 if n % 2 else 0))
+            add(t0 + n * beat, beat * .8, lambda t, f=f: .09 * math.exp(-t * 3) * (math.sin(6.2832 * f * t) + .4 * math.sin(12.5664 * f * t)))
+        hits = [0, 1, 1.5, 1.75, 2, 3, 3.25, 3.5, 3.75] if b % 2 else [0, .75, 1, 2, 2.5, 3, 3.5]
+        for h in hits:
+            add(t0 + h * beat, .12, lambda t: .11 * math.exp(-t * 32) * (rnd.uniform(-1, 1) + .5 * math.sin(6.2832 * 190 * t)))
+    for start in (0.0, max(0.0, seconds - 3.4)):  # platillo al empezar y en el remate
+        add(start, 2.2, lambda t: .13 * math.exp(-t * 2.2) * rnd.uniform(-1, 1))
+    if chip:  # menos resolución y muestreo, para el grano de 8 bits
+        for i in range(0, total, 3):
+            v = round(buf[i] * 24) / 24
+            for j in range(i, min(i + 3, total)):
+                buf[j] = v
+    save(buf, out)
+
+
 def generate(mood, seconds, out):
+    if mood == "marcha8":
+        return march(seconds, out, chip=True)
+    if mood == "marcha":
+        return march(seconds, out)
     if mood == "8bit":
         return chiptune(seconds, out)
     bpm, chords, pattern, pad, arp, decay, kick, hat = MOODS.get(mood, MOODS["calma"])

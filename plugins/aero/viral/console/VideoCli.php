@@ -33,7 +33,7 @@ class VideoCli extends Command
         {--descripcion= : para subir: qué se ve en el archivo}
         {--script= : guion (texto)}
         {--guion= : archivo con el guion}
-        {--brand_name=} {--brand_say=} {--brand_url=} {--accent=} {--voice= : id de ElevenLabs o fish:<id>} {--voice2= : voz de los párrafos que empiezan con «—»} {--music= : archivo, gen:calma|alegre|suspenso|energia|8bit o vacío} {--sfx= : efectos de sonido 1|0} {--instructions=}
+        {--brand_name=} {--brand_say=} {--brand_url=} {--accent=} {--voice= : id de ElevenLabs o fish:<id>} {--voice2= : voz de los párrafos que empiezan con «—»} {--music= : archivo, gen:calma|alegre|suspenso|energia|8bit o vacío} {--sfx= : efectos de sonido 1|0} {--instructions=} {--layout= : split = pantalla dividida (tus fotos abajo); vacío = completa}
         {--mode= : normal | turbo}
         {--recurso=* : ruta::descripción (imagen o video)}
         {--logo=} {--audio=}
@@ -99,7 +99,7 @@ class VideoCli extends Command
         $defaults = [
             'script' => $base['script'] ?? '', 'brand_name' => $base['brand']['name'] ?? '', 'brand_say' => $base['brand']['say'] ?? '',
             'brand_url' => $base['brand']['url'] ?? '', 'accent' => $base['brand']['accent'] ?? '', 'voice' => $base['voice_id'] ?? '', 'voice2' => $base['voice2_id'] ?? '',
-            'music' => $base['music'] ?? '', 'sfx' => ($base['sfx'] ?? true) ? '1' : '0', 'instructions' => $base['instructions'] ?? '', 'mode' => 'normal',
+            'layout' => $base['layout'] ?? '', 'music' => $base['music'] ?? '', 'sfx' => ($base['sfx'] ?? true) ? '1' : '0', 'instructions' => $base['instructions'] ?? '', 'mode' => 'normal',
         ];
         $input = ['preset' => $preset?->id];
         foreach ($defaults as $key => $value) {
@@ -138,6 +138,7 @@ class VideoCli extends Command
             'brand_say' => $this->option('brand_say'), 'brand_url' => $this->option('brand_url'), 'accent' => $this->option('accent'),
             'music' => $this->option('music'), 'sfx' => $this->option('sfx'), 'instructions' => $this->option('instructions'), 'mode' => $this->option('mode'),
             'storyboard' => $this->scenes(),
+            'layout' => $this->option('layout'),
         ], fn ($v) => $v !== null);
 
         $this->finish(VideoFactory::revise($this->video(), $changes, $this->owner()));

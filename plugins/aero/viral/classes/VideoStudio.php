@@ -35,13 +35,13 @@ class VideoStudio
     /** Voces de ElevenLabs disponibles; lista vacía si no hay llave o no responde. */
     public static function voices(): array
     {
-        $cached = Cache::get('aero.viral.elevenVoices');
+        $cached = Cache::get('aero.viral.elevenVoices.v2');
         if ($cached !== null) {
             return $cached;
         }
 
         try {
-            $voices = self::eleven()?->voices() ?? [];
+            $voices = self::eleven()?->voices(300) ?? [];
         } catch (\Throwable $e) {
             \Log::warning('Viral: no se pudieron leer las voces de ElevenLabs: ' . $e->getMessage());
 
@@ -49,7 +49,7 @@ class VideoStudio
         }
 
         $voices = collect($voices)->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->values()->all();
-        $voices && Cache::put('aero.viral.elevenVoices', $voices, 600);
+        $voices && Cache::put('aero.viral.elevenVoices.v2', $voices, 600);
 
         return $voices;
     }
@@ -64,10 +64,10 @@ class VideoStudio
             return 'data:audio/mpeg;base64,' . base64_encode(self::eleven()->speak($voiceId, mb_substr($text, 0, self::MAX_SAMPLE)));
         }
 
-        $heygen = self::heygen() ?? throw new ApplicationException('Falta la llave de HeyGen para escuchar la voz del personaje.');
+        $heygen = self::heygen() ?? throw new ApplicationException('Falta la llave de HeyGen para escuchar la voz del avatar.');
         $defaultVoice = self::defaultVoice($character, self::selectedLook($character, $lookId));
         if (!$defaultVoice) {
-            throw new ApplicationException('Este personaje aún no tiene voz de HeyGen vinculada.');
+            throw new ApplicationException('Este avatar aún no tiene voz de HeyGen vinculada.');
         }
 
         return $heygen->voice($defaultVoice)['preview_audio_url']
@@ -88,7 +88,7 @@ class VideoStudio
             throw new ApplicationException('Falta la llave de HeyGen en Viral → Llaves de proveedores.');
         }
         if (!$character->heygen_group_id) {
-            throw new ApplicationException('Este personaje no tiene un avatar de HeyGen. Elígelo en Viral → Personajes IA.');
+            throw new ApplicationException('Este avatar no está vinculado a HeyGen. Elígelo en Viral → Personajes IA.');
         }
 
         $voiceId = trim((string) ($input['voice'] ?? '')) ?: null;
@@ -97,12 +97,12 @@ class VideoStudio
         $look = self::selectedLook($character, trim((string) ($input['look_id'] ?? '')) ?: null);
         $motion = mb_substr(trim((string) ($input['motion_prompt'] ?? '')), 0, 500);
         if ($motion !== '' && ($look['avatar_type'] ?? '') !== 'photo_avatar') {
-            throw new ApplicationException('El avatar de este personaje no admite describir el movimiento. Deja ese campo vacío.');
+            throw new ApplicationException('Este avatar no admite describir el movimiento. Deja ese campo vacío.');
         }
 
         if (CharacterVideo::where('character_id', $character->id)->whereIn('status', ['queued', 'producing'])
             ->where('created_at', '>', now()->subMinutes(40))->exists()) {
-            throw new ApplicationException('Ya hay un video de este personaje en producción. Espera a que termine.');
+            throw new ApplicationException('Ya hay un video de este avatar en producción. Espera a que termine.');
         }
 
         $color = (string) ($input['background_color'] ?? '');
@@ -143,7 +143,7 @@ class VideoStudio
     public static function submit(CharacterVideo $video): void
     {
         $heygen = self::heygen() ?? throw new RuntimeException('Falta la llave de HeyGen.');
-        $character = $video->character ?? throw new RuntimeException('El personaje ya no existe.');
+        $character = $video->character ?? throw new RuntimeException('El avatar ya no existe.');
         $options = (array) $video->options;
 
         $body = [
@@ -301,8 +301,8 @@ class VideoStudio
             }
         }
         throw new ApplicationException($lookId
-            ? 'El look elegido no está disponible para este personaje. Actualiza la página.'
-            : 'No se pudieron consultar los outfits de este personaje. Inténtalo de nuevo.');
+            ? 'El look elegido no está disponible para este avatar. Actualiza la página.'
+            : 'No se pudieron consultar los outfits de este avatar. Inténtalo de nuevo.');
     }
 
     public static function defaultVoice(Character $character, array $look): ?string

@@ -72,3 +72,13 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:#0b0c0d}
 .lamina .w{display:block;font-size:46px;font-weight:300;line-height:1.3;text-align:center;background:#110c0e;color:#fbece5;border-radius:18px;padding:20px 28px 24px}
 .card{position:absolute;inset:0;z-index:8;opacity:0;background:#000;color:#fbece5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:30px}
 .card b{font-size:200px}.card span{font-size:54px;font-weight:300}
+
+/* Pantalla dividida (cualquier estilo): el contenido arriba, las fotos abajo. */
+.stage{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:0 0;transform:translate(208px,-22px) scale(.615);clip-path:inset(150px 0 340px 0)}
+.half{position:absolute;inset:0;opacity:0;z-index:4;pointer-events:none}
+.lower{position:absolute;left:0;top:950px;width:1080px;height:970px;background:#18191d;border-top:10px solid var(--accent);overflow:hidden}
+.lower .ph{position:absolute;border:12px solid #fff;background:#fff;box-shadow:0 18px 36px rgba(0,0,0,.55);overflow:hidden}
+.lower .ph img{display:block;width:100%;height:100%;object-fit:cover}
+#root.split .cap{top:962px !important;z-index:6}
+#root.split .brandtag{top:24px !important;font-size:34px;z-index:10}
+#root.split.chat .stage{transform:translate(219px,10px) scale(.595);clip-path:inset(100px 0 340px 0)}

@@ -29,3 +29,21 @@
 .monigote .url{position:absolute;left:0;right:0;top:1280px;text-align:center;font-size:56px}
 .monigote .cap{top:1650px}
 .monigote .cap .w{font-family:'Patrick';font-size:68px;background:#fff;color:#16171a;border:4px solid #16171a}
+
+/* Pantalla dividida: dibujo arriba, collage abajo. */
+.monigote .upper{position:absolute;left:0;top:0;width:1080px;height:950px;background:#fdfdfd;overflow:hidden}
+.monigote .shake,.monigote .zoom{position:absolute;inset:0;transform-origin:50% 60%}
+.monigote .art{position:absolute}.monigote .art>img{display:block;width:100%;height:100%}
+.monigote .patch{position:absolute;background:#fdfdfd}
+.monigote .cut{position:absolute;background-repeat:no-repeat}
+.monigote svg.ring{position:absolute;left:0;top:0}
+#root.monigote:has(.upper) .cap{top:962px;z-index:6}
+.monigote #leon{position:absolute;inset:0;z-index:9;background:#7a0f0f;overflow:hidden}
+.monigote #leon .rays{position:absolute;left:-810px;top:-390px;width:2700px;height:2700px;background:repeating-conic-gradient(#f5b301 0 8deg,#b91c1c 8deg 16deg)}
+.monigote #leon .beast{position:absolute;left:40px;top:450px;width:1000px;height:1000px}
+.monigote .up{position:absolute;font-size:120px;line-height:1;color:#22c55e;-webkit-text-stroke:7px #111;paint-order:stroke fill}
+#root.monigote .brandtag{z-index:10}
+#root.monigote .brandtag{left:50%;right:auto;transform:translateX(-50%);top:26px;padding:2px 26px;border-radius:40px;background:#111;font-size:40px;white-space:nowrap}
+.monigote #leon .quake{position:absolute;inset:0}
+.monigote #leon .shout{position:absolute;left:30px;right:30px;top:1500px;text-align:center;font-family:'Patrick';font-size:120px;line-height:1.05;color:#fff;-webkit-text-stroke:16px #111;paint-order:stroke fill}
+.monigote #leon .beast{top:400px}
