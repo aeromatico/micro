@@ -2,6 +2,7 @@
 
 use ApplicationException;
 use Auth;
+use BackendAuth;
 use Cms\Classes\ComponentBase;
 use Illuminate\Support\Facades\RateLimiter;
 use RainLab\User\Models\User;
@@ -19,6 +20,30 @@ class ViralAccount extends ComponentBase
     {
         $this->page['siteUser'] = Auth::user()?->email;
         $this->page['csrf'] = csrf_token();
+        $this->page['viralUser'] = $this->badge();
+    }
+
+    /** Quién está dentro, para la cabecera: Gravatar o, si no tiene, sus iniciales. */
+    protected function badge(): ?array
+    {
+        $user = Auth::user();
+        $admin = BackendAuth::getUser();
+        $admin = $admin?->hasAccess('aero.viral.superadmin') ? $admin : null;
+        if (!($who = $user ?: $admin)) {
+            return null;
+        }
+        $email = mb_strtolower(trim((string) $who->email));
+        $name = trim($who->first_name . ' ' . $who->last_name);
+        $words = preg_split('/\s+/u', $name ?: $email, -1, PREG_SPLIT_NO_EMPTY);
+        $initials = mb_substr($words[0] ?? '?', 0, 1) . (count($words) > 1 ? mb_substr(end($words), 0, 1) : '');
+
+        return [
+            'name' => $name ?: ($admin ? 'Administrador' : 'Tu cuenta'),
+            'initials' => mb_strtoupper($initials),
+            // d=404: sin Gravatar la imagen falla y quedan las iniciales.
+            'gravatar' => 'https://www.gravatar.com/avatar/' . hash('sha256', $email) . '?s=80&d=404',
+            'logout' => (bool) $user,
+        ];
     }
 
     public function onAccount(): array

@@ -26,6 +26,7 @@ class LogoFactory
     {
         if (!empty($input['folder']) && !$parent) {
             $from = Library::forLogo(new Account($requester, $userId), $input['folder']);
+            $about = $image === null ? $from['about'] : '';
             $image ??= $from['image'];
             if (($input['font'] ?? '') === 'upload') {
                 $fontFile ??= $from['font'];
@@ -89,6 +90,7 @@ class LogoFactory
             'palette'   => $palette,
             'theme'     => $theme,
             'has_image' => $image !== null,
+            'image_about' => $about ?? '',
             'image_use' => in_array($input['image_use'] ?? '', self::USES, true) ? $input['image_use'] : 'sketch',
             'base'      => $base,
             'mode'      => \Aero\Viral\Classes\ViralAi::mode($input['mode'] ?? null),

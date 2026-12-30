@@ -15,15 +15,15 @@ class Opportunity extends Model
     /** Gestión de la plataforma, en %, que se suma a lo que paga la marca. El creador cobra su monto íntegro. */
     public const FEE_PERCENT = 20.0;
 
-    const TRACKS = ['shorts' => 'Shorts', 'live' => 'Live'];
+    const TRACKS = ['shorts' => 'Shorts', 'long' => 'Largos (+8 min)', 'live' => 'Live', 'edit' => 'Edición'];
     const STATUSES = ['pending' => 'Pendiente', 'approved' => 'Aprobada', 'rejected' => 'Rechazada', 'closed' => 'Cerrada'];
-    const MODELS = ['per_second' => 'Por segundo', 'per_hour' => 'Por hora', 'commission_fixed' => 'Comisión fija por venta', 'commission_percent' => 'Comisión % por venta'];
+    const MODELS = ['per_second' => 'Por segundo', 'per_minute' => 'Por minuto', 'per_project' => 'Por proyecto', 'per_hour' => 'Por hora', 'commission_fixed' => 'Comisión fija por venta', 'commission_percent' => 'Comisión % por venta'];
 
     public $fillable = ['uuid', 'track', 'title', 'description', 'department', 'city', 'rate_model', 'rate_amount', 'fee_percent', 'slots',
         'contact_name', 'company', 'phone', 'email', 'ip'];
 
     public $rules = [
-        'track' => 'required|in:shorts,live',
+        'track' => 'required|in:shorts,long,live,edit',
         'title' => 'required|max:140',
         'rate_amount' => 'required|numeric|min:0',
     ];
@@ -50,7 +50,7 @@ class Opportunity extends Model
 
     public function getBrandTotalAttribute(): string
     {
-        return $this->brand_amount === null ? 'Comisión % sobre venta + ' . (float) $this->fee_percent . ' % de gestión' : 'Bs ' . rtrim(rtrim(number_format($this->brand_amount, 2, '.', ''), '0'), '.') . ' ' . match ($this->rate_model) { 'per_second' => 'por segundo', 'per_hour' => 'por hora', default => 'por venta' };
+        return $this->brand_amount === null ? 'Comisión % sobre venta + ' . (float) $this->fee_percent . ' % de gestión' : 'Bs ' . rtrim(rtrim(number_format($this->brand_amount, 2, '.', ''), '0'), '.') . ' ' . match ($this->rate_model) { 'per_second' => 'por segundo', 'per_minute' => 'por minuto', 'per_project' => 'por proyecto', 'per_hour' => 'por hora', default => 'por venta' };
     }
 
     public function getTrackOptions(): array { return self::TRACKS; }

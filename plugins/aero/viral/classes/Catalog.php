@@ -92,7 +92,7 @@ class Catalog
             case 'per_hour': return 'Bs ' . $n($amount) . ' por hora';
             case 'commission_fixed': return 'Bs ' . $n($amount) . ' por venta';
             case 'commission_percent': return $n($amount) . '% por venta';
-            case 'per_project': return 'Tarifa propia por proyecto';
+            case 'per_project': return $amount === null ? 'Tarifa propia por proyecto' : 'Bs ' . $n($amount) . ' por proyecto';
         }
 
         return '—';

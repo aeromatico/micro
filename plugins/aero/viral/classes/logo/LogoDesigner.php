@@ -70,6 +70,7 @@ class LogoDesigner
                 'redesign'  => 'La imagen es su LOGO ACTUAL: describe en cada prompt lo reconocible y cómo modernizarlo.',
                 'reference' => 'La imagen es solo una REFERENCIA de estilo: no la copies.',
             ][$brief['image_use'] ?? 'sketch'];
+            ($brief['image_about'] ?? '') !== '' && $content[0]['text'] .= " Indicación del usuario sobre esa imagen, cúmplela: «{$brief['image_about']}».";
             $content[] = ['type' => 'image_url', 'image_url' => ['url' => 'data:image/jpeg;base64,' . base64_encode(File::get($brief['image']))]];
         }
         // Cambiar solo color, fuente o disposición no necesita a la IA: se rehace sobre el mismo concepto.

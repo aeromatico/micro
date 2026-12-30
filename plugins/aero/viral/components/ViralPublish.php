@@ -5,7 +5,7 @@ use Aero\Viral\Classes\OpportunityService;
 use Aero\Viral\Models\Opportunity;
 use Cms\Classes\ComponentBase;
 
-/** Página /publicar de viral.: las marcas publican una oportunidad para que el equipo la modere. */
+/** Página /contratar de viral.: las marcas piden creadores o editores (una oportunidad) para que el equipo la modere. */
 class ViralPublish extends ComponentBase
 {
     public function componentDetails(): array
@@ -22,6 +22,8 @@ class ViralPublish extends ComponentBase
             'min_shorts' => Catalog::SHORTS_FIXED,
             'models' => [
                 'shorts' => [['k' => 'per_second', 'label' => 'Por segundo de video (Bs)']],
+                'long' => [['k' => 'per_minute', 'label' => 'Por minuto de video (Bs)'], ['k' => 'per_project', 'label' => 'Por proyecto (Bs)']],
+                'edit' => [['k' => 'per_project', 'label' => 'Por proyecto (Bs)'], ['k' => 'per_minute', 'label' => 'Por minuto editado (Bs)']],
                 'live' => [['k' => 'per_hour', 'label' => 'Por hora (Bs)'], ['k' => 'commission_fixed', 'label' => 'Comisión fija por venta (Bs)'], ['k' => 'commission_percent', 'label' => 'Comisión % por venta']],
             ],
         ];

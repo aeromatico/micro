@@ -138,7 +138,7 @@ class VideoFactory
             $n = 0;
             foreach ($resources as $i => $file) {
                 $n++;
-                $about = trim(mb_substr((string) ($input['descriptions'][$i] ?? ''), 0, 90))
+                $about = trim(mb_substr((string) ($input['descriptions'][$i] ?? ''), 0, Library::MAX_NOTE))
                     ?: trim(preg_replace('/[^\pL\pN ]+/u', ' ', pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)));
                 if (str_starts_with($types[$i], 'video/')) {
                     // Se convierte y se mide al producir (el proceso web no ejecuta ffmpeg).
@@ -347,7 +347,7 @@ class VideoFactory
 
         self::stage($video, 'storyboard');
         if (empty($config['storyboard'])) {
-            $config['storyboard'] = Storyboard::write($config['script'], $config);
+            $config['storyboard'] = Storyboard::write($config['script'], $config, $dir . '/assets/img');
             $video->config = $config;
             $video->save();
         }

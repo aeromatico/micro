@@ -24,7 +24,7 @@ class ViralPanel extends ComponentBase
 {
     public function componentDetails(): array
     {
-        return ['name' => 'Viral · panel', 'description' => 'Generaciones, recursos, saldo y recargas de la cuenta.'];
+        return ['name' => 'Viral · panel', 'description' => 'Proyectos, recursos, saldo y recargas de la cuenta.'];
     }
 
     public function onRun(): void

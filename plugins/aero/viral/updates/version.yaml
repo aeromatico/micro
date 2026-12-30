@@ -81,3 +81,10 @@
     - create_mia_sessions_table.php
 1.27.0:
     - "Nuevo: página de créditos. Recarga con QR desde Bs 10, con montos fijos o el que tú elijas."
+1.28.0:
+    - "Ads IA usa todas las imágenes de tu carpeta con tus indicaciones, reconoce el logo aunque no lo marques y suma el tamaño horizontal 16:9."
+1.29.0:
+    - "Nuevo botón Contratar: las marcas ya pueden pedir también videos largos y edición, además de Shorts y Live."
+1.30.0:
+    - "Tus recursos cuentan más: la IA los mira al subirlos, sigue tu descripción en videos, logos y anuncios, y revisa cada anuncio antes de entregarlo."
+    - improve_assets.php

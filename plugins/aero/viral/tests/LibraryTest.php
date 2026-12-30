@@ -74,6 +74,31 @@ class LibraryTest extends PluginTestCase
         $this->assertCount(1, $video['resources']);
         $this->assertSame(['foto del producto: nuestro local'], $video['descriptions']);
         $this->assertNotNull($video['logo']);
-        $this->assertSame('local.png', Library::forAd($account, $folder->id)['photo']->getClientOriginalName());
+        // Anuncios: van todas, también las que no se marcaron, con la nota de la persona.
+        Library::import($account, $folder, $this->png('d'), 'tipo-con-laptop.png', null, 'quitar lo que no sirve');
+        $ad = Library::forAd($account, $folder->id);
+        $long = str_repeat('dejar espacio para el texto ', 10);
+        $asset = \Aero\Viral\Models\Asset::where('name', 'local.png')->first();
+        $this->assertSame(trim($long), Library::update($account, $asset->uuid, ['description' => $long])->description);
+        $this->assertStringContainsString(trim($long), Library::forVideo($account, $folder->id)['descriptions'][0]);
+        $this->assertSame(['logo', 'product', null], array_column($ad, 'role'));
+        $this->assertSame('quitar lo que no sirve', $ad[2]['about']);
+    }
+
+    public function testLogoTakesAnyImageWithItsNote(): void
+    {
+        $account = new Account('user', 4);
+        $folder = $this->folder($account);
+        Library::import($account, $folder, $this->png('e'), 'dibujo.png', null, 'usar solo el pez');
+        $logo = Library::forLogo($account, $folder->id);
+
+        $this->assertSame('dibujo.png', $logo['image']->getClientOriginalName());
+        $this->assertSame('usar solo el pez', $logo['about']);
+    }
+
+    public function testUnusedVideoResources(): void
+    {
+        $scenes = [['type' => 'photo', 'image' => 'imagen1'], ['type' => 'wall', 'images' => ['imagen10']]];
+        $this->assertSame(['imagen2'], \Aero\Viral\Classes\Video\Storyboard::unused($scenes, ['imagen1', 'imagen2', 'imagen10']));
     }
 }

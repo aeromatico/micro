@@ -20,9 +20,9 @@ Qué se vende, a quién, qué lo hace elegible frente a otros, y si hay foto del
 - `prompt` (Qué vendes u ofreces): el encargo. Producto, público, zona, beneficio real y tono. Obligatorio, máximo 1200. Todo dato que deba aparecer tiene que estar aquí: la IA no inventa precios, descuentos ni plazos.
 - `text` (Titular): opcional; si va vacío lo escribe la IA. Lo ideal son 9 palabras o menos.
 - `contact` (WhatsApp, web o dirección): opcional; si va vacío no aparece ninguno.
-- `folder` (Foto y logo): en la carpeta hay que marcar la foto como «Producto» y el logo como «Logo».
+- `folder` (Tus imágenes): se usan todas las de la carpeta, hasta 5, y aparecen en las tres propuestas. Conviene marcar para qué es cada una (Logo, Producto, Foto o ilustración, Fondo, Referencia) y escribir en su nota cómo usarla: «recortar a la persona», «dejar espacio para el texto». Lo que no se marca, la IA lo reconoce sola. La nota admite 300 caracteres y se cumple como una orden: si pide borrar algo, la imagen se limpia antes de diseñar. Cada propuesta se revisa (imágenes, contacto, notas) y se corrige una vez antes de entregarla.
 - `format` (Formato): «Sorpréndeme» entrega tres formatos distintos; elegir uno entrega tres ideas del mismo.
-- `ratio` (Tamaño): 4:5 para publicaciones, 1:1 cuadrado, 9:16 para historias y reels.
+- `ratio` (Tamaño): 4:5 para publicaciones, 1:1 cuadrado, 9:16 para historias y reels, 16:9 horizontal para web, banners y YouTube. Ojo: 4:5 es vertical, no horizontal.
 - `palette` (Colores).
 - `mode`: Turbo da más calidad de diseño y cuesta más.
 
@@ -34,7 +34,7 @@ Qué se vende, a quién, qué lo hace elegible frente a otros, y si hay foto del
 - Lucir el producto (necesita foto): Producto explicado, Escritorio visto de arriba o Pieza de museo.
 
 ## Cambios
-Desde /panel, «Corregir o mejorar» abre este formulario en modo cambios: ahí `prompt` es lo que se quiere cambiar. Cada cambio es un pedido y se paga igual.
+Desde /panel, «Corregir» abre este formulario en modo cambios: ahí `prompt` es lo que se quiere cambiar. Cada cambio es un pedido y se paga igual.
 
 ## Límites
 No hace reseñas, chats, testimonios ni noticias falsas. La letra chica puede salir con errores: poco texto y revisar siempre antes de publicar.

@@ -28,7 +28,7 @@ Lo esencial, en este orden: qué se promociona o cuenta, a quién, qué debe hac
 - `layout` (Formato de pantalla): «Dividida» pone las fotos del usuario abajo; necesita al menos una foto en la carpeta.
 - `sfx` (Efectos de sonido).
 - `instructions` (Indicaciones de estilo): qué mostrar, ritmo, qué evitar. Máximo 1000 caracteres. Aquí va lo visual del bosquejo.
-- `folder` (Recursos): carpeta con hasta 16 imágenes y videos. Hay que marcar el logo y el audio de fondo, y describir lo demás para que aparezca en el momento correcto. De cada video se usan hasta 20 s, sin su sonido.
+- `folder` (Recursos): carpeta con hasta 16 imágenes y videos. Hay que marcar el logo y el audio de fondo, y describir lo demás para que aparezca en el momento correcto. La descripción (hasta 300 caracteres) es una orden: puede decir en qué frase o cómo mostrarlo. La IA mira las imágenes y procura usarlas todas. El estilo Tipografía es solo texto y no las muestra, salvo en pantalla dividida. De cada video se usan hasta 20 s, sin su sonido.
 - `mode`: Normal sirve para la mayoría; Turbo da más calidad de diseño.
 
 ## Duración

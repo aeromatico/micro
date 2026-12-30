@@ -23,13 +23,14 @@ class AdFactory
 
     public static function request(int $userId, string $requester, array $input, $photo, $logo, ?Ad $parent = null, bool $charge = false): Ad
     {
+        $images = [];
         if (!empty($input['folder'])) {
             $from = Library::forAd(new Account($requester, $userId), $input['folder']);
-            // Al ajustar se conservan la foto y el logo del anuncio.
-            if (!$parent) {
-                $photo ??= $from['photo'];
-                $logo ??= $from['logo'];
-            }
+            // Al ajustar se conservan las imágenes del anuncio.
+            $images = $parent ? [] : $from;
+        }
+        foreach (['logo' => $logo, 'product' => $photo] as $role => $file) {
+            $file === null || array_unshift($images, ['file' => $file, 'role' => $role, 'about' => '']);
         }
         $clean = static fn ($key, int $max) => trim(mb_substr((string) ($input[$key] ?? ''), 0, $max));
         $base = null;
@@ -44,17 +45,14 @@ class AdFactory
         if (mb_strlen($prompt) < ($parent ? 3 : 10)) {
             throw new ApplicationException($parent ? 'Escribe qué quieres cambiar.' : 'Cuenta qué vendes u ofreces.');
         }
-        foreach ([$photo, $logo] as $image) {
-            if ($image === null) {
-                continue;
-            }
+        foreach (array_column($images, 'file') as $image) {
             $info = $image instanceof UploadedFile && $image->isValid() && $image->getSize() <= 8 * 1024 * 1024 ? @getimagesize($image->getRealPath()) : false;
             if (!$info || !in_array($info['mime'], ['image/jpeg', 'image/png', 'image/webp'], true) || $info[0] * $info[1] > 30000000) {
                 throw new ApplicationException('Las imágenes deben ser JPG, PNG o WebP de hasta 8 MB.');
             }
         }
         $format = Formats::key($input['format'] ?? null);
-        if (!$parent && $format && Formats::ALL[$format][3] && !$photo) {
+        if (!$parent && $format && Formats::ALL[$format][3] && !self::hasPhoto($images)) {
             throw new ApplicationException('Ese formato necesita la foto del producto.');
         }
         if (Ad::where('requester_type', $requester)->where('requested_by', $userId)->whereIn('status', ['queued', 'working'])->count() >= self::MAX_PENDING) {
@@ -69,13 +67,16 @@ class AdFactory
         $dir = self::workPath($ad);
         File::ensureDirectoryExists($dir);
         try {
-            // Al ajustar se heredan la foto y el logo, salvo que suba otros.
-            foreach (['photo.png' => $photo, 'logo.png' => $logo] as $file => $image) {
-                if ($image !== null) {
-                    self::shrink($image->getRealPath(), "{$dir}/{$file}", $file === 'logo.png' ? 1024 : 1536);
-                } elseif ($parent && File::exists(self::workPath($parent) . "/{$file}")) {
-                    File::copy(self::workPath($parent) . "/{$file}", "{$dir}/{$file}");
+            // Al ajustar se heredan las imágenes, salvo que suba otras.
+            $refs = [];
+            if ($parent && !$images) {
+                foreach ($refs = self::refs($parent) as $ref) {
+                    File::copy(self::workPath($parent) . '/' . $ref['file'], $dir . '/' . $ref['file']);
                 }
+            }
+            foreach ($images as $i => $image) {
+                $refs[] = ['file' => 'ref-' . ($i + 1) . '.png', 'role' => $image['role'], 'about' => $image['about']];
+                self::shrink($image['file']->getRealPath(), $dir . '/ref-' . ($i + 1) . '.png', $image['role'] === 'logo' || count($images) > 2 ? 1024 : 1536);
             }
             $ad->config = [
                 'name'    => $name,
@@ -87,6 +88,7 @@ class AdFactory
                 'palette' => Palette::key($input['palette'] ?? null) ?? ($parent?->config['palette'] ?? null),
                 'mode'    => ViralAi::mode($input['mode'] ?? null),
                 'base'    => $base,
+                'images'  => $refs,
             ];
             // Se cobra al final, cuando el pedido ya es válido; si no se guarda, se devuelve.
             if ($charge) {
@@ -103,6 +105,73 @@ class AdFactory
         }
 
         return $ad;
+    }
+
+    /** Deja limpias las fotos que lo necesitan (bocetos, muestras, lo que la nota pide quitar): así no se cuela en ninguna propuesta. */
+    protected static function clean(string $mode, array $refs, array $cleanups, string $dir): array
+    {
+        foreach (array_filter($cleanups) as $i => $what) {
+            $prompt = "Edit the attached picture. {$what}\nKeep the main subject exactly as it is: same character, face, clothes, objects, colours and drawing style. Fill what you erase with the plain background. Do not add anything, no text.";
+            try {
+                [$w, $h] = getimagesize("{$dir}/{$refs[$i]['file']}");
+                $size = $w > $h * 1.15 ? '1536x1024' : ($h > $w * 1.15 ? '1024x1536' : '1024x1024');
+                $image = ImageGen::generate($mode, [$prompt], [$refs[$i]['uri']], $size)[0];
+                if (is_string($image)) {
+                    File::put("{$dir}/{$refs[$i]['file']}", $image);
+                    $refs[$i]['uri'] = self::uri($image);
+                }
+            } catch (\Throwable $e) {
+                \Log::warning('Viral ads: no se pudo limpiar un recurso: ' . $e->getMessage());
+            }
+        }
+
+        return $refs;
+    }
+
+    /** Control de calidad: corrige una vez las propuestas con fallas y se queda con la mejor versión. Nunca impide entregar. */
+    protected static function polish(array $config, array $refs, array $images): array
+    {
+        try {
+            $problems = array_filter(array_map(static fn ($png) => AdDesigner::review($config, $refs, $png), array_filter($images, 'is_string')));
+            if (!$problems) {
+                return $images;
+            }
+            $prompts = $inputs = [];
+            foreach ($problems as $i => $list) {
+                $all = [['role' => 'previous', 'about' => '', 'uri' => self::uri($images[$i])], ...$refs];
+                $prompts[] = "Edit the first attached ad. Fix only this and keep everything else identical:\n- " . implode("\n- ", $list) . AdDesigner::guard($all, (string) $config['contact']);
+                $inputs[] = array_column($all, 'uri');
+            }
+            $fixed = array_combine(array_keys($problems), ImageGen::generate($config['mode'], $prompts, $inputs, Formats::RATIOS[$config['ratio']][1]));
+            $used = [];
+            foreach (array_filter($fixed, 'is_string') as $i => $png) {
+                if (AdDesigner::improved($config, $refs, $problems[$i], $images[$i], $png)) {
+                    $images[$i] = $png;
+                    $used[] = $i;
+                }
+            }
+            \Log::info('Viral ads: revisión', ['fallas' => $problems, 'corregidas' => $used]);
+        } catch (\Throwable $e) {
+            \Log::warning('Viral ads: no se pudo revisar: ' . $e->getMessage());
+        }
+
+        return $images;
+    }
+
+    /** ¿Hay algo que mostrar? El logo, el fondo y las referencias no cuentan como foto. */
+    protected static function hasPhoto(array $images): bool
+    {
+        return (bool) array_filter($images, static fn ($i) => in_array($i['role'], [null, 'product', 'photo', 'screenshot'], true));
+    }
+
+    /** Imágenes del pedido. Los anteriores a la 1.28 solo tenían foto y logo, sin anotarlas. */
+    protected static function refs(Ad $ad): array
+    {
+        $refs = $ad->config['images'] ?? [
+            ['file' => 'photo.png', 'role' => 'product', 'about' => ''], ['file' => 'logo.png', 'role' => 'logo', 'about' => ''],
+        ];
+
+        return array_values(array_filter($refs, static fn ($ref) => File::exists(self::workPath($ad) . '/' . $ref['file'])));
     }
 
     /** PNG acotado: se reescribe la imagen (conserva la transparencia) y no viaja nada más. */
@@ -129,23 +198,28 @@ class AdFactory
     {
         $dir = self::workPath($ad);
         $config = (array) $ad->config;
-        $read = static fn (string $file) => File::exists("{$dir}/{$file}") ? self::uri(File::get("{$dir}/{$file}")) : null;
-        $photo = $read('photo.png');
-        $logo = $read('logo.png');
-        $refs = array_filter(['photo' => $photo, 'logo' => $logo]);
+        $refs = array_map(static fn ($ref) => $ref + ['uri' => self::uri(File::get("{$dir}/{$ref['file']}"))], self::refs($ad));
 
         if ($base = $config['base'] ?? null) {
             // Un cambio edita la imagen anterior: no hace falta el director.
-            $refs = ['previous' => self::uri(MediaLibrary::instance()->get($base['file']))] + $refs;
+            array_unshift($refs, ['role' => 'previous', 'about' => '', 'uri' => self::uri(MediaLibrary::instance()->get($base['file']))]);
             $change = "Edit the first attached ad. Apply only this change, requested in Spanish, and keep everything else identical: «{$config['prompt']}». Aspect ratio {$config['ratio']}.";
             !empty($config['palette']) && $change .= ' Brand colours: ' . implode(', ', Palette::colors($config['palette'])) . '.';
             $ads = [['format' => $base['format'], 'title' => $base['title'], 'idea' => $config['prompt'], 'prompt' => $change]];
         } else {
-            $ads = AdDesigner::plan($config, Formats::pick($config['format'] ?? null, (bool) $photo), $photo, $logo);
+            [$ads, $roles, $cleanups] = AdDesigner::plan($config, Formats::pick($config['format'] ?? null, self::hasPhoto($refs)), $refs);
+            // Lo que el director reconoció (p. ej. un logo sin marcar) queda guardado para los cambios.
+            foreach ($roles as $i => $role) {
+                $refs[$i]['role'] = $config['images'][$i]['role'] = $role;
+            }
+            $ad->config = $config;
+            $refs = self::clean($config['mode'], $refs, $cleanups, $dir);
         }
 
-        $guard = AdDesigner::guard(array_keys($refs));
-        $images = ImageGen::generate($config['mode'], array_map(static fn ($a) => $a['prompt'] . $guard, $ads), array_values($refs), Formats::RATIOS[$config['ratio']][1]);
+        $guard = AdDesigner::guard($refs, $base ? '' : (string) ($config['contact'] ?? ''));
+        $images = ImageGen::generate($config['mode'], array_map(static fn ($a) => $a['prompt'] . $guard, $ads), array_column($refs, 'uri'), Formats::RATIOS[$config['ratio']][1]);
+        // Un cambio lo pide la persona sobre algo que ya vio; lo nuevo se revisa antes de entregarlo.
+        $base || $images = self::polish($config, $refs, $images);
 
         $concepts = [];
         $error = null;

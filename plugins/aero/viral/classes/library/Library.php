@@ -1,6 +1,7 @@
 <?php namespace Aero\Viral\Classes\Library;
 
 use Aero\Viral\Classes\Account;
+use Aero\Viral\Classes\ViralAi;
 use Aero\Viral\Models\Asset;
 use Aero\Viral\Models\Folder;
 use ApplicationException;
@@ -23,10 +24,13 @@ class Library
     public const QUOTA = 500;
     public const MASTER_QUOTA = 3000;
 
+    public const MAX_NOTE = 300;
+
     /** Para qué sirve un archivo: clave => [nombre, tipo, cómo se le explica a la IA]. */
     public const ROLES = [
         'logo'       => ['Logo', 'image', 'logo de la marca'],
         'product'    => ['Producto', 'image', 'foto del producto'],
+        'photo'      => ['Foto o ilustración', 'image', 'imagen para usar'],
         'screenshot' => ['Captura', 'image', 'captura de pantalla'],
         'background' => ['Fondo', 'image', 'imagen de fondo'],
         'reference'  => ['Referencia o boceto', 'image', 'referencia'],
@@ -92,7 +96,7 @@ class Library
     public static function present(Asset $a): array
     {
         return [
-            'id' => $a->uuid, 'name' => $a->name, 'kind' => $a->kind, 'role' => $a->role, 'description' => (string) $a->description,
+            'id' => $a->uuid, 'name' => $a->name, 'kind' => $a->kind, 'role' => $a->role, 'description' => (string) $a->description, 'seen' => (string) $a->seen,
             'size' => (int) $a->size, 'width' => $a->width, 'height' => $a->height, 'url' => '/viral/asset/' . $a->uuid,
         ];
     }
@@ -108,7 +112,7 @@ class Library
             $asset->role = $role ?: null;
         }
         if (array_key_exists('description', $input)) {
-            $asset->description = trim(mb_substr((string) $input['description'], 0, 90)) ?: null;
+            $asset->description = trim(mb_substr((string) $input['description'], 0, self::MAX_NOTE)) ?: null;
         }
         $asset->save();
 
@@ -159,10 +163,64 @@ class Library
         }
 
         try {
-            return self::import($account, $folder, $temp, (string) ($input['name'] ?? 'archivo'));
+            $asset = self::import($account, $folder, $temp, (string) ($input['name'] ?? 'archivo'));
+            self::see($asset);
+
+            return $asset;
         } finally {
             File::delete($temp);
         }
+    }
+
+    /**
+     * Mira la imagen recién subida: qué se ve y, si no se sabe, para qué sirve. La persona lo ve marcado y puede cambiarlo.
+     * Es una ayuda: si la IA falla, el archivo queda igual que siempre.
+     */
+    public static function see(Asset $asset): void
+    {
+        if ($asset->kind !== 'image') {
+            return;
+        }
+        try {
+            $uri = self::preview(File::get($asset->path()), 640) ?? throw new \RuntimeException('no se pudo leer');
+            $answer = ViralAi::ask('normal', [['role' => 'user', 'content' => [
+                ['type' => 'text', 'text' => 'Una persona subió esta imagen para usarla en su publicidad. Responde SOLO JSON: {"uso":"logo|product|photo|screenshot","ve":"…"}. '
+                    . 'uso: logo (marca o nombre dibujado, sin escena), product (un producto a la venta), screenshot (captura de pantalla), photo (persona, ilustración, lugar o cualquier otra). '
+                    . 've: qué se ve, en español, máximo 15 palabras, sin opinar ni identificar a personas reales.'],
+                ['type' => 'image_url', 'image_url' => ['url' => $uri]],
+            ]]], 200, 12);
+            $json = preg_match('/\{.*\}/s', $answer, $m) ? (array) json_decode($m[0], true) : [];
+            $asset->seen = is_string($json['ve'] ?? null) ? (trim(mb_substr(strip_tags($json['ve']), 0, 200)) ?: null) : null;
+            $role = in_array($json['uso'] ?? null, ['logo', 'product', 'photo', 'screenshot'], true) ? $json['uso'] : null;
+            // Un solo logo por carpeta: el segundo podría ser de otra marca.
+            if ($role === 'logo' && Asset::where('folder_id', $asset->folder_id)->where('id', '!=', $asset->id)->where('role', 'logo')->exists()) {
+                $role = 'photo';
+            }
+            $asset->role = $asset->role ?: $role;
+            $asset->save();
+        } catch (\Throwable $e) {
+            \Log::warning('Viral: no se pudo mirar el recurso ' . $asset->uuid . ': ' . $e->getMessage());
+        }
+    }
+
+    /** Vista reducida para que la IA la mire. Lo transparente va sobre gris: así se ve un logo blanco o uno negro. */
+    public static function preview(string $bytes, int $max = 768): ?string
+    {
+        $info = @getimagesizefromstring($bytes);
+        $src = $info && $info[0] * $info[1] <= 30000000 ? @imagecreatefromstring($bytes) : false;
+        if (!$src) {
+            return null;
+        }
+        $scale = min(1, $max / max($info[0], $info[1]));
+        $w = max(1, (int) ($info[0] * $scale));
+        $h = max(1, (int) ($info[1] * $scale));
+        $out = imagecreatetruecolor($w, $h);
+        imagefill($out, 0, 0, imagecolorallocate($out, 128, 128, 128));
+        imagecopyresampled($out, $src, 0, 0, 0, 0, $w, $h, $info[0], $info[1]);
+        ob_start();
+        imagejpeg($out, null, 82);
+
+        return 'data:image/jpeg;base64,' . base64_encode(ob_get_clean());
     }
 
     protected static function room(Account $account, Folder $folder, int $size): void
@@ -205,7 +263,7 @@ class Library
         $asset->mime = $mime;
         $asset->kind = $kind;
         $asset->role = $role;
-        $asset->description = trim(mb_substr($description, 0, 90)) ?: null;
+        $asset->description = trim(mb_substr($description, 0, self::MAX_NOTE)) ?: null;
         $asset->size = $size;
         $asset->width = $width;
         $asset->height = $height;
@@ -272,32 +330,39 @@ class Library
         return [
             'resources'    => $resources->map(fn ($a) => self::upload($a))->all(),
             'descriptions' => $resources->map(function ($a) {
-                $about = $a->description ?: trim(preg_replace('/[^\pL\pN ]+/u', ' ', pathinfo($a->name, PATHINFO_FILENAME)));
+                $about = $a->description ?: $a->seen ?: trim(preg_replace('/[^\pL\pN ]+/u', ' ', pathinfo($a->name, PATHINFO_FILENAME)));
 
-                return mb_substr(trim(($a->role ? self::ROLES[$a->role][2] . ': ' : '') . $about), 0, 90);
+                return mb_substr(trim(($a->role ? self::ROLES[$a->role][2] . ': ' : '') . $about), 0, self::MAX_NOTE);
             })->all(),
             'logo'  => $logo ? self::upload($logo) : null,
             'audio' => $audio ? self::upload($audio) : null,
         ];
     }
 
-    /** Anuncios: la foto del producto (o la primera imagen) y el logo. */
-    public static function forAd(Account $account, $folderId): array
+    /**
+     * Anuncios: todas las imágenes de la carpeta (hasta $max), primero lo marcado como protagonista, con la nota de la persona.
+     * Lo que no está marcado viaja con uso null: el director lo mira y decide si es logo, foto, etc.
+     *
+     * @return array<int, array{file:UploadedFile, role:?string, about:string}>
+     */
+    public static function forAd(Account $account, $folderId, int $max = 5): array
     {
+        $order = ['logo', 'product', 'photo', null, 'screenshot', 'background', 'reference'];
         $images = self::files($account, $folderId)->where('kind', 'image');
-        $photo = $images->firstWhere('role', 'product') ?? $images->first(fn ($a) => in_array($a->role, [null, 'screenshot'], true));
-        $logo = $images->firstWhere('role', 'logo');
 
-        return ['photo' => $photo ? self::upload($photo) : null, 'logo' => $logo ? self::upload($logo) : null];
+        // Un solo logo: si hay varios marcados, vale el primero.
+        return $images->reject(fn ($a) => $a->role === 'logo' && $a->id !== $images->firstWhere('role', 'logo')->id)
+            ->sortBy(fn ($a) => array_search($a->role, $order, true) * 100000 + $a->id)->take($max)
+            ->map(fn ($a) => ['file' => self::upload($a), 'role' => $a->role, 'about' => (string) $a->description])->values()->all();
     }
 
-    /** Logos: solo lo marcado como referencia (o logo actual) y la tipografía. */
+    /** Logos: lo marcado como referencia o logo actual (si no, la primera imagen), con su nota, y la tipografía. */
     public static function forLogo(Account $account, $folderId): array
     {
         $all = self::files($account, $folderId);
-        $image = $all->firstWhere('role', 'reference') ?? $all->firstWhere('role', 'logo');
+        $image = $all->firstWhere('role', 'reference') ?? $all->firstWhere('role', 'logo') ?? $all->firstWhere('kind', 'image');
         $font = $all->firstWhere('kind', 'font');
 
-        return ['image' => $image ? self::upload($image) : null, 'font' => $font ? self::upload($font) : null];
+        return ['image' => $image ? self::upload($image) : null, 'about' => (string) $image?->description, 'font' => $font ? self::upload($font) : null];
     }
 }

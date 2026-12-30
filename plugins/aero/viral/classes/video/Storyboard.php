@@ -1,5 +1,6 @@
 <?php namespace Aero\Viral\Classes\Video;
 
+use Aero\Viral\Classes\Library\Library;
 use Aero\Viral\Classes\ViralAi;
 use RuntimeException;
 
@@ -35,7 +36,8 @@ Tipos de escena y sus campos (todos llevan "type", "at" = 1 a 3 palabras COPIADA
 - end: claim, highlight (palabra del claim a resaltar), cta, cta_at. Solo como última escena.
 TXT;
 
-    public static function write(string $script, array $config): array
+    /** @param string|null $dir carpeta de las imágenes, para que la IA las vea y no elija solo por el nombre */
+    public static function write(string $script, array $config, ?string $dir = null): array
     {
         $images = '';
         foreach ((array) ($config['images'] ?? []) as $name => $image) {
@@ -65,9 +67,54 @@ TXT;
                 . "Añade a cada escena \"fotos\": [1 a 3 nombres de imágenes de la lista] que acompañen lo que se dice; no hagas escenas solo para mostrar fotos; textos aún más cortos.";
         }
 
-        $text = ViralAi::ask($config['mode'] ?? 'normal', [['role' => 'system', 'content' => $system], ['role' => 'user', 'content' => $user]], 8000, 150);
+        $names = array_keys((array) ($config['images'] ?? []));
+        // Hay estilos que son solo texto (tipografía): ahí no se pueden mostrar salvo en pantalla dividida.
+        $shows = $names && (($config['layout'] ?? null) === 'split' || preg_match('/\bimages?\b/', $system));
+        if ($shows) {
+            $system .= "\nEl usuario subió esos recursos para que se vean: usa TODOS los que quepan, cada uno en la frase que mejor le corresponde. "
+                . "Su descripción la escribió él: si dice cuándo o cómo usarlo, es una orden. Si no caben todos, primero los que traen indicación.";
+        }
+        $content = $shows && $dir ? self::look($user, (array) $config['images'], $dir) : $user;
+        $messages = [['role' => 'system', 'content' => $system], ['role' => 'user', 'content' => $content]];
+        $mode = $config['mode'] ?? 'normal';
+        $text = ViralAi::ask($mode, $messages, 8000, 150);
+        $scenes = self::parse($text);
 
-        return self::parse($text);
+        if ($shows && $missing = self::unused($scenes, $names)) {
+            // Una segunda vuelta solo para lo que se quedó fuera; si no mejora, vale la primera.
+            try {
+                $again = self::parse(ViralAi::ask($mode, [...$messages, ['role' => 'assistant', 'content' => $text], ['role' => 'user',
+                    'content' => 'No usaste ' . implode(', ', $missing) . '. Rehaz el JSON completo incluyéndolos donde mejor acompañen lo que se dice, sin quitar los demás ni cambiar las reglas. Deja fuera solo lo que de verdad no quepa.']], 8000, 150));
+                count(self::unused($again, $names)) < count($missing) && $scenes = $again;
+            } catch (RuntimeException $e) {
+                \Log::warning('Viral videos: no se pudo completar el uso de recursos: ' . $e->getMessage());
+            }
+        }
+
+        return $scenes;
+    }
+
+    /** Recursos que ninguna escena muestra. */
+    public static function unused(array $scenes, array $names): array
+    {
+        $json = json_encode($scenes);
+
+        return array_values(array_filter($names, static fn ($name) => !str_contains($json, '"' . $name . '"')));
+    }
+
+    /** El pedido con las imágenes a la vista, cada una con su nombre delante. */
+    protected static function look(string $user, array $images, string $dir): array
+    {
+        $content = [['type' => 'text', 'text' => $user]];
+        foreach ($images as $name => $image) {
+            $file = $dir . '/' . ($image['file'] ?? '');
+            $uri = str_starts_with($name, 'imagen') && is_file($file) ? Library::preview((string) file_get_contents($file), 448) : null;
+            if ($uri) {
+                array_push($content, ['type' => 'text', 'text' => "{$name}:"], ['type' => 'image_url', 'image_url' => ['url' => $uri]]);
+            }
+        }
+
+        return $content;
     }
 
     public static function parse(string $text): array

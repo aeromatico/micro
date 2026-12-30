@@ -11,7 +11,7 @@ use October\Rain\Exception\ValidationException;
 class OpportunityService
 {
     /** Modelos de tarifa permitidos por camino. */
-    public const MODELS = ['shorts' => ['per_second'], 'live' => ['per_hour', 'commission_fixed', 'commission_percent']];
+    public const MODELS = ['shorts' => ['per_second'], 'long' => ['per_minute', 'per_project'], 'edit' => ['per_project', 'per_minute'], 'live' => ['per_hour', 'commission_fixed', 'commission_percent']];
 
     public function submit(array $input, ?string $ip = null): Opportunity
     {
@@ -43,7 +43,7 @@ class OpportunityService
         }
 
         $v = Validator::make($in, [
-            'track' => 'required|in:shorts,live',
+            'track' => 'required|in:shorts,long,live,edit',
             'title' => 'required|max:140',
             'description' => 'nullable|max:1000',
             'department' => 'required|in:' . implode(',', array_keys(Catalog::DEPARTMENTS)),

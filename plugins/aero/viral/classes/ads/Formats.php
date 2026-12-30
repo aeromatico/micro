@@ -27,6 +27,7 @@ class Formats
         '4:5'  => ['Publicación vertical', '1024x1280'],
         '1:1'  => ['Cuadrado', '1024x1024'],
         '9:16' => ['Historia / Reel', '1152x2048'],
+        '16:9' => ['Horizontal: web y YouTube', '2048x1152'],
     ];
 
     public static function ratio($value): string

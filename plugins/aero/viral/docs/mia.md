@@ -1,9 +1,9 @@
 # Mia en viral
 
-Asistente gratis a la cabeza de cada formulario. En Videos IA y Ads IA es **orquestadora** (bosquejo, propone el formulario, opina sobre lo que se va llenando, se acopla a la izquierda en escritorio); en lo demás, **asistente**.
+Asistente gratis a la cabeza de cada formulario donde se genera; en las demás páginas, solo flotante. En Videos IA y Ads IA es **orquestadora** (bosquejo, propone el formulario, opina sobre lo que se va llenando, se acopla a la derecha en escritorio); en lo demás, **asistente**.
 
 ## Flotante
-El botón «bot» sale en todo el sitio y abre el mismo chat de la página; se oculta mientras la columna está acoplada (escritorio). Las páginas sin formulario usan el área `sitio`, que pone `layouts/main.htm`. La conversación es por área: no pasa de una página a otra distinta.
+El botón «bot» sale en todo el sitio y abre el mismo chat de la página; se oculta mientras la columna está acoplada (escritorio). Las páginas sin formulario usan el área `sitio`, que pone `layouts/main.htm`. En créditos, aplicar, contratar y la lista de avatares tampoco hay chat arriba (`only=true`): solo lo llevan las páginas donde se genera, y la ventana de cada avatar. La conversación es por área: no pasa de una página a otra distinta.
 
 ## Enseñarle un generador nuevo
 1. Crear `plugins/aero/viral/mia/<area>.md`: cabecera (`nombre`, `url`, `modo: orquestador|asistente`, `orden`, `saludo`, `atajos`) y el manual: qué hace, campos, consejos, límites. Si es orquestador, una sección `## Bosquejo` con un ejemplo entre `:::bosquejo` y `:::`.

@@ -170,7 +170,7 @@ class Mia
         $files = [];
         foreach (array_slice(is_array($input['resources'] ?? null) ? $input['resources'] : [], 0, 24) as $file) {
             $part = static fn ($k, $max) => is_array($file) && is_scalar($file[$k] ?? null) ? mb_substr((string) $file[$k], 0, $max) : '';
-            $files[] = '- ' . $part('name', 60) . ' (' . $part('kind', 10) . ', ' . ($part('role', 20) ? 'marcado como ' . $part('role', 20) : 'sin marcar') . ')' . ($part('description', 90) ? ': ' . $part('description', 90) : ', sin descripción');
+            $files[] = '- ' . $part('name', 60) . ' (' . $part('kind', 10) . ', ' . ($part('role', 20) ? 'marcado como ' . $part('role', 20) : 'sin marcar') . ')' . ($part('description', 300) ? ': ' . $part('description', 300) : ', sin descripción') . ($part('seen', 200) ? '. Se ve: ' . $part('seen', 200) : '');
         }
         $files && $out .= "Recursos de la carpeta elegida:\n" . implode("\n", $files) . "\n";
         if (is_string($input['note'] ?? null) && trim($input['note']) !== '') {

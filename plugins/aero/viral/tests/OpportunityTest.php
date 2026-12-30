@@ -73,4 +73,13 @@ class OpportunityTest extends PluginTestCase
         $this->assertSame('closed', $o->fresh()->status);
         $this->assertSame(['Approved', 'Rejected', 'Closed'], $fired);
     }
+
+    public function testAceptaLargosYEdicion(): void
+    {
+        foreach ([['long', 'per_minute'], ['edit', 'per_project']] as $i => [$track, $model]) {
+            $o = (new OpportunityService)->submit($this->input(['track' => $track, 'rate_model' => $model, 'rate_amount' => '80']), "6.6.6.{$i}");
+            $this->assertSame($track, $o->track);
+            $this->assertStringContainsString($model === 'per_minute' ? 'por minuto' : 'por proyecto', $o->rate_label);
+        }
+    }
 }
