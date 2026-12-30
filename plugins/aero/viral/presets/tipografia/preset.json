@@ -1,0 +1,68 @@
+{
+  "brand": {
+    "name": "TU MARCA",
+    "say": "",
+    "url": "",
+    "accent": "#ffd60a",
+    "font": "urbanist"
+  },
+  "voice_id": "7B7e1dWP7WCCRYfEDt1t",
+  "voice_name": "Max · locutor comercial",
+  "look": "tipografia",
+  "music": "gen:energia",
+  "sfx": true,
+  "speed": 1.05,
+  "instructions": "Tipografía gigante. Frases cortas, fondos que alternan y pocas palabras resaltadas.",
+  "script": "Deja de esperar. El momento perfecto no existe.\nPublica hoy. Con lo que tienes.\nTu primer video saldrá raro. Está bien.\nEl décimo, mejor. El número cien, vende.\nLa constancia gana al talento. Empieza ya.",
+  "storyboard": [
+    {
+      "type": "tono",
+      "at": "Deja",
+      "tone": "oscuro",
+      "highlight": [
+        "esperar",
+        "existe"
+      ]
+    },
+    {
+      "type": "tono",
+      "at": "Publica hoy",
+      "tone": "acento",
+      "icon": "cohete",
+      "highlight": []
+    },
+    {
+      "type": "tono",
+      "at": "Tu primer",
+      "tone": "claro",
+      "highlight": [
+        "raro"
+      ]
+    },
+    {
+      "type": "tono",
+      "at": "El décimo",
+      "tone": "oscuro",
+      "icon": "grafica",
+      "highlight": [
+        "cien",
+        "vende"
+      ]
+    },
+    {
+      "type": "tono",
+      "at": "La constancia",
+      "tone": "acento",
+      "highlight": []
+    },
+    {
+      "type": "cierre",
+      "at": "Empieza ya",
+      "tone": "oscuro",
+      "claim": "Empieza ya",
+      "cta": "Publica hoy",
+      "cta_at": "ya"
+    }
+  ],
+  "images": {}
+}

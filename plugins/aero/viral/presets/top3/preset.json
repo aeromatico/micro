@@ -1,0 +1,60 @@
+{
+  "brand": {
+    "name": "TU MARCA",
+    "say": "",
+    "url": "",
+    "accent": "#ffb703",
+    "font": "urbanist"
+  },
+  "voice_id": "r3iAb8WkyAi3ZFxWKM1K",
+  "voice_name": "Rogus · redes",
+  "look": "top3",
+  "music": "gen:alegre",
+  "sfx": true,
+  "speed": 1.05,
+  "instructions": "Ranking en cuenta regresiva: del tercero al primero.",
+  "script": "Tres errores que espantan a tus clientes.\nNúmero tres: fotos oscuras. Si no se ve bien, no se antoja.\nNúmero dos: esconder el precio. Preguntar da pereza y se van.\nNúmero uno: contestar tarde. Para entonces, ya compraron en otro lado.\nCorrige el primero esta semana. Guarda este video.",
+  "storyboard": [
+    {
+      "type": "portada",
+      "at": "Tres errores",
+      "count": 3,
+      "text": "errores que espantan clientes"
+    },
+    {
+      "type": "puesto",
+      "at": "Número tres",
+      "rank": 3,
+      "title": "Fotos oscuras",
+      "icon": "lupa",
+      "note": "Si no se ve, no se antoja",
+      "note_at": "Si no"
+    },
+    {
+      "type": "puesto",
+      "at": "Número dos",
+      "rank": 2,
+      "title": "Esconder el precio",
+      "icon": "candado",
+      "note": "Preguntar da pereza",
+      "note_at": "Preguntar"
+    },
+    {
+      "type": "puesto",
+      "at": "Número uno",
+      "rank": 1,
+      "title": "Contestar tarde",
+      "icon": "reloj",
+      "note": "Ya compraron en otro lado",
+      "note_at": "Para entonces"
+    },
+    {
+      "type": "cierre",
+      "at": "Corrige",
+      "claim": "Corrige el primero",
+      "cta": "Guarda este video",
+      "cta_at": "Guarda"
+    }
+  ],
+  "images": {}
+}

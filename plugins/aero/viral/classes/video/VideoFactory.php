@@ -27,19 +27,24 @@ class VideoFactory
         'audio/mpeg' => 'mp3', 'audio/wav' => 'wav', 'audio/x-wav' => 'wav', 'audio/mp4' => 'm4a', 'audio/x-m4a' => 'm4a',
     ];
     public const MAX_PENDING = 3;
+    /** Voz de ElevenLabs (id) o de Fish Audio (fish:<id>). */
+    public const VOICE = '/^(fish:[a-f0-9]{32}|[A-Za-z0-9]{10,40})$/';
 
     public static function workPath(AiVideo $video): string
     {
         return storage_path('app/viral-videos/jobs/' . $video->uuid);
     }
 
-    /** Pistas disponibles: nombre de archivo en media/audio-backgrounds. */
+    /** Música del generador propio (engine/music.py): se crea a la medida de cada video. */
+    public const GENERATED = ['gen:calma', 'gen:alegre', 'gen:suspenso', 'gen:energia', 'gen:8bit'];
+
+    /** Pistas disponibles: las generadas y los archivos de media/audio-backgrounds. */
     public static function music(): array
     {
-        return array_values(array_map('basename', array_filter(
+        return [...self::GENERATED, ...array_values(array_map('basename', array_filter(
             File::glob(storage_path('app/media/audio-backgrounds/*')),
             static fn ($f) => preg_match('/\.(mp3|wav|m4a)$/i', $f)
-        )));
+        )))];
     }
 
     /**
@@ -79,8 +84,17 @@ class VideoFactory
             throw new ApplicationException('Escribe el nombre de la marca.');
         }
         $voice = trim((string) ($input['voice'] ?? ''));
-        if (!preg_match('/^[A-Za-z0-9]{10,40}$/', $voice)) {
+        if (!preg_match(self::VOICE, $voice)) {
             throw new ApplicationException('Elige una voz.');
+        }
+        // Segunda voz: dice los párrafos que empiezan con «—».
+        $voice2 = trim((string) ($input['voice2'] ?? ''));
+        if ($voice2 !== '' && !preg_match(self::VOICE, $voice2)) {
+            throw new ApplicationException('La voz del personaje no es válida.');
+        }
+        $look = in_array($base['look'] ?? null, ['lamina', ...Storyboard::LOOKS], true) ? $base['look'] : null;
+        if ($look === 'lamina' && empty(array_filter((array) ($files['resources'] ?? []))) && !($preset && $admin && !empty($base['images']))) {
+            throw new ApplicationException('Este estilo usa tus ilustraciones: elige una carpeta con las imágenes en orden.');
         }
         $music = (string) ($input['music'] ?? '');
         $music = in_array($music, self::music(), true) ? $music : null;
@@ -176,8 +190,12 @@ class VideoFactory
             'script'       => $script,
             'brand'        => $brand,
             'voice_id'     => $voice,
+            'voice2_id'    => $voice2 ?: null,
+            'look'         => $look,
+            'speed'        => min(1.5, max(0.8, (float) ($base['speed'] ?? 1))),
             'music'        => $audio ? null : $music,
             'music_file'   => $musicFile,
+            'sfx'          => isset($input['sfx']) ? (bool) $input['sfx'] : (bool) ($base['sfx'] ?? true),
             'logo'         => $logoName,
             'instructions' => $instructions,
             'mode'         => \Aero\Viral\Classes\ViralAi::mode($input['mode'] ?? null),
@@ -225,6 +243,9 @@ class VideoFactory
             }
             $config['music'] = $changes['music'] ?: null;
             $config['music_file'] = null;
+        }
+        if (isset($changes['sfx'])) {
+            $config['sfx'] = (bool) $changes['sfx'];
         }
         // Si cambia lo que se le pide a la IA, se diseña de nuevo.
         foreach (['instructions', 'mode'] as $key) {
@@ -306,7 +327,7 @@ class VideoFactory
         $video->save();
         // La voz se paga: si ya existe (reintento) no se vuelve a pedir.
         if (empty($config['words']) || !is_file($dir . '/assets/voz.mp3')) {
-            $config['words'] = self::speak($config['voice_id'], $config['script'], $dir . '/assets/voz.mp3');
+            $config['words'] = self::narrate($config, $dir);
             $video->config = $config;
             $video->save();
         }
@@ -319,9 +340,12 @@ class VideoFactory
         }
 
         self::stage($video, 'render');
+        $track = (string) ($config['music'] ?? '');
         $music = !empty($config['music_file']) ? "{$dir}/assets/img/{$config['music_file']}"
-            : (!empty($config['music']) ? storage_path('app/media/audio-backgrounds/' . $config['music']) : null);
+            : (in_array($track, self::GENERATED, true) ? $track : ($track !== '' ? storage_path('app/media/audio-backgrounds/' . $track) : null));
         File::put($dir . '/spec.json', json_encode([
+            'look'   => $config['look'] ?? null,
+            'card'   => self::card($config['script']),
             'words'  => $config['words'],
             'scenes' => $config['storyboard'],
             'brand'  => $config['brand'],
@@ -329,6 +353,7 @@ class VideoFactory
             'tall'   => array_keys(array_filter((array) $config['images'], static fn ($i) => !empty($i['tall']))),
             'logo'   => $config['logo'] ?? null,
             'music'  => $music,
+            'sfx'    => $config['sfx'] ?? true,
         ], JSON_UNESCAPED_UNICODE));
 
         self::run(['python3', plugins_path('aero/viral/engine/engine.py'), $dir], $dir, $env, 600);
@@ -361,6 +386,112 @@ class VideoFactory
         return self::words((array) $response->json('alignment'));
     }
 
+    /** Párrafos hablados; los que empiezan con «#» son un cartel final y no se leen. */
+    public static function lines(string $script): array
+    {
+        $lines = [];
+        foreach (preg_split('/\n+/', $script) as $line) {
+            $line = trim($line);
+            if ($line === '' || str_starts_with($line, '#')) {
+                continue;
+            }
+            $second = (bool) preg_match('/^[—–]/u', $line);
+            $lines[] = ['text' => trim(preg_replace('/^[—–]\s*/u', '', $line)), 'second' => $second];
+        }
+
+        return $lines;
+    }
+
+    /** Cartel final «# 2030 | Un año después…» → [grande, pequeño]. */
+    public static function card(string $script): ?array
+    {
+        if (!preg_match('/^\s*#\s*(.+)$/mu', $script, $m)) {
+            return null;
+        }
+
+        return array_map('trim', explode('|', $m[1], 2) + [1 => '']);
+    }
+
+    /**
+     * Locución del pedido. El caso simple (una voz de ElevenLabs) es una sola llamada; con dos voces,
+     * Fish Audio, velocidad o cartel se genera párrafo por párrafo y se une.
+     */
+    protected static function narrate(array $config, string $dir): array
+    {
+        $target = $dir . '/assets/voz.mp3';
+        $speed = (float) ($config['speed'] ?? 1) ?: 1.0;
+        $second = $config['voice2_id'] ?? null;
+        if (!$second && $speed === 1.0 && !str_starts_with($config['voice_id'], 'fish:') && !self::card($config['script'])) {
+            return self::speak($config['voice_id'], $config['script'], $target);
+        }
+
+        $words = $inputs = [];
+        $filter = $labels = '';
+        $offset = 0.0;
+        foreach (self::lines($config['script']) as $i => $line) {
+            $voice = $line['second'] && $second ? $second : $config['voice_id'];
+            // La voz está en el nombre del archivo: un reintento no la vuelve a pagar.
+            $raw = $dir . '/linea-' . $i . '-' . md5($voice . $line['text']);
+            $fish = str_starts_with($voice, 'fish:');
+            if (!is_file("{$raw}.mp3") || !is_file("{$raw}.json")) {
+                $said = $fish ? self::speakFish(substr($voice, 5), $line['text'], "{$raw}.mp3") : self::speak($voice, $line['text'], "{$raw}.mp3");
+                File::put("{$raw}.json", json_encode($said));
+            }
+            $wav = "{$raw}.wav";
+            self::run(['nice', 'ffmpeg', '-v', 'error', '-y', '-i', "{$raw}.mp3", '-af',
+                ($fish ? 'silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,' : '')
+                . "atempo={$speed},loudnorm=I=-16:TP=-1.5", '-ar', '44100', '-ac', '1', $wav], $dir, ['PATH' => '/usr/local/bin:/usr/bin:/bin'], 120);
+            $seconds = (filesize($wav) - 44) / 88200;
+            $said = json_decode(File::get("{$raw}.json"), true) ?: self::estimate($line['text'], $seconds * $speed);
+            foreach ($said as $n => $w) {
+                $words[] = ['w' => ($n === 0 && $line['second'] ? '—' : '') . $w['w'],
+                    's' => round($offset + $w['s'] / $speed, 3), 'e' => round($offset + min($seconds, $w['e'] / $speed), 3)];
+            }
+            $inputs[] = '-i';
+            $inputs[] = $wav;
+            $filter .= "[{$i}:a]apad=pad_dur=0.5[a{$i}];";
+            $labels .= "[a{$i}]";
+            $offset += $seconds + 0.5;
+        }
+        if (!$words) {
+            throw new RuntimeException('El guion no tiene texto que leer.');
+        }
+        $n = count($inputs) / 2;
+        self::run(array_merge(['nice', 'ffmpeg', '-v', 'error', '-y'], $inputs,
+            ['-filter_complex', "{$filter}{$labels}concat=n={$n}:v=0:a=1", '-b:a', '128k', $target]), $dir, ['PATH' => '/usr/local/bin:/usr/bin:/bin'], 300);
+
+        return $words;
+    }
+
+    /** Fish Audio no devuelve tiempos: [] y luego se reparten según el largo de cada palabra. */
+    public static function speakFish(string $voiceId, string $text, string $target): array
+    {
+        $key = self::providerKey('fish') ?? throw new RuntimeException('Falta la llave de Fish Audio en Llaves de proveedores.');
+        $response = Http::timeout(180)->withToken($key)->withHeaders(['model' => config('aero.viral::fish_model', 's3-pro-free')])
+            ->post('https://api.fish.audio/v1/tts', ['text' => $text, 'reference_id' => $voiceId, 'format' => 'mp3', 'mp3_bitrate' => 128]);
+        if ($response->failed()) {
+            throw new RuntimeException($response->json('message') ?? ('Fish Audio respondió ' . $response->status() . '.'));
+        }
+        File::put($target, $response->body());
+
+        return [];
+    }
+
+    public static function estimate(string $text, float $seconds): array
+    {
+        $tokens = preg_split('/\s+/u', trim($text), -1, PREG_SPLIT_NO_EMPTY);
+        $weight = static fn ($t) => mb_strlen($t) + (preg_match('/[.,;:?!…]$/u', $t) ? 5 : 1);
+        $total = array_sum(array_map($weight, $tokens)) ?: 1;
+        $at = 0.0;
+
+        return array_map(static function ($t) use (&$at, $weight, $total, $seconds) {
+            $start = $at;
+            $at += $weight($t) / $total * $seconds;
+
+            return ['w' => $t, 's' => round($start, 3), 'e' => round($at, 3)];
+        }, $tokens);
+    }
+
     public static function words(array $alignment): array
     {
         $words = [];
@@ -383,15 +514,14 @@ class VideoFactory
         return $words;
     }
 
-    /** La llave vive todavía en Aero.Producer (dependencia blanda). */
     protected static function elevenKey(): ?string
     {
-        if (!class_exists(\Aero\Producer\Models\Credential::class)) {
-            return null;
-        }
+        return self::providerKey('elevenlabs');
+    }
 
-        return \Aero\Producer\Models\Credential::whereNull('tenant_id')->where('provider', 'elevenlabs')->where('is_active', true)
-            ->orderByDesc('id')->first()?->plainKey();
+    protected static function providerKey(string $provider): ?string
+    {
+        return \Aero\Viral\Models\ProviderKey::active($provider);
     }
 
     protected static function run(array $command, string $dir, array $env, int $timeout): void

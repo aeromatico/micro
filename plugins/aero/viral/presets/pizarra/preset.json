@@ -1,0 +1,97 @@
+{
+  "brand": {
+    "name": "TU MARCA",
+    "say": "",
+    "url": "",
+    "accent": "#d9480f",
+    "font": "urbanist"
+  },
+  "voice_id": "PrwKJdvtTbJVdosRhS1O",
+  "voice_name": "Mia · profesora",
+  "look": "pizarra",
+  "music": "gen:calma",
+  "sfx": true,
+  "speed": 1.05,
+  "instructions": "Pizarra blanca con marcador. Un dibujo por idea, que se entienda sin sonido. Usa flujo y comparar. Nada decorativo.",
+  "script": "¿Vendes mucho y a fin de mes no queda nada? Te lo explico en la pizarra.\nEl dinero entra por las ventas, pero sale por tres huecos.\nCompras de más, fiados que nadie anota y gastos chiquitos de cada día.\nVender no es lo mismo que ganar.\nHaz esto: anota cada salida, separa tu sueldo y revisa los viernes.\nEn un mes vas a saber a dónde se va tu plata. Empieza hoy.",
+  "storyboard": [
+    {
+      "type": "titulo",
+      "at": "Vendes mucho",
+      "text": "¿Dónde quedó la plata?",
+      "icon": "dinero"
+    },
+    {
+      "type": "flujo",
+      "at": "El dinero entra",
+      "title": "Los tres huecos",
+      "items": [
+        {
+          "at": "Compras",
+          "icon": "caja",
+          "label": "Compras de más"
+        },
+        {
+          "at": "fiados",
+          "icon": "persona",
+          "label": "Fiados sin anotar"
+        },
+        {
+          "at": "gastos",
+          "icon": "dinero",
+          "label": "Gastos chiquitos"
+        }
+      ]
+    },
+    {
+      "type": "comparar",
+      "at": "Vender no",
+      "title": "No es lo mismo",
+      "left": {
+        "icon": "tienda",
+        "label": "Vender",
+        "items": [
+          "Entra plata",
+          "Parece bien"
+        ]
+      },
+      "right": {
+        "icon": "grafica",
+        "label": "Ganar",
+        "items": [
+          "Queda plata",
+          "Se puede medir"
+        ]
+      },
+      "right_at": "no es"
+    },
+    {
+      "type": "lista",
+      "at": "Haz esto",
+      "title": "Haz esto",
+      "items": [
+        {
+          "at": "anota",
+          "text": "Anota cada salida"
+        },
+        {
+          "at": "separa",
+          "text": "Separa tu sueldo"
+        },
+        {
+          "at": "revisa",
+          "text": "Revisa los viernes"
+        }
+      ]
+    },
+    {
+      "type": "cierre",
+      "at": "En un mes",
+      "claim": "Que tu plata no se esconda",
+      "highlight": "plata",
+      "cta": "Empieza hoy",
+      "cta_at": "Empieza"
+    }
+  ],
+  "images": {}
+}

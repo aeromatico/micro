@@ -62,3 +62,12 @@
 1.19.0:
     - "Biblioteca de recursos por carpetas y un solo panel para todo lo que se genera."
     - create_library_tables.php
+1.20.0:
+    - "Nuevo: estilo Relato ilustrado en Videos IA, con dos voces y guía para lograr un buen resultado."
+1.21.0:
+    - "Las llaves de ElevenLabs, HeyGen y Fish Audio se administran en Viral → Llaves de proveedores."
+    - create_provider_keys_table.php
+1.22.0:
+    - "Nuevos estilos en Videos IA: Pizarra, Collage y Monigote, cada uno con su guía. Efectos de sonido y música generada opcionales."
+1.23.0:
+    - "Nuevos estilos en Videos IA: Chat, Tipografía en movimiento y Top 3, cada uno con su guía."

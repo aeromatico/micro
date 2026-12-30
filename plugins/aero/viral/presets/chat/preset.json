@@ -1,0 +1,77 @@
+{
+  "brand": {
+    "name": "TU MARCA",
+    "say": "",
+    "url": "",
+    "accent": "#2f6fed",
+    "font": "urbanist"
+  },
+  "voice_id": "a7NxsR5B1mpwgpVa10g3",
+  "voice_name": "Anita · conversacional",
+  "look": "chat",
+  "music": "gen:calma",
+  "sfx": true,
+  "speed": 1.05,
+  "instructions": "Conversación de chat entre un cliente y el negocio. Mensajes cortos y naturales.",
+  "script": "—Hola, ¿todavía tienen la torta de chocolate?\n¡Hola! Sí, nos quedan dos.\n—¿Cuánto cuesta y hacen envíos?\nCuesta lo del catálogo, y sí, enviamos hoy mismo.\n—Uy, pensé que iban a contestar mañana.\nAquí contestamos al momento.\n—Entonces quiero una, por favor.\nAnotado. Te aviso cuando salga.\nResponde rápido y vende más.",
+  "storyboard": [
+    {
+      "type": "hilo",
+      "at": "Hola",
+      "name": "Cliente",
+      "items": [
+        {
+          "at": "Hola",
+          "from": "cliente",
+          "text": "Hola, ¿todavía tienen torta de chocolate?"
+        },
+        {
+          "at": "Sí nos",
+          "from": "yo",
+          "text": "¡Hola! Sí, quedan dos 🙌"
+        },
+        {
+          "at": "Cuánto",
+          "from": "cliente",
+          "text": "¿Cuánto cuesta? ¿Hacen envíos?"
+        },
+        {
+          "at": "Cuesta lo",
+          "from": "yo",
+          "text": "Te paso el catálogo. Enviamos hoy.",
+          "icon": "caja"
+        },
+        {
+          "at": "Uy pensé",
+          "from": "cliente",
+          "text": "Uy, pensé que contestaban mañana"
+        },
+        {
+          "at": "Aquí",
+          "from": "yo",
+          "text": "Aquí contestamos al momento ⚡"
+        },
+        {
+          "at": "Entonces",
+          "from": "cliente",
+          "text": "Entonces quiero una, por favor"
+        },
+        {
+          "at": "Anotado",
+          "from": "yo",
+          "text": "Anotado ✅ Te aviso cuando salga"
+        }
+      ]
+    },
+    {
+      "type": "cierre",
+      "at": "Responde",
+      "claim": "Responde rápido, vende más",
+      "cta": "Empieza hoy",
+      "cta_at": "vende"
+    }
+  ],
+  "images": {},
+  "voice2_id": "nZDJE2daaH0meWHbWbxh",
+  "voice2_name": "Nico · joven latino"
+}

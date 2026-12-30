@@ -1,10 +1,10 @@
 <?php namespace Aero\Viral\Tests;
 
-use Aero\Producer\Models\Credential;
 use Aero\Viral\Classes\VideoStudio;
 use Aero\Viral\Components\ViralCharacters;
 use Aero\Viral\Models\Character;
 use Aero\Viral\Models\CharacterVideo;
+use Aero\Viral\Models\ProviderKey;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -16,12 +16,10 @@ class VideoStudioTest extends PluginTestCase
     public function setUp(): void
     {
         parent::setUp();
-        $this->app->register(\Aero\Producer\Plugin::class);
-        \System\Classes\UpdateManager::instance()->updatePlugin('Aero.Producer');
         Cache::flush();
         Queue::fake();
-        Credential::create(['provider' => 'heygen', 'label' => 'h', 'api_key' => 'k', 'is_active' => true]);
-        Credential::create(['provider' => 'elevenlabs', 'label' => 'e', 'api_key' => 'k', 'is_active' => true]);
+        ProviderKey::create(['provider' => 'heygen', 'label' => 'h', 'api_key' => 'k', 'is_active' => true]);
+        ProviderKey::create(['provider' => 'elevenlabs', 'label' => 'e', 'api_key' => 'k', 'is_active' => true]);
         Http::preventStrayRequests();
         Http::fake([
             'api.elevenlabs.io/v2/voices*' => Http::response(['voices' => [['voice_id' => 'v1', 'name' => 'Lautaro - Host']]]),

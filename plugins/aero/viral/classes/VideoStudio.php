@@ -3,6 +3,8 @@
 use Aero\Viral\Jobs\GenerateCharacterVideo;
 use Aero\Viral\Models\Character;
 use Aero\Viral\Models\CharacterVideo;
+use Aero\Viral\Classes\Providers\ElevenLabs;
+use Aero\Viral\Classes\Providers\HeyGen;
 use ApplicationException;
 use Cache;
 use Illuminate\Support\Str;
@@ -11,8 +13,7 @@ use RuntimeException;
 
 /**
  * Genera videos de los personajes IA: HeyGen anima el avatar; la voz es la
- * predeterminada del avatar o una de ElevenLabs. Las llaves son las de
- * Aero.Producer (dependencia blanda).
+ * predeterminada del avatar o una de ElevenLabs.
  */
 class VideoStudio
 {
@@ -23,12 +24,12 @@ class VideoStudio
 
     public static function heygen(): ?object
     {
-        return class_exists(\Aero\Producer\Classes\HeyGen::class) ? \Aero\Producer\Classes\HeyGen::platform() : null;
+        return HeyGen::platform();
     }
 
     public static function eleven(): ?object
     {
-        return class_exists(\Aero\Producer\Classes\ElevenLabs::class) ? \Aero\Producer\Classes\ElevenLabs::platform() : null;
+        return ElevenLabs::platform();
     }
 
     /** Voces de ElevenLabs disponibles; lista vacía si no hay llave o no responde. */
@@ -84,7 +85,7 @@ class VideoStudio
             throw new ApplicationException('El guion admite hasta ' . self::MAX_SCRIPT . ' caracteres.');
         }
         if (!($heygen = self::heygen())) {
-            throw new ApplicationException('Falta la llave de HeyGen en Productor → Llaves de proveedores.');
+            throw new ApplicationException('Falta la llave de HeyGen en Viral → Llaves de proveedores.');
         }
         if (!$character->heygen_group_id) {
             throw new ApplicationException('Este personaje no tiene un avatar de HeyGen. Elígelo en Viral → Personajes IA.');

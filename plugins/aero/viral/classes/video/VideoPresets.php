@@ -26,7 +26,7 @@ class VideoPresets
         $preset->config = json_decode(File::get($source . '/preset.json'), true);
         $preset->save();
         File::ensureDirectoryExists(self::path($preset));
-        File::copyDirectory($source . '/img', self::path($preset));
+        File::isDirectory($source . '/img') && File::copyDirectory($source . '/img', self::path($preset));
 
         return $preset;
     }

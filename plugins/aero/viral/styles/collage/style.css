@@ -1,0 +1,32 @@
+@font-face{font-family:'Anton';src:url('assets/fonts/anton.ttf') format('truetype');font-display:block}
+@font-face{font-family:'Elite';src:url('assets/fonts/elite.ttf') format('truetype');font-display:block}
+#root.collage{background-color:#c9a778;background-image:repeating-linear-gradient(37deg,rgba(255,255,255,.07) 0 3px,transparent 3px 11px),repeating-linear-gradient(-52deg,rgba(0,0,0,.05) 0 2px,transparent 2px 9px),radial-gradient(ellipse at 50% 35%,#d9bb8e 0,#a98557 100%);color:#141414;font-family:'Anton',sans-serif;font-weight:400}
+.collage .brandtag{font-family:'Elite';font-size:46px;color:#141414}
+.collage .strip{display:inline-block;padding:14px 36px 20px;box-shadow:6px 10px 0 rgba(0,0,0,.25);text-transform:uppercase;line-height:1.15;clip-path:polygon(1% 6%,99% 0,100% 92%,2% 100%)}
+.collage .head{position:absolute;left:30px;right:30px;top:180px;text-align:center}
+.collage .head .strip{font-size:74px}
+.collage .ransom{position:absolute;left:60px;right:60px;top:380px;display:flex;flex-wrap:wrap;justify-content:center;gap:26px}
+.collage .strip.huge{font-size:168px}
+.collage .badge{position:absolute;left:350px;top:1100px;width:380px;height:380px;border-radius:50%;background:#fdf6e3;display:flex;align-items:center;justify-content:center;box-shadow:8px 14px 0 rgba(0,0,0,.25)}
+.collage .photo{position:absolute;left:80px;width:920px;top:430px;height:760px;padding:24px 24px 30px;background:#fdf6e3;box-shadow:12px 20px 0 rgba(0,0,0,.28)}
+.collage .photo.tall{left:200px;width:680px;height:1000px;top:360px}
+.collage .photo img{width:100%;height:100%;object-fit:cover;display:block}
+.collage .photo i,.collage .memo i{position:absolute;left:50%;top:-30px;width:260px;height:64px;margin-left:-130px;background:rgba(255,240,170,.8);transform:rotate(-4deg)}
+.collage .silhouette{position:absolute;left:90px;top:400px;width:900px;height:920px;object-fit:contain;filter:drop-shadow(8px 0 0 #fdf6e3) drop-shadow(-8px 0 0 #fdf6e3) drop-shadow(0 8px 0 #fdf6e3) drop-shadow(0 -8px 0 #fdf6e3) drop-shadow(12px 20px 0 rgba(0,0,0,.28))}
+.collage .card-ico{position:absolute;left:180px;top:450px;width:720px;height:720px;background:#fdf6e3;display:flex;align-items:center;justify-content:center;box-shadow:12px 20px 0 rgba(0,0,0,.28)}
+.collage .strip.foot{position:absolute;left:0;right:0;margin:0 auto;width:max-content;max-width:980px;top:1330px;font-size:64px;text-align:center}
+.collage .tile{position:absolute;width:480px;height:480px;padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:10px 16px 0 rgba(0,0,0,.28)}
+.collage .tile img{width:100%;height:100%;object-fit:cover;min-height:0}
+.collage .tile span{font-size:52px;text-transform:uppercase}
+.collage .tile.t0{left:50px;top:400px}.collage .tile.t1{left:550px;top:480px}.collage .tile.t2{left:80px;top:930px}.collage .tile.t3{left:540px;top:1000px}
+.collage .stat{position:absolute;left:100px;right:100px;top:560px;padding:60px 0 80px;text-align:center;font-size:300px;background:#fdf6e3;box-shadow:12px 20px 0 rgba(0,0,0,.28);clip-path:polygon(0 4%,12% 0,30% 5%,52% 1%,74% 6%,100% 2%,99% 95%,82% 100%,61% 95%,38% 99%,17% 94%,1% 98%)}
+.collage .rows{position:absolute;left:50px;right:50px;top:440px;display:flex;flex-direction:column;align-items:center;gap:66px}
+.collage .strip.line{font-size:88px}
+.collage .memo{position:absolute;left:90px;right:90px;top:540px;padding:90px 60px 70px;font-family:'Elite';background:repeating-linear-gradient(#fdf6e3 0 78px,#c8d3e6 78px 81px);box-shadow:12px 20px 0 rgba(0,0,0,.28)}
+.collage .memo p{font-size:66px;line-height:81px}.collage .memo small{display:block;text-align:right;margin-top:40px;font-size:42px}
+.collage .logo.end{top:320px;font-family:'Anton';font-size:210px}
+.collage .claim{position:absolute;left:80px;right:80px;top:690px;padding:40px;text-align:center;font-size:120px;line-height:1.12;text-transform:uppercase;background:#fdf6e3;box-shadow:10px 16px 0 rgba(0,0,0,.28)}
+.collage .ask{border-radius:0;color:#141414;position:absolute;left:0;right:0;margin:0 auto;width:max-content;top:1180px;font-size:80px;background:#ef6f5e;padding:16px 50px;box-shadow:8px 12px 0 rgba(0,0,0,.28)}
+.collage .url{position:absolute;left:0;right:0;top:1380px;text-align:center;font-family:'Elite';font-size:54px}
+.collage .cap{top:1580px}
+.collage .cap .w{font-family:'Anton';text-transform:uppercase;font-size:64px;border-radius:0;background:#fdf6e3;color:#141414;box-shadow:5px 7px 0 rgba(0,0,0,.25)}

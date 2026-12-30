@@ -31,7 +31,7 @@ class Characters extends Controller
             throw new ApplicationException('HeyGen: ' . $e->getMessage());
         }
         if (!$avatars) {
-            throw new ApplicationException('No hay avatares propios que leer. Revisa la llave de HeyGen en Productor → Llaves de proveedores.');
+            throw new ApplicationException('No hay avatares propios que leer. Revisa la llave de HeyGen en Viral → Llaves de proveedores.');
         }
 
         $result = VideoStudio::linkByName($avatars);

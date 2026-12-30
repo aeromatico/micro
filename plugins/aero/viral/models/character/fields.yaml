@@ -3,7 +3,7 @@ fields:
         label: Avatar de HeyGen
         type: dropdown
         emptyOption: — Elige un avatar —
-        comment: Cambia aquí el avatar para usar otro conjunto de looks. Para modificar los looks individuales, hazlo en HeyGen. Requiere la llave en Productor → Llaves de proveedores.
+        comment: Cambia aquí el avatar para usar otro conjunto de looks. Para modificar los looks individuales, hazlo en HeyGen. Requiere la llave en Viral → Llaves de proveedores.
         span: left
     is_active:
         label: Mostrar en el sitio

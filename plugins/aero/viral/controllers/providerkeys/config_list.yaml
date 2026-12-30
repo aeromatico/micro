@@ -1,0 +1,10 @@
+title: Llaves de proveedores
+list: $/aero/viral/models/providerkey/columns.yaml
+modelClass: Aero\Viral\Models\ProviderKey
+recordUrl: aero/viral/providerkeys/update/:id
+noRecordsMessage: No hay llaves.
+recordsPerPage: 30
+toolbar:
+    buttons: list_toolbar
+    search:
+        prompt: Buscar

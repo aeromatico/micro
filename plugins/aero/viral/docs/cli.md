@@ -20,6 +20,8 @@ Lo que crea el CLI (y el administrador en pantalla) queda en la cuenta del tenan
     bin/viral-video crear --folder="HOST" --brand_name=ACME --voice=<id> --guion=/ruta/guion.txt
     bin/viral-video borrar 5
 
+Estilo ilustrado y voces de Fish Audio: `bin/viral-video guia` (docs/guia-relato-ilustrado.md).
+
 ## Comandos (desde la raíz del proyecto)
     bin/viral-video lista
     bin/viral-video ver 5
@@ -57,3 +59,11 @@ Al añadir algo, actualizar esta tabla.
 
 ## Aparte
 `bin/video-cli` es otra herramienta (videos explicativos de Market en `videos/`), no usa Videos IA.
+
+## Estilos con carpeta propia
+`styles/<estilo>/` = `look.py` (dibujo), `style.css`, `catalog.txt` (instrucciones para la IA) y `GUIDE.md`.
+La plantilla está en `presets/<slug>/` y se instala con `VideoPresets::install(slug, nombre)`.
+- `bin/viral-video guia --preset=pizarra|collage|monigote`
+- `--sfx=1|0` efectos de sonido (`engine/sfx/`, licencia Pixabay en `CREDITS.md`).
+- `--music=gen:calma|alegre|suspenso|energia|8bit` música propia (`engine/music.py`), sin costo; `--music=""` sin música.
+- Fuentes manuscritas y de titular: Caveat, Patrick Hand, Anton (OFL) y Special Elite (Apache 2.0), de Google Fonts.

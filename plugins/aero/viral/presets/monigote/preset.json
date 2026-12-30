@@ -1,0 +1,76 @@
+{
+  "brand": {
+    "name": "TU MARCA",
+    "say": "",
+    "url": "",
+    "accent": "#1c7ed6",
+    "font": "urbanist"
+  },
+  "voice_id": "nZDJE2daaH0meWHbWbxh",
+  "voice_name": "Nico · joven latino",
+  "look": "monigote",
+  "music": "gen:8bit",
+  "sfx": true,
+  "speed": 1.05,
+  "instructions": "Tira cómica con Tito. Cambia de pose en cada escena y remata con un primer plano.",
+  "script": "Lunes. Abres tu WhatsApp del negocio y hay ochenta mensajes.\nTodos preguntan lo mismo: ¿cuánto cuesta?\nContestas uno, contestas diez, y ya es mediodía.\nMientras tanto, el que quería comprar se fue.\nDeja las respuestas repetidas en automático.\nTú te quedas con lo que sí necesita una persona: atender bien.\nMenos teclear, más vender. Pruébalo.",
+  "storyboard": [
+    {
+      "type": "escena",
+      "at": "Lunes",
+      "title": "Lunes, 8 a. m.",
+      "pose": "sorprendido",
+      "say": "¿Ochenta mensajes?",
+      "say_at": "ochenta",
+      "prop": "telefono",
+      "prop_at": "WhatsApp"
+    },
+    {
+      "type": "reaccion",
+      "at": "Todos preguntan",
+      "pose": "enojado",
+      "text": "¿Precio?"
+    },
+    {
+      "type": "escena",
+      "at": "Contestas uno",
+      "title": "Mediodía",
+      "pose": "cansado",
+      "prop": "reloj",
+      "prop_at": "diez",
+      "say": "Ya casi…",
+      "say_at": "diez"
+    },
+    {
+      "type": "escena",
+      "at": "Mientras tanto",
+      "pose": "triste",
+      "label": "Cliente perdido",
+      "label_at": "se fue",
+      "prop": "equis",
+      "prop_at": "fue"
+    },
+    {
+      "type": "dos",
+      "at": "Deja las",
+      "title": "Antes y después",
+      "left": {
+        "pose": "cansado",
+        "say": "Copiar, pegar…"
+      },
+      "right": {
+        "pose": "feliz",
+        "say": "Ya respondió"
+      },
+      "right_at": "Tú te"
+    },
+    {
+      "type": "cierre",
+      "at": "Menos teclear",
+      "claim": "Menos teclear, más vender",
+      "cta": "Pruébalo",
+      "cta_at": "Pruébalo"
+    }
+  ],
+  "images": {}
+}

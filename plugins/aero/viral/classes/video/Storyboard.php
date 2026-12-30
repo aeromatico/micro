@@ -9,7 +9,12 @@ use RuntimeException;
  */
 class Storyboard
 {
-    public const TYPES = ['photo', 'clip', 'brand', 'desktop', 'phone', 'records', 'steps', 'chat', 'stack', 'counter', 'network', 'grow', 'bars', 'wall', 'end'];
+    public const TYPES = ['photo', 'clip', 'brand', 'desktop', 'phone', 'records', 'steps', 'chat', 'stack', 'counter', 'network', 'grow', 'bars', 'wall', 'end', 'lamina',
+        // Pizarra, collage y monigote (styles/<estilo>/catalog.txt)
+        'titulo', 'idea', 'flujo', 'comparar', 'lista', 'cifra', 'foto', 'cierre', 'titular', 'recorte', 'mosaico', 'dato', 'cita', 'escena', 'dos', 'reaccion', 'hilo', 'tono', 'portada', 'puesto'];
+
+    /** Estilos con carpeta propia. */
+    public const LOOKS = ['pizarra', 'collage', 'monigote', 'chat', 'tipografia', 'top3'];
 
     protected const CATALOG = <<<'TXT'
 Tipos de escena y sus campos (todos llevan "type", "at" = 1 a 3 palabras COPIADAS del guion donde empieza la escena, y "title" corto salvo brand y end):
@@ -42,6 +47,18 @@ TXT;
             . "usa solo recursos de la lista (si está vacía, no uses photo, clip, desktop, phone ni wall); desktop y phone son SOLO para capturas de pantalla, las demás imágenes van con photo y los videos con clip; muestra todos los videos; no inventes precios, cifras ni funciones que el guion no diga; textos en el idioma del guion y muy cortos.";
         $user = 'Marca: ' . ($config['brand']['name'] ?? '') . "\nEstilo pedido: " . ($config['instructions'] ?? '')
             . "\nRecursos disponibles:\n" . ($images ?: "(ninguna)\n") . "\nGuion:\n" . $script;
+
+        // Estilo ilustrado: las láminas van a pantalla completa, sin gráficos inventados.
+        if (($config['look'] ?? null) === 'lamina') {
+            $system = "Eres montajista de un relato ilustrado. Devuelves SOLO JSON: {\"scenes\":[...]}. Único tipo permitido: "
+                . "{\"type\":\"lamina\",\"image\":nombre,\"at\":1 a 3 palabras COPIADAS del guion donde entra,\"title\":opcional,\"music\":opcional}. "
+                . "Para un video usa \"video\" en vez de \"image\". Usa todos los recursos, una vez cada uno y en el orden de la lista. "
+                . "title solo en la primera lámina si el guion dice lugar o año. music:true únicamente en la primera aparición del objeto importante y en la última lámina.";
+        }
+
+        if (in_array($config['look'] ?? null, self::LOOKS, true)) {
+            $system = file_get_contents(plugins_path('aero/viral/styles/' . $config['look'] . '/catalog.txt'));
+        }
 
         $text = ViralAi::ask($config['mode'] ?? 'normal', [['role' => 'system', 'content' => $system], ['role' => 'user', 'content' => $user]], 8000, 150);
 

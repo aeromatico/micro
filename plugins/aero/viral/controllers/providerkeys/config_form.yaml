@@ -1,0 +1,10 @@
+name: Llave de API
+form: $/aero/viral/models/providerkey/fields.yaml
+modelClass: Aero\Viral\Models\ProviderKey
+defaultRedirect: aero/viral/providerkeys
+create:
+    redirect: aero/viral/providerkeys/update/:id
+    redirectClose: aero/viral/providerkeys
+update:
+    redirect: aero/viral/providerkeys
+    redirectClose: aero/viral/providerkeys

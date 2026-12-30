@@ -1,0 +1,83 @@
+{
+  "brand": {
+    "name": "TU MARCA",
+    "say": "",
+    "url": "",
+    "accent": "#e8590c",
+    "font": "urbanist"
+  },
+  "voice_id": "cNznIG9rD3DMeUKxykRI",
+  "voice_name": "Rafael · cálido y persuasivo",
+  "look": "collage",
+  "music": "gen:alegre",
+  "sfx": true,
+  "speed": 1.05,
+  "instructions": "Collage de papel: titulares recortados, cinta y saltos de stop motion. Frases cortas. Cambia de composición en cada escena.",
+  "script": "Tu negocio de barrio tiene algo que las grandes cadenas no pueden copiar.\nConoces a tu gente por su nombre.\nSabes qué pide la señora de la esquina y a qué hora llega.\nEso es confianza, y la confianza se cuida.\nGuarda sus gustos, avisa cuando llega lo nuevo y agradece cada compra.\nLo pequeño, bien hecho, gana. Haz que vuelvan.",
+  "storyboard": [
+    {
+      "type": "titular",
+      "at": "Tu negocio",
+      "text": "Lo que nadie copia",
+      "icon": "corazon"
+    },
+    {
+      "type": "recorte",
+      "at": "Conoces",
+      "title": "Su nombre",
+      "icon": "persona",
+      "caption": "No es un número",
+      "caption_at": "nombre"
+    },
+    {
+      "type": "mosaico",
+      "at": "Sabes qué",
+      "title": "Lo que sabes",
+      "icons": [
+        "chat",
+        "reloj",
+        "tienda",
+        "estrella"
+      ],
+      "labels": [
+        "pedido",
+        "hora",
+        "barrio",
+        "gusto"
+      ]
+    },
+    {
+      "type": "cita",
+      "at": "Eso es",
+      "title": "Recuerda",
+      "text": "La confianza no se compra: se cuida."
+    },
+    {
+      "type": "lista",
+      "at": "Guarda",
+      "title": "Tres gestos",
+      "items": [
+        {
+          "at": "Guarda",
+          "text": "Guarda sus gustos"
+        },
+        {
+          "at": "avisa",
+          "text": "Avisa lo nuevo"
+        },
+        {
+          "at": "agradece",
+          "text": "Agradece siempre"
+        }
+      ]
+    },
+    {
+      "type": "cierre",
+      "at": "Lo pequeño",
+      "claim": "Lo pequeño gana",
+      "cta": "Haz que vuelvan",
+      "cta_at": "vuelvan"
+    }
+  ],
+  "images": {}
+}

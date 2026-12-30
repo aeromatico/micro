@@ -1,0 +1,20 @@
+/* «.chat» también es una escena de la base: aquí es el lienzo entero. */
+#root.chat{position:relative;left:0;right:auto;top:0;background:#eceef4;color:#15171c}
+.chat .brandtag{display:none}
+#root.chat .top{position:absolute;left:0;right:0;top:0;height:250px;background:#fff;display:flex;align-items:flex-end;gap:30px;padding:0 56px 36px;box-shadow:0 4px 18px rgba(0,0,0,.08)}
+.chat .top b{width:120px;height:120px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:62px}
+.chat .top strong{display:block;font-size:52px}.chat .top small{font-weight:300;font-size:34px;color:#5c6270}
+.chat .thread{position:absolute;left:44px;right:44px;top:280px;height:1250px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:26px;padding-bottom:10px}
+.chat .msg{flex:none;max-width:800px;padding:30px 40px 34px;border-radius:44px;font-size:52px;line-height:1.25;font-weight:300}
+.chat .msg.theirs{align-self:flex-start;background:#fff;border-bottom-left-radius:10px;transform-origin:0 100%}
+.chat .msg.mine{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:10px;transform-origin:100% 100%}
+.chat .msg img{display:block;width:100%;max-height:460px;object-fit:cover;border-radius:26px;margin-bottom:18px}
+.chat .msg .doodle{display:block;margin:0 auto 14px}
+.chat .typing{flex:none;align-self:flex-start;gap:14px;background:#fff;border-radius:40px;padding:34px 40px}
+.chat .typing i{width:22px;height:22px;border-radius:50%;background:#9aa0ad}
+.chat .logo.end{top:380px;font-size:190px}
+.chat .claim{position:absolute;left:60px;right:60px;top:720px;text-align:center;font-size:112px;line-height:1.08}
+.chat .ask{background:var(--accent);color:#fff}
+.chat .url{position:absolute;left:0;right:0;top:1330px;text-align:center}
+.chat .cap{top:1630px}
+.chat .cap .w{font-size:58px;background:#fff;color:#15171c}

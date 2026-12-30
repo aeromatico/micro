@@ -90,6 +90,11 @@ class Plugin extends PluginBase
                         'url' => Backend::url('aero/viral/opportunities'),
                         'permissions' => ['aero.viral.superadmin'],
                     ],
+                    'providerkeys' => [
+                        'label' => 'Llaves de proveedores', 'icon' => 'icon-key',
+                        'url' => Backend::url('aero/viral/providerkeys'),
+                        'permissions' => ['aero.viral.superadmin'],
+                    ],
                     'characters' => [
                         'label' => 'Personajes IA', 'icon' => 'icon-android',
                         'url' => Backend::url('aero/viral/characters'),

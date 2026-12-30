@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Process;
 class VideoCli extends Command
 {
     protected $signature = 'viral:video
-        {accion : opciones | lista | ver | crear | escenas | corregir | cuadros | plantilla | carpetas | recursos | subir | borrar}
+        {accion : opciones | guia | lista | ver | crear | escenas | corregir | cuadros | plantilla | carpetas | recursos | subir | borrar}
         {id? : id del video}
         {--preset= : id o slug de la plantilla}
         {--folder= : carpeta de recursos de la cuenta master (id o nombre)}
@@ -33,7 +33,7 @@ class VideoCli extends Command
         {--descripcion= : para subir: qué se ve en el archivo}
         {--script= : guion (texto)}
         {--guion= : archivo con el guion}
-        {--brand_name=} {--brand_say=} {--brand_url=} {--accent=} {--voice=} {--music=} {--instructions=}
+        {--brand_name=} {--brand_say=} {--brand_url=} {--accent=} {--voice= : id de ElevenLabs o fish:<id>} {--voice2= : voz de los párrafos que empiezan con «—»} {--music= : archivo, gen:calma|alegre|suspenso|energia|8bit o vacío} {--sfx= : efectos de sonido 1|0} {--instructions=}
         {--mode= : normal | turbo}
         {--recurso=* : ruta::descripción (imagen o video)}
         {--logo=} {--audio=}
@@ -48,7 +48,7 @@ class VideoCli extends Command
         try {
             $action = 'do' . ucfirst((string) $this->argument('accion'));
             if (!method_exists($this, $action)) {
-                throw new ApplicationException('Acción desconocida. Usa: opciones, lista, ver, crear, escenas, corregir, cuadros, plantilla, carpetas, recursos, subir o borrar.');
+                throw new ApplicationException('Acción desconocida. Usa: opciones, guia, lista, ver, crear, escenas, corregir, cuadros, plantilla, carpetas, recursos, subir o borrar.');
             }
             $this->{$action}();
 
@@ -72,6 +72,12 @@ class VideoCli extends Command
         ]);
     }
 
+    protected function doGuia(): void
+    {
+        $look = $this->preset()?->config['look'] ?? 'lamina';
+        $this->line(File::get(plugins_path($look === 'lamina' ? 'aero/viral/docs/guia-relato-ilustrado.md' : "aero/viral/styles/{$look}/GUIDE.md")));
+    }
+
     protected function doLista(): void
     {
         $this->json(AiVideo::latest('id')->limit(20)->get()->map(fn ($v) => VideoFactory::present($v))->all());
@@ -92,8 +98,8 @@ class VideoCli extends Command
         // Lo que la pantalla rellena al elegir una plantilla.
         $defaults = [
             'script' => $base['script'] ?? '', 'brand_name' => $base['brand']['name'] ?? '', 'brand_say' => $base['brand']['say'] ?? '',
-            'brand_url' => $base['brand']['url'] ?? '', 'accent' => $base['brand']['accent'] ?? '', 'voice' => $base['voice_id'] ?? '',
-            'music' => $base['music'] ?? '', 'instructions' => $base['instructions'] ?? '', 'mode' => 'normal',
+            'brand_url' => $base['brand']['url'] ?? '', 'accent' => $base['brand']['accent'] ?? '', 'voice' => $base['voice_id'] ?? '', 'voice2' => $base['voice2_id'] ?? '',
+            'music' => $base['music'] ?? '', 'sfx' => ($base['sfx'] ?? true) ? '1' : '0', 'instructions' => $base['instructions'] ?? '', 'mode' => 'normal',
         ];
         $input = ['preset' => $preset?->id];
         foreach ($defaults as $key => $value) {
@@ -130,7 +136,7 @@ class VideoCli extends Command
     {
         $changes = array_filter([
             'brand_say' => $this->option('brand_say'), 'brand_url' => $this->option('brand_url'), 'accent' => $this->option('accent'),
-            'music' => $this->option('music'), 'instructions' => $this->option('instructions'), 'mode' => $this->option('mode'),
+            'music' => $this->option('music'), 'sfx' => $this->option('sfx'), 'instructions' => $this->option('instructions'), 'mode' => $this->option('mode'),
             'storyboard' => $this->scenes(),
         ], fn ($v) => $v !== null);
 

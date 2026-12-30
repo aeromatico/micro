@@ -1,0 +1,44 @@
+@font-face{font-family:'Caveat';src:url('assets/fonts/caveat.ttf') format('truetype');font-display:block}
+@font-face{font-family:'Patrick';src:url('assets/fonts/patrick.ttf') format('truetype');font-display:block}
+#root.pizarra{background:#f7f6f1;background-image:radial-gradient(ellipse at 30% 20%,#ffffff 0,#f2f1ea 75%);color:#1b1d21;font-family:'Patrick',sans-serif;font-weight:400;box-shadow:inset 0 0 0 22px #b9bec5,inset 0 0 0 28px #7e848c}
+.pizarra .draw{stroke-dasharray:1 2;stroke-dashoffset:1.02}
+.pizarra .doodle{display:block;stroke:#1b1d21}
+.pizarra .brandtag{font-family:'Caveat';font-size:64px;color:var(--accent)}
+.pizarra .head{position:absolute;left:60px;right:60px;top:190px;text-align:center;font-family:'Caveat';font-size:112px;line-height:1}
+.pizarra .head span{display:inline-block}
+.pizarra .under{display:block;margin:6px auto 0;fill:none;stroke:var(--accent);stroke-width:11;stroke-linecap:round}
+.pizarra .under.end{position:absolute;left:240px;top:1310px}
+.pizarra .big{position:absolute;left:70px;right:70px;top:320px;text-align:center;font-family:'Caveat';font-size:150px;line-height:1.02}
+.pizarra .doodle.hero{position:absolute;left:280px;top:800px}
+.pizarra .doodle.mid{position:absolute;left:260px;top:450px}
+.pizarra .ring{position:absolute;left:90px;top:1070px;fill:none;stroke:var(--accent);stroke-width:9;stroke-linecap:round}
+.pizarra .label{position:absolute;left:100px;right:100px;top:1100px;text-align:center;font-family:'Caveat';font-size:108px;line-height:1.2}
+.pizarra .note{position:absolute;left:90px;right:90px;top:1330px;text-align:center;font-size:52px;color:#4a4e55}
+.pizarra .pnode{position:absolute;left:120px;right:80px;display:flex;align-items:center;gap:50px}
+.pizarra .pnode b{font-size:72px;font-weight:400;line-height:1.1}
+.pizarra .arrow{position:absolute;left:185px;width:60px;fill:none;stroke:var(--accent);stroke-width:7;stroke-linecap:round}
+.pizarra .split{position:absolute;left:530px;top:420px;fill:none;stroke:#1b1d21;stroke-width:6;stroke-linecap:round}
+.pizarra .col{position:absolute;top:440px;width:470px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.pizarra .col.c0{left:50px}.pizarra .col.c1{left:560px}
+.pizarra .col h3{font-family:'Caveat';font-size:96px;margin:30px 0}
+.pizarra .col.c1 h3{color:var(--accent)}
+.pizarra .col li{list-style:none;font-size:64px;margin-bottom:30px}
+.pizarra .list{position:absolute;left:90px;right:60px;top:460px;display:flex;flex-direction:column;gap:90px}
+.pizarra .item{display:flex;align-items:center;gap:36px}
+.pizarra .item b{font-weight:400;font-size:82px;line-height:1.1}
+.pizarra .doodle.tick{stroke:var(--accent);flex:none}
+.pizarra .num-ring{top:420px}
+.pizarra .num{position:absolute;left:0;right:0;top:510px;text-align:center;font-family:'Caveat';font-size:260px;color:var(--accent)}
+.pizarra .num + .label{top:960px}
+.pizarra .doodle.low{position:absolute;left:390px;top:1150px}
+.pizarra .pin{position:absolute;left:90px;width:900px;top:430px;height:760px;padding:22px;background:#fff;box-shadow:0 18px 40px rgba(0,0,0,.22);transform:rotate(-1.5deg)}
+.pizarra .pin.tall{left:220px;width:640px;height:960px;top:360px}
+.pizarra .pin i{position:absolute;left:50%;top:-24px;width:220px;height:56px;margin-left:-110px;background:var(--accent);opacity:.55;transform:rotate(3deg)}
+.pizarra .pin img{width:100%;height:100%;object-fit:contain}
+.pizarra .logo.end{top:330px;font-family:'Caveat';font-size:200px}
+.pizarra .claim{position:absolute;left:60px;right:60px;top:690px;text-align:center;font-family:'Caveat';font-size:150px;line-height:1.05}
+.pizarra .claim em{font-style:normal;color:var(--accent)}
+.pizarra .ask{background:none;color:#1b1d21;padding:0;position:absolute;left:0;right:0;margin:0 auto;width:max-content;top:1200px;font-family:'Caveat';font-size:100px}
+.pizarra .url{position:absolute;left:0;right:0;top:1380px;text-align:center;font-size:56px}
+.pizarra .cap{top:1600px}
+.pizarra .cap .w{font-family:'Patrick';font-size:64px;background:#fff;color:#1b1d21;border:3px solid #1b1d21}

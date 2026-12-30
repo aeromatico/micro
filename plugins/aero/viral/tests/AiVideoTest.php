@@ -90,4 +90,19 @@ class AiVideoTest extends PluginTestCase
         $this->assertContains('script', $m[1]);
         $this->assertSame([], array_values(array_diff(array_unique($m[1]), array_keys($options))));
     }
+
+    public function testLosEstilosNuevosSeInstalanConGuiaYGuionGraficoValido(): void
+    {
+        foreach (\Aero\Viral\Classes\Video\Storyboard::LOOKS as $look) {
+            $config = json_decode(file_get_contents(plugins_path("aero/viral/presets/{$look}/preset.json")), true);
+            $scenes = \Aero\Viral\Classes\Video\Storyboard::parse(json_encode(['scenes' => $config['storyboard']]));
+
+            $this->assertSame($look, $config['look']);
+            $this->assertCount(count($config['storyboard']), $scenes);
+            $this->assertLessThanOrEqual(\Aero\Viral\Classes\Video\VideoFactory::MAX_SCRIPT, mb_strlen($config['script']));
+            $this->assertContains($config['music'], \Aero\Viral\Classes\Video\VideoFactory::GENERATED);
+            $this->assertFileExists(plugins_path("aero/viral/styles/{$look}/GUIDE.md"));
+            $this->assertFileExists(plugins_path("aero/viral/styles/{$look}/catalog.txt"));
+        }
+    }
 }

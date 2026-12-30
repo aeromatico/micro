@@ -7,6 +7,7 @@ Uso: engine.py CARPETA_DEL_TRABAJO
 Todo texto del guion se escapa: puede venir de un modelo o de un usuario.
 """
 import html as H
+import importlib.util
 import json
 import pathlib
 import re
@@ -16,6 +17,8 @@ import sys
 import unicodedata
 
 ENGINE = pathlib.Path(__file__).resolve().parent
+# Estilos con carpeta propia (styles/<estilo>/look.py + style.css).
+LOOKS = ("pizarra", "collage", "monigote", "chat", "tipografia", "top3")
 OFF, TAIL = 1.2, 2.8
 
 
@@ -29,10 +32,18 @@ def e(v, limit=80):
 
 
 class Build:
+    # Subtítulos: (texto, fondo) de la palabra que se dice y de la ya dicha.
+    cap_on = ("#0b0c0d", "var(--accent)")
+    cap_off = ("#fff", "#1d1f22")
+
     def __init__(self, spec):
         self.spec = spec
         self.words = spec["words"]
-        self.total = round(self.words[-1]["e"] + OFF + TAIL, 2)
+        self.look = spec.get("look") or ""
+        self.lamina = self.look == "lamina"
+        self.sfx_on = spec.get("sfx") is not False
+        self.card = spec.get("card")
+        self.total = round(self.words[-1]["e"] + OFF + (4.2 if self.card else TAIL), 2)
         self.brand = spec.get("brand") or {}
         self.images = spec.get("images") or {}
         self.js, self.scenes, self.sfx = [], [], []
@@ -84,6 +95,47 @@ class Build:
             return self.s_brand(sid, {}, a, b)
         self.js.append(f"tl.fromTo('#{sid} .media img',{{scale:1}},{{scale:1.14,duration:{b - a:.2f},ease:'none',immediateRender:false}},{a:.3f});")
         return f'<div class="media {self.shape(s.get("image"))} in"><img src="{src}"></div>'
+
+    def s_lamina(self, sid, s, a, b):
+        """Ilustración completa sobre papel, con un acercamiento muy leve (o un video corto del usuario)."""
+        clip = self.video(s.get("video"))
+        if clip:
+            length = min(20, round(b - a, 2) - .02)
+            return (f'<div class="lam {self.shape(s.get("video"))}"><video id="{sid}v" src="{clip}" data-start="{a:.2f}" data-duration="{length:.2f}" '
+                    'data-track-index="2" muted playsinline></video></div>')
+        src = self.img(s.get("image"))
+        if not src:
+            return ""
+        self.js.append(f"tl.fromTo('#{sid} .lam img',{{scale:1}},{{scale:1.05,duration:{b - a:.2f},ease:'none',immediateRender:false}},{a:.3f});")
+        return f'<div class="lam {self.shape(s.get("image"))}"><img src="{src}"></div>'
+
+    def phrases(self):
+        """Subtítulos sobrios: una frase completa por vez."""
+        sentences, cur = [], []
+        for w in self.words:
+            cur.append(w)
+            if w["w"][-1:] in ".?!…":
+                sentences.append(cur)
+                cur = []
+        if cur:
+            sentences.append(cur)
+        # Una frase larga se parte en trozos parejos (mejor en una coma), sin dejar palabras sueltas.
+        groups = []
+        size = lambda ws: sum(len(x["w"]) + 1 for x in ws)
+        while sentences:
+            g = sentences.pop(0)
+            if size(g) <= 92 or len(g) < 4:
+                groups.append(g)
+                continue
+            cut = min(range(2, len(g) - 1), key=lambda i: abs(size(g[:i]) - size(g) / 2) - (14 if g[i - 1]["w"][-1:] in ",;:" else 0))
+            sentences[:0] = [g[:cut], g[cut:]]
+        out = []
+        for i, g in enumerate(groups):
+            out.append(f'<div class="cap" id="c{i}"><span class="w">{e(" ".join(x["w"] for x in g), 140)}</span></div>')
+            a = max(0, g[0]["s"] + OFF - .05)
+            b = groups[i + 1][0]["s"] + OFF - .05 if i + 1 < len(groups) else g[-1]["e"] + OFF + .4
+            self.js.append(f"tl.set('#c{i}',{{opacity:1}},{a:.3f});tl.set('#c{i}',{{opacity:0}},{min(b, g[-1]['e'] + OFF + .5):.3f});")
+        return out
 
     def s_clip(self, sid, s, a, b):
         src = self.video(s.get("video"))
@@ -252,9 +304,9 @@ class Build:
             b = groups[i + 1][0]["s"] + OFF - .05 if i + 1 < len(groups) else g[-1]["e"] + OFF + .4
             self.js.append(f"tl.set('#c{i}',{{opacity:1}},{a:.3f});tl.set('#c{i}',{{opacity:0}},{b:.3f});tl.fromTo('#c{i}',{{scale:.9}},{{scale:1,duration:.14,immediateRender:false}},{a:.3f});")
             for j, w in enumerate(g):
-                self.js.append(f"tl.set('#w{i}_{j}',{{color:'#0b0c0d',backgroundColor:'var(--accent)'}},{w['s'] + OFF:.3f});")
+                self.js.append(f"tl.set('#w{i}_{j}',{{color:'{self.cap_on[0]}',backgroundColor:'{self.cap_on[1]}'}},{w['s'] + OFF:.3f});")
                 if j < len(g) - 1:
-                    self.js.append(f"tl.set('#w{i}_{j}',{{color:'#fff',backgroundColor:'#1d1f22'}},{w['e'] + OFF:.3f});")
+                    self.js.append(f"tl.set('#w{i}_{j}',{{color:'{self.cap_off[0]}',backgroundColor:'{self.cap_off[1]}'}},{w['e'] + OFF:.3f});")
         return out
 
     def timeline(self):
@@ -276,22 +328,41 @@ class Build:
                 starts[i] = round(starts[i - 1] + (end - starts[i - 1]) / ((j if j is not None else len(starts)) - i + 1), 2)
         return list(zip(scenes, starts, starts[1:] + [self.total + 1]))
 
+    def sound(self, name, t, db=-16):
+        """Efecto de sonido en el instante t (se omite si el video va sin efectos)."""
+        if self.sfx_on:
+            self.sfx.append((round(max(0, t), 2), name, db))
+
+    def heading(self, sid, s, a):
+        return f'<div class="title in">{e(s["title"], 34)}</div>' if s.get("title") and s["type"] not in ("brand", "end") else ""
+
+    def enter(self, sid, i, s, a, b):
+        """Entrada de la escena y marca en la parte alta."""
+        if not self.lamina:
+            self.pop(f"#{sid} > .in", a, stagger=.08)
+            if i:
+                self.sound("pop", a)
+        if not self.lamina and s["type"] not in ("brand", "end"):
+            self.js.append(f"tl.set('.brandtag',{{opacity:1}},{a:.3f});")
+        else:
+            self.js.append(f"tl.set('.brandtag',{{opacity:0}},{a:.3f});")
+
     def build(self):
         tl = self.timeline()
         for i, (s, a, b) in enumerate(tl):
             sid = f"s{i}"
             inner = getattr(self, "s_" + s["type"])(sid, s, a, min(b, self.total))
-            title = f'<div class="title in">{e(s["title"], 34)}</div>' if s.get("title") and s["type"] not in ("brand", "end") else ""
+            title = self.heading(sid, s, a)
             self.scenes.append(f'<div class="scene" id="{sid}">{title}{inner}</div>')
             self.js.append(f"tl.set('#{sid}',{{opacity:1}},{a:.3f});tl.set('#{sid}',{{opacity:0}},{b:.3f});")
-            self.pop(f"#{sid} > .in", a, stagger=.08)
-            if i:
-                self.sfx.append(round(a, 2))
-            if s["type"] not in ("brand", "end"):
-                self.js.append(f"tl.set('.brandtag',{{opacity:1}},{a:.3f});")
-            else:
-                self.js.append(f"tl.set('.brandtag',{{opacity:0}},{a:.3f});")
-        return self.page(self.captions())
+            self.enter(sid, i, s, a, min(b, self.total))
+        self.music_at = [(a, min(b, self.total)) for s, a, b in tl if s.get("music") is True] or [tl[-1][1:]]
+        self.music_at[-1] = (self.music_at[-1][0], min(self.total, self.music_at[-1][1]))
+        if self.card:
+            t = self.words[-1]["e"] + OFF + .6
+            self.scenes.append(f'<div class="card" id="card"><b>{e(self.card[0], 20)}</b><span>{e(self.card[1], 40)}</span></div>')
+            self.js.append(f"tl.fromTo('#card',{{opacity:0}},{{opacity:1,duration:.8,immediateRender:false}},{t:.3f});")
+        return self.page(self.phrases() if self.lamina else self.captions())
 
     def tag(self):
         f = self.spec.get("logo")
@@ -307,12 +378,14 @@ class Build:
         faces = "".join(f"@font-face{{font-family:'Urbanist';font-weight:{w};font-display:block;src:url('assets/fonts/urbanist-{w}-latin{x}.woff2') format('woff2');unicode-range:{u}}}"
                         for w in (300, 900) for x, u in (("", "U+0000-00FF,U+2000-206F,U+2191-2193,U+20AC"), ("-ext", "U+0100-02BA,U+1E00-1EFF")))
         css = (ENGINE / "style.css").read_text()
+        if self.look in LOOKS:
+            css += (ENGINE.parent / "styles" / self.look / "style.css").read_text()
         return f'''<!doctype html><html lang="es"><head><meta charset="UTF-8" /><meta name="viewport" content="width=1080, height=1920" />
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script><style>
 {faces}
 :root{{--accent:{accent};--soft:{soft};--brandfont:'{font}'}}
 {css}</style></head><body>
-<div id="root" data-composition-id="main" data-start="0" data-duration="{self.total}" data-width="1080" data-height="1920">
+<div id="root" class="{self.look if self.look == "lamina" or self.look in LOOKS else ""}" data-composition-id="main" data-start="0" data-duration="{self.total}" data-width="1080" data-height="1920">
 <div class="brandtag">{self.tag()}</div>
 {"".join(self.scenes)}
 {"".join(caps)}
@@ -330,13 +403,30 @@ window.__timelines['main'] = tl; tl.seek(0);
 def mix(job, b):
     """Voz + música atenuada + efecto en cada cambio de escena."""
     total, music = b.total, b.spec.get("music")
+    if str(music or "").startswith("gen:"):
+        generated = job / "assets/musica-generada.wav"
+        subprocess.run(["nice", "python3", str(ENGINE / "music.py"), music[4:], str(total), str(generated)], check=True, timeout=300)
+        music = str(generated)
     fm = "aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo"
     cmd = ["nice", "ffmpeg", "-v", "error", "-y", "-i", str(job / "assets/voz.mp3")]
-    for _ in b.sfx:
-        cmd += ["-i", str(ENGINE / "sfx/pop.mp3")]
+    for _, name, _db in b.sfx:
+        cmd += ["-i", str(ENGINE / f"sfx/{name}.mp3")]
     f = f"[0:a]loudnorm=I=-15:TP=-1.5:LRA=11,{fm},adelay={int(OFF * 1000)}:all=1,apad=whole_dur={total}[voice];"
-    f += "".join(f"[{i + 1}:a]{fm},volume=-16dB,adelay={int(t * 1000)}:all=1[p{i}];" for i, t in enumerate(b.sfx))
+    f += "".join(f"[{i + 1}:a]{fm},volume={db}dB,adelay={int(t * 1000)}:all=1[p{i}];" for i, (t, _name, db) in enumerate(b.sfx))
     base = "[voice]"
+    if music and b.lamina:
+        # Música muy pocas veces: solo en las láminas marcadas, con entrada y salida suaves.
+        parts = ""
+        for k, (a, z) in enumerate(b.music_at):
+            cmd += ["-stream_loop", "-1", "-i", music]
+            d = max(1.0, z - a)
+            f += (f"[{k + 1}:a]atrim=0:{d:.2f},{fm},volume=-12dB,afade=t=in:d=0.6,afade=t=out:st={max(0, d - 1):.2f}:d=1,"
+                  f"adelay={int(a * 1000)}:all=1[m{k}];")
+            parts += f"[m{k}]"
+        inputs, count = "[voice]" + parts, 1 + len(b.music_at)
+        f += f"{inputs}amix=inputs={count}:normalize=0:duration=longest,alimiter=limit=0.84:level=false"
+        subprocess.run(cmd + ["-filter_complex", f, "-t", str(total), "-b:a", "192k", str(job / "assets/mezcla.mp3")], check=True, timeout=300)
+        return
     if music:
         cmd += ["-stream_loop", "-1", "-i", music]
         n = len(b.sfx) + 1
@@ -349,9 +439,21 @@ def mix(job, b):
     subprocess.run(cmd + ["-filter_complex", f, "-t", str(total), "-b:a", "192k", str(job / "assets/mezcla.mp3")], check=True, timeout=300)
 
 
+def load(look):
+    """Clase que dibuja el estilo: la base o la de styles/<estilo>/look.py."""
+    if look not in LOOKS:
+        return Build
+    sys.path.insert(0, str(ENGINE))
+    found = importlib.util.spec_from_file_location("look_" + look, ENGINE.parent / "styles" / look / "look.py")
+    module = importlib.util.module_from_spec(found)
+    found.loader.exec_module(module)
+    return module.make(sys.modules[__name__])
+
+
 def main():
     job = pathlib.Path(sys.argv[1])
-    b = Build(json.loads((job / "spec.json").read_text()))
+    spec = json.loads((job / "spec.json").read_text())
+    b = load(spec.get("look"))(spec)
     shutil.copytree(ENGINE / "fonts", job / "assets/fonts", dirs_exist_ok=True)
     (job / "index.html").write_text(b.build())
     mix(job, b)

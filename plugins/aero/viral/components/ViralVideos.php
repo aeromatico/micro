@@ -1,5 +1,6 @@
 <?php namespace Aero\Viral\Components;
 
+use Aero\Viral\Classes\Video\Storyboard;
 use Aero\Viral\Classes\Video\VideoBilling;
 use Aero\Viral\Classes\Video\VideoFactory;
 use Aero\Viral\Classes\Video\VideoPresets;
@@ -32,7 +33,7 @@ class ViralVideos extends ComponentBase
         $this->page['price'] = VideoBilling::price();
         $this->page['left'] = !$admin && $user && VideoBilling::price() ? intdiv(VideoBilling::balance((int) $user->id), VideoBilling::price()['coins']) : null;
         $this->page['presets'] = VideoPreset::orderBy('id')->get()->map(function ($p) use ($admin) {
-            $keys = $admin ? ['brand', 'voice_id', 'voice_name', 'music', 'instructions', 'script', 'example'] : ['voice_id', 'voice_name', 'music', 'instructions', 'example'];
+            $keys = $admin ? ['brand', 'voice_id', 'voice_name', 'voice2_id', 'voice2_name', 'music', 'sfx', 'instructions', 'script', 'example'] : ['voice_id', 'voice_name', 'voice2_id', 'voice2_name', 'music', 'sfx', 'instructions', 'example'];
             $data = array_intersect_key((array) $p->config, array_flip($keys));
             if (!$admin) {
                 $data['brand'] = ['accent' => $p->config['brand']['accent'] ?? '#6ee7b7'];
@@ -43,6 +44,10 @@ class ViralVideos extends ComponentBase
             return ['id' => $p->id, 'name' => $admin ? $p->name : \Str::ucfirst(end($parts)), 'data' => $data,
                 'images' => $admin ? count((array) ($p->config['images'] ?? [])) : 0];
         })->all();
+        // Cada estilo con carpeta propia trae su guía.
+        $this->page['guides'] = VideoPreset::orderBy('id')->get()->map(fn ($p) => $p->config['look'] ?? null)
+            ->filter(fn ($look) => in_array($look, Storyboard::LOOKS, true))->unique()
+            ->map(fn ($look) => file_get_contents(plugins_path("aero/viral/styles/{$look}/GUIDE.md")))->values()->all();
         $this->page['voices'] = self::voices($admin);
         $this->page['music'] = VideoFactory::music();
         $this->page['maxScript'] = VideoFactory::MAX_SCRIPT;
@@ -61,6 +66,11 @@ class ViralVideos extends ComponentBase
 
         $voice = (string) post('voice');
         if (!$admin && !in_array($voice, array_column(self::voices(false), 'id'), true) && !VideoPreset::all()->contains(fn ($p) => ($p->config['voice_id'] ?? null) === $voice)) {
+            throw new ApplicationException('Elige una voz de la lista.');
+        }
+        $voice2 = (string) post('voice2');
+        if (!$admin && $voice2 !== '' && !in_array($voice2, array_column(self::voices(false), 'id'), true)
+            && !VideoPreset::all()->contains(fn ($p) => ($p->config['voice2_id'] ?? null) === $voice2)) {
             throw new ApplicationException('Elige una voz de la lista.');
         }
         $files = [
