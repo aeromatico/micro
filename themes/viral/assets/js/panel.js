@@ -95,7 +95,7 @@
     const admin = box2.dataset.admin === '1';
     const LABELS = {queued: 'En cola', voice: 'Grabando la voz', storyboard: 'Diseñando las escenas', render: 'Renderizando (unos 5 minutos)',
         working: 'Diseñando (1 a 5 minutos)', producing: 'Produciendo (tarda unos minutos)', ready: 'Listo', failed: 'Falló'};
-    const NAMES = {video: 'Video', logo: 'Logo', ad: 'Anuncios', character: 'Personaje'};
+    const NAMES = {video: 'Video', logo: 'Logo', ad: 'Anuncios', character: 'Avatar', voice: 'Voz'};
     let items = JSON.parse(box2.dataset.items);
     let filter = '';
     let poll = null;
@@ -147,6 +147,10 @@
         if (item.url) {
             article.append(node('video', {src: item.url, controls: true, playsInline: true, preload: 'metadata'}));
             actions.append(download(item.url, 'Descargar'));
+        }
+        if (item.audio) {
+            article.append(node('audio', {src: item.audio, controls: true, preload: 'none'}));
+            actions.append(download(item.audio, 'Descargar MP3'));
         }
         if (item.concepts?.length) {
             article.append(node('div', {className: 'vl-logo-grid'}, ...item.concepts.map(c => node('figure', {},

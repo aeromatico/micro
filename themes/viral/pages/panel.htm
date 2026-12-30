@@ -25,8 +25,8 @@ is_hidden = 0
         <section class="vl-vid-list vl-tab" data-panel="generaciones" aria-label="Generaciones">
             <h2>{{ isAdmin ? 'Cuenta master' : 'Lo que generaste' }}</h2>
             <div class="vl-filters">
-                {% for key, label in {'': 'Todo', 'video': 'Videos', 'logo': 'Logos', 'ad': 'Anuncios'} %}<button type="button" class="btn" data-filter="{{ key }}" aria-pressed="{{ key == '' ? 'true' : 'false' }}">{{ label }}</button>{% endfor %}
-                {% if isAdmin %}<button type="button" class="btn" data-filter="character" aria-pressed="false">Personajes</button>{% endif %}
+                {% for key, label in {'': 'Todo', 'video': 'Videos', 'logo': 'Logos', 'ad': 'Anuncios', 'voice': 'Voces'} %}<button type="button" class="btn" data-filter="{{ key }}" aria-pressed="{{ key == '' ? 'true' : 'false' }}">{{ label }}</button>{% endfor %}
+                {% if isAdmin %}<button type="button" class="btn" data-filter="character" aria-pressed="false">Avatares</button>{% endif %}
             </div>
             <p class="vl-video-status" role="alert"></p>
             <div class="vl-items" data-items="{{ items|json_encode }}" data-music="{{ music|json_encode }}" data-admin="{{ isAdmin ? 1 : 0 }}"></div>
@@ -103,4 +103,4 @@ is_hidden = 0
 {% partial 'account-dialog' %}
 <script>window.viralCsrf = '{{ csrf }}';</script>
 <script src="{{ 'assets/js/account.js' | theme }}?v=1"></script>
-{% if logged %}<script src="{{ 'assets/js/panel.js' | theme }}?v=3"></script>{% endif %}
+{% if logged %}<script src="{{ 'assets/js/panel.js' | theme }}?v=5"></script>{% endif %}

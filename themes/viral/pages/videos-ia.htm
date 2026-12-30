@@ -43,6 +43,8 @@ is_hidden = 0
                 <div><label for="vid-voice">Voz</label><select id="vid-voice" name="voice"><option value="">Elige una voz</option>{% for v in voices %}<option value="{{ v.id }}" data-preview="{{ v.preview_url }}">{{ v.name }}</option>{% endfor %}</select>
                     <button type="button" class="btn vl-vid-listen">▶ Escuchar</button><audio controls hidden></audio></div>
                 <div><label for="vid-music">Música de fondo</label><select id="vid-music" name="music"><option value="">Sin música</option>{% for m in music %}<option value="{{ m }}">{{ m|replace({'gen:': 'Generada · '}) }}</option>{% endfor %}</select></div>
+                <div><label for="vid-layout">Formato de pantalla</label><select id="vid-layout" name="layout"><option value="">Completa</option><option value="split">Dividida: tus fotos abajo</option></select>
+                    <p class="vl-vid-hint">Dividida necesita al menos una foto en los recursos.</p></div>
                 <div><label for="vid-sfx">Efectos de sonido</label><select id="vid-sfx" name="sfx"><option value="1">Con efectos</option><option value="0">Sin efectos</option></select></div>
                 <div><label for="vid-voice2">Voz del personaje (opcional)</label><select id="vid-voice2" name="voice2"><option value="">La misma del relator</option>{% for v in voices %}<option value="{{ v.id }}">{{ v.name }}</option>{% endfor %}</select>
                     <p class="vl-vid-hint">Dice los párrafos que empiezan con «—».</p></div>
@@ -96,4 +98,4 @@ is_hidden = 0
 {% partial 'account-dialog' %}
 <script>window.viralCsrf = '{{ csrf }}'; </script>
 <script src="{{ 'assets/js/account.js' | theme }}?v=1"></script>
-<script src="{{ 'assets/js/videos.js' | theme }}?v=9"></script>
+<script src="{{ 'assets/js/videos.js' | theme }}?v=10"></script>

@@ -72,6 +72,7 @@
         el.instructions.value = preset.instructions || '';
         el.music.value = preset.music || '';
         el.sfx.value = preset.sfx === false ? '0' : '1';
+        el.layout.value = preset.layout || '';
         if (preset.voice_id && !el.voice.querySelector('option[value="' + CSS.escape(preset.voice_id) + '"]')) {
             el.voice.append(node('option', {value: preset.voice_id, textContent: preset.voice_name || 'Voz de la plantilla'}));
         }

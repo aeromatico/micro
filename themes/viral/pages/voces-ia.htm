@@ -1,14 +1,110 @@
 title = "Voces IA"
 url = "/voces-ia"
 layout = "main"
+meta_description = "Convierte tu texto en audio con voces de IA en español latino: voces nativas y de personajes."
 is_hidden = 0
+
+[viralVoices]
+[viralAccount]
 ==
 <div class="vl-cast">
     <div class="vl-wrap">
-        {% partial 'navbar' navActive='voces' %}
+        {% partial 'navbar' navActive='voces' navWho=account navLogout=canLogout navLogin=true %}
         <header class="vl-chead">
             <h1><span class="vl-chead-a">Voces</span> <span class="vl-chead-b">IA</span></h1>
-            <p><b>Pronto</b> Aquí podrás elegir voces creadas con inteligencia artificial para tus videos.</p>
+            <p><b>En español latino</b> Elige una voz, escribe tu texto y descarga el audio.</p>
         </header>
+
+        {% if voices %}
+        <form class="vl-video-form vl-vid-form" id="vl-voice-form" onsubmit="return false">
+            <label for="voice-text">Tu texto</label>
+            {% for set, tags in {
+                'eleven': {'excited': 'Emocionado', 'happy': 'Feliz', 'sad': 'Triste', 'angry': 'Enojado', 'curious': 'Curioso', 'sarcastic': 'Sarcástico', 'whispers': 'Susurro', 'laughs': 'Risa', 'sighs': 'Suspiro', 'short pause': 'Pausa'},
+                'fish': {'excited': 'Emocionado', 'happy': 'Feliz', 'sad': 'Triste', 'angry': 'Enojado', 'curious': 'Curioso', 'sarcastic': 'Sarcástico', 'whispering': 'Susurro', 'shouting': 'Grito', 'laughing': 'Risa', 'sighing': 'Suspiro', 'break': 'Pausa'}
+            } %}
+            <div class="vl-voice-tags" data-tags="{{ set }}" hidden>
+                <span>Emociones:</span>
+                {% for tag, label in tags %}<button type="button" data-tag="[{{ tag }}]">{{ label }}</button>{% endfor %}
+            </div>
+            {% endfor %}
+            <textarea id="voice-text" name="text" rows="5" maxlength="{{ maxText }}" required placeholder="Ej.: ¡Hola! Hoy tenemos salteñas recién salidas del horno."></textarea>
+            <p class="vl-vid-hint vl-voice-count">0 / {{ maxText }}</p>
+
+            <div class="vl-filters vl-voice-filters">
+                {% for key, label in {'': 'Todas', 'native': 'Nativas', 'character': 'Personajes'} %}<button type="button" class="btn" data-kind="{{ key }}" aria-pressed="{{ key == '' ? 'true' : 'false' }}">{{ label }}</button>{% endfor %}
+                <input type="search" class="vl-voice-search" placeholder="Buscar voz" aria-label="Buscar voz">
+            </div>
+            <fieldset class="vl-voice-list">
+                <legend class="vl-sr">Voz</legend>
+                {% for v in voices %}
+                <div class="vl-voice" data-kind="{{ v.kind }}" data-name="{{ v.name|lower }}">
+                    <label><input type="radio" name="voice" value="{{ v.id }}" required><span><b>{{ v.name }}</b><small>{{ v.kind == 'character' ? 'Personaje' : 'Nativa' }}{% if v.gender %} · {{ v.gender }}{% endif %}</small></span></label>
+                    {% if v.preview_url %}<button type="button" class="btn vl-voice-play" data-src="{{ v.preview_url }}" aria-label="Escuchar {{ v.name }}">▶</button>{% endif %}
+                </div>
+                {% endfor %}
+            </fieldset>
+            <p class="vl-vid-empty" hidden>No hay voces con ese filtro.</p>
+
+            <fieldset class="vl-voice-tune" hidden>
+                <legend>Ajustes de la voz</legend>
+                <div data-for="eleven" class="vl-voice-engine">
+                    <label><input type="radio" name="engine" value="expressive" checked> <span><b>Expresiva</b> con emociones en el texto</span></label>
+                    <label><input type="radio" name="engine" value="classic"> <span><b>Clásica</b> con velocidad y estilo</span></label>
+                </div>
+                {% for c in [
+                    ['eleven fish', 'expression', 'Expresividad', 0, 1, 0.05, 0.5, 'Más alto: más emoción. Más bajo: más pareja.'],
+                    ['classic', 'style', 'Exagerar el estilo', 0, 1, 0.05, 0, ''],
+                    [fishProsody ? 'classic fish' : 'classic', 'speed', 'Velocidad', 0.7, 1.2, 0.05, 1, ''],
+                    ['classic', 'similarity', 'Fidelidad a la voz original', 0, 1, 0.05, 0.75, ''],
+                    ['fish', 'variety', 'Variación', 0, 1, 0.05, 0.7, 'Cuánto cambia la entonación.'],
+                    [fishProsody ? 'fish' : '', 'volume', 'Volumen (dB)', -10, 10, 1, 0, '']
+                ] %}{% if c[0] %}
+                <label class="vl-voice-range" data-for="{{ c[0] }}">{{ c[2] }} <output></output>
+                    <input type="range" name="{{ c[1] }}" min="{{ c[3] }}" max="{{ c[4] }}" step="{{ c[5] }}" value="{{ c[6] }}">
+                    {% if c[7] %}<small>{{ c[7] }}</small>{% endif %}
+                </label>
+                {% endif %}{% endfor %}
+                <label class="vl-voice-boost" data-for="classic"><input type="checkbox" name="boost" value="1" checked> Reforzar el parecido con la voz</label>
+            </fieldset>
+
+            {% if price and not isAdmin %}<p class="vl-vid-price">Cada audio cuesta <b>{{ price.coins }} {{ price.label }}</b>.{% if balance is not same as(null) %} Tienes <span class="vl-voice-balance">{{ balance }}</span>.{% endif %}</p>{% endif %}
+            <p class="vl-video-status" role="status" aria-live="polite"></p>
+            <button type="button" class="btn vl-char-btn vl-generate">Generar audio</button>
+            <div class="vl-voice-result" hidden>
+                <p><b></b></p><audio controls></audio>
+                <p><a download>Descargar MP3</a> · <a href="/panel">Ver en mi panel</a></p>
+            </div>
+            <p class="vl-vid-hint">Usa las voces con respeto: no hagas pasar el audio por una persona real ni lo uses para engañar.</p>
+        </form>
+        {% else %}
+        <p class="vl-empty">Las voces todavía no están disponibles.</p>
+        {% endif %}
+
+        {% if isAdmin %}
+        <section class="vl-vid-list vl-voice-admin" aria-label="Elegir voces de Fish Audio">
+            <h2>Elegir voces de Fish Audio</h2>
+            <p>Solo tú ves esta parte. Busca, escucha y agrega cada voz como nativa o de personaje.</p>
+            <div class="vl-filters">
+                <input type="search" id="fish-q" class="vl-voice-search" placeholder="Narrador, locutora, abuelo… o pega un ID o enlace" aria-label="Buscar en Fish Audio">
+                <button type="button" class="btn" id="fish-search">Buscar</button>
+            </div>
+            <p class="vl-video-status" role="alert"></p>
+            <div class="vl-items" id="fish-results"></div>
+            <p><button type="button" class="btn vl-char-btn" id="fish-more" hidden>Ver más</button></p>
+            <h3>En tu catálogo ({{ picked|length }})</h3>
+            <ul class="vl-voice-picked">
+                {% for v in picked %}<li><span><b>{{ v.name }}</b> · {{ v.kind == 'character' ? 'Personaje' : 'Nativa' }}</span>
+                    <span><button type="button" class="btn" data-move="{{ v.external_id }}" data-to="{{ v.kind == 'character' ? 'native' : 'character' }}">Pasar a {{ v.kind == 'character' ? 'nativa' : 'personaje' }}</button>
+                    <button type="button" class="btn" data-remove="{{ v.external_id }}" data-name="{{ v.name }}">Quitar</button></span></li>
+                {% else %}<li>Todavía no agregaste ninguna.</li>{% endfor %}
+            </ul>
+        </section>
+        {% endif %}
+
+        <footer class="vl-foot"><a href="/terminos">Términos</a> · <a href="/privacidad">Privacidad</a></footer>
     </div>
 </div>
+{% partial 'account-dialog' %}
+<script>window.viralCsrf = '{{ csrf }}';</script>
+<script src="{{ 'assets/js/account.js' | theme }}?v=1"></script>
+<script src="{{ 'assets/js/voices.js' | theme }}?v=2"></script>

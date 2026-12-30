@@ -1,4 +1,4 @@
-// Probar voces y generar videos en /personajes (solo administrador; el servidor lo vuelve a comprobar).
+// Probar voces y generar videos en /avatares (solo administrador; el servidor lo vuelve a comprobar).
 (function () {
     async function call(handler, data) {
         const body = new FormData();
