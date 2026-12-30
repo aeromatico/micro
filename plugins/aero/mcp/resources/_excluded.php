@@ -30,10 +30,8 @@ return [
     \Aero\Realestate\Models\AgreementEvent::class => 'historial interno de contratos',
 
     // credenciales y tokens
-    \Aero\Producer\Models\Credential::class => 'credenciales (api_key_enc)',
-    \Aero\Producer\Models\Order::class => 'pedidos de video: guion e imagen de personas; se gestionan en el panel con cobro en créditos',
-    \Aero\Producer\Models\Project::class => 'proyectos de video de la plataforma (guion y archivos internos); sin pantalla de tenant aún',
     \Aero\Youtube\Models\Credential::class => 'credenciales (api_key_enc)',
+    \Aero\Viral\Models\ProviderKey::class => 'credenciales (api_key_enc)',
     \Aero\Youtube\Models\Upload::class => 'cola de subidas de la plataforma (biblioteca de medios propia, solo superadmin)',
     \Aero\Social\Models\App::class => 'llaves de apps propias del tenant (client_secret cifrado)',
     \Aero\School\Models\Settings::class => 'configuración del colegio (cuenta de cobro y plantillas)',
