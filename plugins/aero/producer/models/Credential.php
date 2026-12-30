@@ -62,7 +62,7 @@ class Credential extends Model
 
     public function getProviderOptions(): array
     {
-        return ['elevenlabs' => 'ElevenLabs (voz)', 'heygen' => 'HeyGen (presentador)'];
+        return ['elevenlabs' => 'ElevenLabs (voz)', 'heygen' => 'HeyGen (presentador)', 'fish' => 'Fish Audio (voz)'];
     }
 
     public function getScopeLabelAttribute(): string

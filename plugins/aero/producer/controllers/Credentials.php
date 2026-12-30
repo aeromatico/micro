@@ -44,6 +44,12 @@ class Credentials extends Controller
             if ($credential->provider === 'heygen') {
                 $balance = (new \Aero\Producer\Classes\HeyGen($key))->balance();
                 $message = 'La llave funciona (HeyGen responde). Saldo: US$' . number_format($balance, 2) . '.';
+            } elseif ($credential->provider === 'fish') {
+                $reply = \Http::timeout(25)->withToken($key)->get('https://api.fish.audio/model', ['self' => 'true', 'page_size' => 1]);
+                if ($reply->failed()) {
+                    throw new \RuntimeException('Fish Audio rechazó la llave (' . $reply->status() . ').');
+                }
+                $message = 'La llave funciona (Fish Audio responde).';
             } else {
                 (new ElevenLabs($key))->test();
                 $message = 'La llave funciona (ElevenLabs responde).';
