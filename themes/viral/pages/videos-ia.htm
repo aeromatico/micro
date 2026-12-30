@@ -14,6 +14,7 @@ is_hidden = 0
         <header class="vl-chead">
             <h1><span class="vl-chead-a">Crea tu</span> <span class="vl-chead-b">video</span></h1>
             <p><b>Videos IA</b> Elige una plantilla o empieza de cero, escribe el guion y listo.</p>
+            <button type="button" class="btn vl-vid-info-open" aria-haspopup="dialog">ⓘ Cómo lograr un buen resultado</button>
         </header>
 
         <form class="vl-video-form vl-vid-form" id="vl-vid" onsubmit="return false">
@@ -41,7 +42,12 @@ is_hidden = 0
                 <div><label for="vid-accent">Color de marca</label><input id="vid-accent" name="accent" type="color" value="#6ee7b7"></div>
                 <div><label for="vid-voice">Voz</label><select id="vid-voice" name="voice"><option value="">Elige una voz</option>{% for v in voices %}<option value="{{ v.id }}" data-preview="{{ v.preview_url }}">{{ v.name }}</option>{% endfor %}</select>
                     <button type="button" class="btn vl-vid-listen">▶ Escuchar</button><audio controls hidden></audio></div>
-                <div><label for="vid-music">Música de fondo</label><select id="vid-music" name="music"><option value="">Sin música</option>{% for m in music %}<option value="{{ m }}">{{ m }}</option>{% endfor %}</select></div>
+                <div><label for="vid-music">Música de fondo</label><select id="vid-music" name="music"><option value="">Sin música</option>{% for m in music %}<option value="{{ m }}">{{ m|replace({'gen:': 'Generada · '}) }}</option>{% endfor %}</select></div>
+                <div><label for="vid-sfx">Efectos de sonido</label><select id="vid-sfx" name="sfx"><option value="1">Con efectos</option><option value="0">Sin efectos</option></select></div>
+                <div><label for="vid-voice2">Voz del personaje (opcional)</label><select id="vid-voice2" name="voice2"><option value="">La misma del relator</option>{% for v in voices %}<option value="{{ v.id }}">{{ v.name }}</option>{% endfor %}</select>
+                    <p class="vl-vid-hint">Dice los párrafos que empiezan con «—».</p></div>
+                <div><label for="vid-fish">Voz de Fish Audio (opcional)</label><input id="vid-fish" class="vl-vid-fish" data-for="voice" placeholder="ID para el relator" maxlength="32">
+                    <input class="vl-vid-fish" data-for="voice2" placeholder="ID para el personaje" maxlength="32" aria-label="ID de Fish Audio para el personaje"></div>
             </div>
 
             <label for="vid-instr">3 · Indicaciones de estilo</label>
@@ -64,7 +70,30 @@ is_hidden = 0
         <footer class="vl-foot"><a href="/terminos">Términos</a> · <a href="/privacidad">Privacidad</a></footer>
     </div>
 </div>
+<dialog class="vl-vid-account vl-vid-info" aria-labelledby="vl-info-title">
+    <h2 id="vl-info-title">Cómo lograr este resultado</h2>
+    <h3>Relato ilustrado</h3>
+    <ul>
+        <li><b>Ilustraciones:</b> una por momento, horizontales (3:2), mismo estilo y fondo claro. Súbelas en una carpeta y numéralas en orden (01, 02…). Describe qué se ve en cada una.</li>
+        <li><b>Pocos colores:</b> blanco, negro, grises y un color de acento que marque lo importante.</li>
+        <li><b>Guion:</b> un párrafo por idea, frases cortas. Deja que la imagen cuente lo que no hace falta decir.</li>
+        <li><b>Diálogo:</b> empieza el párrafo con «—» y elige la voz del personaje.</li>
+        <li><b>Cierre:</b> la última línea «# 2030 | Un año después…» sale como cartel sobre negro y no se lee.</li>
+        <li><b>Voces:</b> para un acento propio, elige voces en fish.audio y pega su ID. Escucha una muestra antes de generar.</li>
+        <li><b>Música:</b> muy poca. Solo en un momento emotivo y en el final. Puedes subir tu propio audio en la carpeta.</li>
+        <li><b>Gestos:</b> para un parpadeo o una boca que habla, sube un video corto de esa lámina en lugar de la imagen.</li>
+        <li><b>Revisa y corrige:</b> mira el video completo con sonido antes de publicarlo.</li>
+    </ul>
+    {% for g in guides %}{{ g|md }}{% endfor %}
+    <h3>Por terminal (CLI)</h3>
+    <ul>
+        <li><code>bin/viral-video guia</code> muestra estos consejos y los comandos.</li>
+        <li><code>bin/viral-video crear --preset=relato-ilustrado --folder="MI HISTORIA" --guion=guion.txt --voice=fish:ID --voice2=fish:ID --esperar</code></li>
+        <li><code>bin/viral-video cuadros ID</code> para revisar y <code>corregir ID --escenas=escenas.json</code> para ajustar sin volver a pagar la voz.</li>
+    </ul>
+    <button type="button" class="btn vl-char-btn vl-vid-info-close">Entendido</button>
+</dialog>
 {% partial 'account-dialog' %}
 <script>window.viralCsrf = '{{ csrf }}'; </script>
 <script src="{{ 'assets/js/account.js' | theme }}?v=1"></script>
-<script src="{{ 'assets/js/videos.js' | theme }}?v=6"></script>
+<script src="{{ 'assets/js/videos.js' | theme }}?v=9"></script>

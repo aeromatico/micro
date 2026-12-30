@@ -55,7 +55,7 @@ is_hidden = 0
                         <div class="vl-motion" {% if not c.looks[0].motion %}hidden{% endif %}><label for="movimiento-{{ c.id }}">Movimiento</label><textarea id="movimiento-{{ c.id }}" name="motion_prompt" rows="2" maxlength="500" placeholder="Opcional: describe los gestos o movimientos"></textarea></div>
                         <label class="vl-video-check"><input type="checkbox" name="captions" value="1"> Añadir subtítulos</label>
                         {% if canGenerate %}
-                            {% if not hasHeygen %}<p class="vl-profile-note">Falta la llave de HeyGen (panel → Productor → Llaves de proveedores).</p>{% endif %}
+                            {% if not hasHeygen %}<p class="vl-profile-note">Falta la llave de HeyGen (panel → Viral → Llaves de proveedores).</p>{% endif %}
                             <p class="vl-video-status" role="status" aria-live="polite"></p>
                             <button type="button" class="btn vl-char-btn vl-generate" {% if not hasHeygen %}disabled{% endif %}>Generar video</button>
                             <p class="vl-profile-note">Los videos generados están en <a href="/panel">Mi panel</a>.</p>

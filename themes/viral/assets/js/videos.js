@@ -41,6 +41,25 @@
         }
     }
 
+    function addVoice(select, id, name) {
+        if (id && !select.querySelector('option[value="' + CSS.escape(id) + '"]')) {
+            select.append(node('option', {value: id, textContent: name || 'Voz de la plantilla'}));
+        }
+    }
+
+    // Un ID de Fish Audio pegado a mano se agrega a la lista y queda elegido.
+    form.querySelectorAll('.vl-vid-fish').forEach(input => input.addEventListener('input', () => {
+        const id = input.value.trim().toLowerCase();
+        if (!/^[a-f0-9]{32}$/.test(id)) return;
+        const select = el[input.dataset.for];
+        addVoice(select, 'fish:' + id, 'Fish Audio ' + id.slice(0, 6));
+        select.value = 'fish:' + id;
+    }));
+
+    const info = document.querySelector('.vl-vid-info');
+    document.querySelector('.vl-vid-info-open').addEventListener('click', () => { info.showModal(); info.scrollTop = 0; });
+    info.querySelector('.vl-vid-info-close').addEventListener('click', () => info.close());
+
     function apply(radio) {
         showExample(radio.dataset.example);
         const preset = JSON.parse(radio.dataset.preset || '{}');
@@ -52,10 +71,14 @@
         el.accent.value = brand.accent || '#6ee7b7';
         el.instructions.value = preset.instructions || '';
         el.music.value = preset.music || '';
+        el.sfx.value = preset.sfx === false ? '0' : '1';
         if (preset.voice_id && !el.voice.querySelector('option[value="' + CSS.escape(preset.voice_id) + '"]')) {
             el.voice.append(node('option', {value: preset.voice_id, textContent: preset.voice_name || 'Voz de la plantilla'}));
         }
         el.voice.value = preset.voice_id || '';
+        addVoice(el.voice2, preset.voice2_id, preset.voice2_name);
+        el.voice2.value = preset.voice2_id || '';
+        form.querySelectorAll('.vl-vid-fish').forEach(input => { input.value = ''; });
         updateCount();
     }
 

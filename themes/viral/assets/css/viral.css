@@ -566,3 +566,7 @@ body{background:transparent;position:relative;isolation:isolate;min-height:100vh
 .vl-item-fix input,.vl-item-fix textarea,.vl-item-fix select{width:100%;min-height:44px;padding:8px;border:2px solid var(--ink,#14072e);font:inherit;font-weight:400;background:#fff;color:inherit}
 .vl-item-fix input[type=color]{padding:4px}
 .vl-item-note{font-size:13px;margin:0}
+
+.vl-vid-info-open{margin-top:8px;border:2px solid currentColor;min-height:44px}
+.vl-vid-info{width:min(640px,calc(100vw - 32px));max-height:85vh;overflow:auto}
+.vl-vid-info h3{margin:18px 0 8px}.vl-vid-info li{margin-bottom:8px}.vl-vid-info code{overflow-wrap:anywhere;font-size:13px}
