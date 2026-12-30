@@ -74,3 +74,4 @@ cd themes/<tema> && npm run build       # Tailwind; luego subir ?v= del asset (C
 
 ## Videos IA (viral)
 Para crear o corregir videos desde una sesión: `bin/viral-video`, guía en `plugins/aero/viral/docs/cli.md`. CLI y pantalla deben ir a la par.
+Mia ayuda en cada formulario de viral: un generador nuevo necesita su manual en `plugins/aero/viral/mia/` (ver `plugins/aero/viral/docs/mia.md`).
