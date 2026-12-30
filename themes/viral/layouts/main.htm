@@ -1,4 +1,7 @@
 description = "Estructura base de viral."
+
+[viralMia miaSite]
+area = "sitio"
 ==
 <?php
 function onInit()
@@ -19,7 +22,7 @@ function onInit()
     <link rel="icon" href="{{ 'assets/img/favicon.svg' | theme }}?v=2" type="image/svg+xml">
     <link rel="preload" href="{{ 'assets/fonts/archivo-latin.woff2' | theme }}" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="{{ 'assets/fonts/cherrycreamsoda-latin.woff2' | theme }}" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="{{ 'assets/css/viral.css' | theme }}?v=83">
+    <link rel="stylesheet" href="{{ 'assets/css/viral.css' | theme }}?v=87">
     {% if metaPixelId %}
     <script>
         !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
@@ -40,5 +43,7 @@ function onInit()
 </head>
 <body>
 {% page %}
+{# Las páginas con formulario ya traen a su Mia; en las demás, solo flotante. #}
+{% if mia.area == 'sitio' %}{% partial 'mia' only=true %}{% endif %}
 </body>
 </html>

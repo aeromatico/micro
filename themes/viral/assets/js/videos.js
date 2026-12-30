@@ -118,7 +118,7 @@
                 generate.disabled = false;
                 status.textContent = needsCredits + ' ';
                 // En otra pestaña para no perder lo escrito.
-                status.append(node('a', {href: '/panel', target: '_blank', textContent: 'Recargar en mi panel'}));
+                status.append(node('a', {href: '/creditos', target: '_blank', textContent: 'Recargar'}));
                 return;
             }
             location.href = '/panel#video-' + video.id;

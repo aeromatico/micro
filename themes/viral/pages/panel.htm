@@ -59,6 +59,7 @@ is_hidden = 0
                     <div class="vl-panel-packs">
                         {% for p in packs %}<button type="button" class="btn vl-char-btn" data-videos="{{ p.videos }}">{{ p.videos }} video{{ p.videos == 1 ? '' : 's' }} · Bs {{ p.amount }}</button>{% endfor %}
                     </div>
+                    <p><a href="/creditos">Recargar otro monto</a></p>
                     <div class="vl-panel-qr" hidden><img alt="QR para pagar la recarga"><p role="status"></p></div>
                     <p class="vl-video-status" role="alert"></p>
                 {% else %}

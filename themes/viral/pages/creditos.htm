@@ -1,18 +1,83 @@
-title = "Crear"
+title = "Créditos"
 url = "/creditos"
 layout = "main"
+meta_description = "Recarga monedas con QR desde Bs 10 y crea videos, logos, anuncios y voces con IA."
 is_hidden = 0
 
+[viralCredits]
+[viralAccount]
 [viralMia]
 area = "creditos"
 ==
 <div class="vl-cast">
     <div class="vl-wrap">
-        {% partial 'navbar' navActive='' %}
+        {% partial 'navbar' navActive='creditos' navWho=account navLogout=siteAccount navLogin=true %}
         <header class="vl-chead">
             <h1><span class="vl-chead-a">Tus</span> <span class="vl-chead-b">créditos</span></h1>
-            <p><b>Pronto</b> Aquí podrás conseguir créditos para crear con inteligencia artificial.</p>
+            <p><b>Con QR</b> Recarga desde cualquier banco y crea videos, logos, anuncios y voces con IA.</p>
         </header>
-        {% partial 'mia' %}
+
+        {% partial 'mia' form='#vl-topup-form' %}
+
+        {% if coin %}
+        <form class="vl-vid-form vl-topup" id="vl-topup-form" novalidate data-units="{{ coin.units }}" data-uses="{{ uses|json_encode }}" data-pending="{{ pending|json_encode }}">
+            {% if balance is not same as(null) %}
+            <div class="vl-topup-balance">
+                <p>Tienes <b class="vl-topup-have">{{ balance }}</b> {{ coin.label|lower }}</p>
+                {% if change.units > 0 %}
+                <p class="vl-vid-hint">Cambio guardado de tus recargas: {{ change.label }}.
+                    {% if change.coins %}<button type="button" class="vl-topup-link" id="vl-topup-change">Pasar a {{ change.coins }} moneda{{ change.coins == 1 ? '' : 's' }}</button>{% endif %}</p>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <div class="vl-topup-pick">
+                <fieldset class="vl-topup-amounts">
+                    <legend>¿Cuánto quieres recargar?</legend>
+                    {% for amount, coins in amounts %}
+                    <label class="vl-topup-card"><input type="radio" name="pick" value="{{ amount }}" {{ amount == 50 ? 'checked' }}><span><b>Bs {{ amount|number_format(0, ',', '.') }}</b> <small>{{ coins|number_format(0, ',', '.') }} monedas</small></span></label>
+                    {% endfor %}
+                    <label class="vl-topup-card"><input type="radio" name="pick" value="custom"><span><b>Otro</b> <small>Desde Bs {{ minAmount }}</small></span></label>
+                </fieldset>
+                <div class="vl-topup-custom" hidden>
+                    <label for="vl-topup-amount">Monto en bolivianos</label>
+                    <input id="vl-topup-amount" name="custom" type="number" inputmode="numeric" min="{{ minAmount }}" max="{{ maxAmount }}" step="1" autocomplete="off" aria-describedby="vl-topup-limits">
+                    <p class="vl-vid-hint" id="vl-topup-limits">Sin centavos. Mínimo Bs {{ minAmount }}, máximo Bs {{ maxAmount|number_format(0, ',', '.') }}.</p>
+                </div>
+                <p class="vl-topup-sum" aria-live="polite"></p>
+                <button type="submit" class="btn vl-char-btn">Pagar con QR</button>
+                <p class="vl-vid-hint">Cada moneda cuesta {{ coin.price|replace({' c/u': ''}) }}. Lo que sobra queda guardado en tu cuenta.</p>
+            </div>
+
+            <div class="vl-topup-pay" hidden>
+                <img alt="QR para pagar la recarga" width="280" height="280">
+                <div>
+                    <h2 tabindex="-1"></h2>
+                    <p class="vl-topup-gets"></p>
+                    <ol>
+                        <li>Escanea el QR con la app de tu banco. Si estás en el celular, descárgalo y ábrelo desde la app.</li>
+                        <li>Vuelve aquí: las monedas entran solas al confirmarse el pago.</li>
+                    </ol>
+                    <p class="vl-topup-left">El QR vence en <b></b></p>
+                    <p class="vl-topup-actions"><a class="btn vl-char-btn" download="viral-recarga.png">Descargar QR</a> <button type="button" class="vl-topup-link" id="vl-topup-cancel">Elegir otro monto</button></p>
+                </div>
+            </div>
+
+            <div class="vl-topup-done" hidden>
+                <h2 tabindex="-1">¡Pago recibido!</h2>
+                <p></p>
+                <p class="vl-topup-actions"><a class="btn vl-char-btn" href="/videos-ia">Crear un video</a> <a href="/logos-ia">Logo</a> <a href="/ads-ia">Anuncio</a> <a href="/voces-ia">Voz</a> <a href="/creditos">Recargar más</a></p>
+            </div>
+            <p class="vl-video-status" role="alert"></p>
+        </form>
+        {% else %}
+        <p class="vl-empty">Las recargas todavía no están disponibles.</p>
+        {% endif %}
+
+        <footer class="vl-foot"><a href="/terminos">Términos</a> · <a href="/privacidad">Privacidad</a></footer>
     </div>
 </div>
+{% partial 'account-dialog' %}
+<script>window.viralCsrf = '{{ csrf }}';</script>
+<script src="{{ 'assets/js/account.js' | theme }}?v=1"></script>
+{% if coin %}<script src="{{ 'assets/js/credits.js' | theme }}?v=1"></script>{% endif %}

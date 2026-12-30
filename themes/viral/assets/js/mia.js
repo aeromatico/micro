@@ -225,6 +225,9 @@
             work.classList.add('docked');
             document.querySelector('.vl-cast')?.classList.add('vl-has-mia');
         }
+        // En escritorio el proyecto sigue en la columna; el flotante se cierra.
+        if (column()) float(false);
+        sync();
     }
 
     function remember() {
@@ -258,7 +261,7 @@
     }
 
     function about() {
-        const parts = [];
+        const parts = ['Página: ' + document.title];
         const adjusting = form()?.querySelector('.vl-logo-adjusting:not([hidden]) span');
         if (adjusting) parts.push('Está en modo cambios. ' + squash(adjusting.textContent));
         const profile = home && root.closest('dialog')?.querySelector('h2');
@@ -292,7 +295,7 @@
         bottom();
         // La conversación entera a la vista: al acoplarse o en el celular suele quedar cortada.
         const box = root.getBoundingClientRect();
-        if (box.top < 0 || box.bottom > innerHeight) root.scrollIntoView({behavior: 'smooth', block: 'start'});
+        if (!floating() && (box.top < 0 || box.bottom > innerHeight)) root.scrollIntoView({behavior: 'smooth', block: 'start'});
         try {
             const done = await stream(payload({message: text}), partial => {
                 const stick = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 90;
@@ -323,14 +326,37 @@
 
     let watchTimer = null, lastNote = 0, notes = 0;
     const changed = new Set();
-    const beacon = work && card.dock ? node('button', {type: 'button', className: 'vl-mia-beacon', hidden: true, ariaLabel: 'Ir a Mia'}) : null;
-    if (beacon) {
-        beacon.append(root.querySelector('.vl-mia-face').cloneNode(true));
-        beacon.onclick = () => { beacon.classList.remove('news'); root.scrollIntoView({behavior: 'smooth', block: 'start'}); };
-        work.append(beacon);
-        // En el celular Mia queda arriba: un botón fijo lleva a ella cuando no se ve.
-        new IntersectionObserver(([e]) => { beacon.hidden = e.isIntersecting || !root.classList.contains('on'); if (e.isIntersecting) beacon.classList.remove('news'); }).observe(root);
+
+    /* ---------- flotante: en todo el sitio, salvo mientras la columna está acoplada ---------- */
+
+    const wide = matchMedia('(min-width:1080px)');
+    const column = () => wide.matches && !!work?.classList.contains('docked');
+    const floating = () => root.classList.contains('float');
+    const closeButton = $('.vl-mia-close');
+    let seen = false;
+    const beacon = node('button', {type: 'button', className: 'vl-mia-beacon', ariaLabel: 'Conversar con Mia', title: 'Conversar con Mia'});
+    beacon.setAttribute('aria-controls', 'vl-mia');
+    beacon.append(root.querySelector('.vl-mia-face').cloneNode(true));
+    document.body.append(beacon);
+
+    function float(on, focus) {
+        on = on && !column();
+        root.classList.toggle('float', on);
+        closeButton.hidden = !on;
+        sync();
+        if (on) { beacon.classList.remove('news'); bottom(); if (focus && wide.matches) input.focus(); }
+        else if (focus) beacon.focus();
     }
+    function sync() {
+        beacon.hidden = floating() || column();
+        beacon.setAttribute('aria-expanded', String(floating()));
+    }
+    beacon.onclick = () => float(true, true);
+    closeButton.onclick = () => float(false, true);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && floating() && !root.closest('dialog')) float(false, true); });
+    wide.addEventListener('change', () => float(floating()));
+    new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) beacon.classList.remove('news'); }).observe(root);
+    sync();
 
     async function watch() {
         if (busy || !session || !changed.size || document.hidden) return;
@@ -350,7 +376,7 @@
                 tail.replaceChildren(chips(done.message.options));
                 pin();
                 if (stick) bottom();
-                beacon?.classList.add('news');
+                if (!seen) beacon.classList.add('news');
             }
         } catch (e) { /* una opinión que no llega no interrumpe a nadie */ }
         busy = false;
@@ -380,7 +406,7 @@
         Object.entries(data || {}).forEach(([k, v]) => body.append(k, v));
         const res = await fetch(location.pathname, {
             method: 'POST', body, credentials: 'same-origin',
-            headers: {'X-AJAX-HANDLER': 'viralMia::' + handler, 'X-CSRF-TOKEN': window.viralCsrf, 'X-Requested-With': 'XMLHttpRequest'},
+            headers: {'X-AJAX-HANDLER': root.dataset.alias + '::' + handler, 'X-CSRF-TOKEN': window.viralCsrf, 'X-Requested-With': 'XMLHttpRequest'},
         });
         const json = await res.json().catch(() => ({}));
         if (!res.ok || (json.__ajax && json.__ajax.ok === false)) throw new Error(json.__ajax?.message || 'No se pudo completar. Recarga la página.');
@@ -466,7 +492,7 @@
         const place = document.createComment('mia');
         root.after(place);
         document.querySelectorAll(root.dataset.dialogs).forEach(dialog => new MutationObserver(() => {
-            if (dialog.open) { home = place; dialog.querySelector('form').before(root); }
+            if (dialog.open) { float(false); home = place; dialog.querySelector('form').before(root); }
             else if (root.closest('dialog') === dialog) { place.before(root); home = null; }
         }).observe(dialog, {attributes: true, attributeFilter: ['open']}));
     }
