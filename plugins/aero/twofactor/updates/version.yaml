@@ -1,3 +1,5 @@
 1.0.0:
     - "Verificación en dos pasos con Google Authenticator para entrar al panel."
     - create_secrets_table.php
+1.0.1:
+    - "Corrige la recuperación de contraseña: las cuentas de administración ya no se pueden recuperar por correo."

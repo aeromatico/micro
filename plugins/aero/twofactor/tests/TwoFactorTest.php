@@ -208,4 +208,22 @@ class TwoFactorTest extends PluginTestCase
         $this->assertSame(0, \Artisan::call('twofactor:reset', ['login' => 'jefe']));
         $this->assertNull(TwoFactor::secretFor($u->id));
     }
+
+    public function testSuperuserPasswordCannotBeRecoveredByMail(): void
+    {
+        $jefe = $this->makeUser();
+        $code = $jefe->getResetPasswordCode();
+        $this->assertNull($jefe->reload()->reset_password_code);
+        $this->assertFalse($jefe->checkResetPasswordCode($code));
+
+        $cliente = $this->makeUser('cliente', false);
+        $code = $cliente->getResetPasswordCode();
+        $this->assertTrue($cliente->reload()->checkResetPasswordCode($code), 'Los clientes sí pueden recuperarla');
+    }
+
+    public function testForwardedHostDoesNotChangeLinks(): void
+    {
+        $r = $this->get('/backend/backend/auth/restore', ['X-Forwarded-Host' => 'malo.test', 'X-Forwarded-Port' => '444']);
+        $r->assertOk()->assertDontSee('malo.test')->assertDontSee(':444');
+    }
 }

@@ -35,6 +35,17 @@ class Plugin extends PluginBase
         // Grupo `web`: ahí ya existe la sesión, y todo lo que usa la sesión del backend pasa por él.
         // Se añade en el kernel (no en el router) para que no se pierda si el kernel se crea después.
         $this->app->make(\Illuminate\Contracts\Http\Kernel::class)->appendMiddlewareToGroup('web', RequireSecondFactor::class);
+
+        // Un superusuario no recupera su contraseña por correo: el código nunca llega a guardarse
+        // y el enlace enviado no sirve. Se cambia desde «Mi cuenta» o desde el servidor.
+        \Backend\Models\User::extend(function ($user) {
+            $user->bindEvent('model.beforeSave', function () use ($user) {
+                if ($user->is_superuser && $user->reset_password_code && $user->isDirty('reset_password_code')) {
+                    $user->reset_password_code = null;
+                    \Log::warning('aero.twofactor: recuperación por correo rechazada', ['user' => $user->id, 'ip' => request()->ip()]);
+                }
+            });
+        });
     }
 
     public function registerPermissions(): array
